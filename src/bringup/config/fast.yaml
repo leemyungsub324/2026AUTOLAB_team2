@@ -1,0 +1,18 @@
+# 속도형 프로필. safe.yaml 위에 바꿀 값만 덮어쓴다. 값은 완주를 확보한 뒤 튜닝한다.
+
+wall_follow:
+  ros__parameters:
+    speeds: [1.5, 1.0, 0.5]   # Lab 3 시작값
+
+gap_follow:
+  ros__parameters:
+    min_speed: 0.5
+    max_speed: 1.5
+
+lane_follow:
+  ros__parameters:
+    speed: 1.2
+
+mode_manager:
+  ros__parameters:
+    max_speed: 2.5

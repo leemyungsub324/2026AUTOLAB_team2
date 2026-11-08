@@ -1,0 +1,7 @@
+{
+  "names": {
+    "ydlidar_ros2_driver": {
+      "dependencies": ["ydlidar_sdk"]
+    }
+  }
+}

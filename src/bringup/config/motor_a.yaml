@@ -1,0 +1,9 @@
+# 모터 A. 값은 f1tenth 기본값이며 아직 측정 전이다. 수업에서 잰 값으로 바꾼다.
+#   ERPM = speed_to_erpm_gain × 속도(m/s) + speed_to_erpm_offset
+#   서보 = steering_angle_to_servo_gain × 조향각(rad) + steering_angle_to_servo_offset
+/**:
+  ros__parameters:
+    speed_to_erpm_gain: 4614.0
+    speed_to_erpm_offset: 0.0
+    steering_angle_to_servo_gain: -1.2135
+    steering_angle_to_servo_offset: 0.5304

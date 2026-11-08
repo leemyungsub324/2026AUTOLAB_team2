@@ -1,0 +1,23 @@
+# FLIR BFS-23S3 설정. spinnaker_camera_driver 의 blackfly_s 예시를 기준으로 했다.
+# "Off" 는 따옴표가 필수다. 없으면 YAML이 false(불리언)로 읽어서 드라이버가 거부한다.
+# 실제 토픽은 /flir_camera/image_raw 다.
+flir_camera:
+  ros__parameters:
+    frame_id: camera
+    # 노출과 게인은 자동을 끄고 고정한다. 값이 흔들리면 차선 임계값도 흔들린다.
+    exposure_auto: "Off"
+    exposure_time: 5000.0   # us, 현장 조명에서 실측
+    gain_auto: "Off"
+    gain: 0.0
+    # 1920×1200 → 640×400. Bayer 컬러 모델이 비닝을 거부하면 이 두 줄을 지우고 ROI를 쓴다.
+    binning_x: 3
+    binning_y: 3
+    frame_rate_enable: true
+    frame_rate: 40.0
+    trigger_mode: "Off"
+    buffer_queue_size: 4
+    stream_buffer_handling_mode: "NewestOnly"  # 처리가 밀리면 옛 프레임을 버린다
+    compute_brightness: false
+    adjust_timestamp: true
+    dump_node_map: false
+    debug: false

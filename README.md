@@ -1,2 +1,90 @@
 # 2026AUTOLAB_team2
-한양대학교 미래자동차공학과 2026 자동차공학실험 2조
+
+한양대학교 미래자동차공학과 2026 자동차공학실험 2조. RoboRacer 자율주행.
+
+폐루프 트랙 한 바퀴를 맵 없이 센서에 바로 반응해서 달린다. 카메라 구간은 차선 추종, LiDAR 구간은 wall follow와 gap follow를 함께 쓴다. 최종 시연은 12/17이다.
+
+## 팀원: 내 함수 구현하기
+
+Ubuntu나 ROS가 없어도 된다. Python만 있으면 시작할 수 있다.
+
+```bash
+git clone https://github.com/leemyungsub324/2026AUTOLAB_team2.git   # 레포를 받는다
+cd 2026AUTOLAB_team2
+pip install -r requirements-dev.txt                                  # numpy, OpenCV, pytest 설치
+python3 -m pytest                                                    # 전체 테스트 실행
+```
+
+| 담당 | 파일 | 함수 | 내 테스트 |
+| --- | --- | --- | --- |
+| 팀원 A | `src/control/control/core/gap.py` | `preprocess`, `safety_bubble`, `disparity_extend`, `find_max_gap`, `best_point`, `speed_from_front` | `python3 -m pytest src/control/test/test_gap.py` |
+| 팀원 B | `src/control/control/core/wall.py` | `wall_distance`, `center_error`, `PID`, `speed_from_steer` | `python3 -m pytest src/control/test/test_wall.py` |
+| 팀원 B | `src/perception/perception/core/scan_utils.py` | `cluster_scan`, `find_obstacles` | `python3 -m pytest src/perception/test/test_scan_utils.py` |
+| 팀원 C | `src/perception/perception/core/lane.py` | `lane_mask`, `lane_error` | `python3 -m pytest src/perception/test/test_lane.py` |
+| 팀원 C | `src/control/control/core/lane_ctrl.py` | `lane_steer` | `python3 -m pytest src/control/test/test_lane_ctrl.py` |
+
+구현 방법은 각 함수의 docstring에 있다. `raise NotImplementedError(...)` 줄을 지우고 작성한다. Claude Code를 쓴다면 `/check` 로 테스트 결과를 쉬운 말로 설명받을 수 있다.
+
+테스트 결과 읽는 법:
+
+- `xfailed`: 아직 구현 안 함. 시작할 때는 전부 이 상태다.
+- `xpassed`: 구현했고 통과.
+- `failed`: 구현했는데 기대와 다르다. 메시지를 읽고 고친다. 목표는 failed 0개다.
+
+코드를 올리는 법: 내 브랜치를 만들고, VS Code의 소스 제어 탭에서 커밋한 뒤, GitHub에서 PR을 연다. 한 명이 승인하면 병합한다.
+
+읽을거리: [Lab 3 Wall Following](https://github.com/f1tenth/f1tenth_lab3_template/tree/2c559dad05ac06d2352794e4e37ec243d95e4b5f), [Lab 4 Follow the Gap](https://github.com/f1tenth/f1tenth_lab4_template/tree/68bda6b1346b741e3d10da68736ae47dbe7c6743), [부호와 토픽 약속](docs/interfaces.md)
+
+## 빌드와 실행
+
+Ubuntu 22.04와 ROS 2 Humble이 필요하다.
+
+```bash
+# 개발 PC: 우리 패키지만 빌드
+./scripts/build.sh --packages-up-to bringup
+source install/setup.bash      # zsh는 setup.zsh
+
+# 시뮬레이터에서 제어기 하나 시험 (f1tenth_gym_ros를 따로 띄운 상태)
+ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP
+
+# 차량: 드라이버까지 전부
+./scripts/setup.sh             # 처음 한 번
+./scripts/build.sh
+source install/setup.bash
+ros2 launch bringup race.launch.py profile:=safe motor:=a camera_serial:=<시리얼>
+```
+
+차를 처음 올릴 때는 [차량 구동 체크리스트](docs/car_bringup.md)를 순서대로 따른다.
+
+| launch 인자 | 값 | 뜻 |
+| --- | --- | --- |
+| `profile` | `safe`, `fast`, `sim` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 |
+| `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | 모드 고정. 제어기 하나만 시험할 때 쓴다. AEB는 항상 동작한다 |
+| `motor` | `a`, `b` | 모터별 게인 (`race`, `drivers`) |
+| `use_camera` | `true`, `false` | 카메라 드라이버 사용 여부 (`race`, `drivers`) |
+| `camera_serial` | 숫자 | 카메라 시리얼 (`race`, `drivers`) |
+
+**조이스틱**: 아무것도 안 누르면 정지, LB를 누르면 수동, RB를 누르고 있는 동안만 자율주행이다. 주의할 점은 [체크리스트](docs/car_bringup.md#4-vesc와-조이스틱)에 있다.
+
+## 구조
+
+```text
+/scan → scan_filter → /scan_filtered ─┬→ wall_follow → /drive_wall ┐
+                                      ├→ gap_follow  → /drive_gap  ┼→ mode_manager → /drive → ackermann_mux → VESC
+/flir_camera/image_raw → lane_detector → /lane_state → lane_follow → /drive_lane ┘
+```
+
+| 패키지 | 하는 일 |
+| --- | --- |
+| `bringup` | launch 파일과 파라미터 (`config/`) |
+| `msgs` | `LaneState` 메시지 |
+| `perception` | 스캔 정규화, 차선 검출 |
+| `control` | wall, gap, lane 제어기 |
+| `mode_manager` | 모드 선택과 AEB. 차로 나가는 명령은 여기서만 나온다 |
+| `external` | 외부 드라이버. `dependencies.repos` 로 받고 수정하지 않는다 (커밋 안 함) |
+
+알고리즘은 `core/` 폴더의 순수 함수로 작성하고, ROS 노드는 메시지를 옮기기만 한다. 규칙은 [CLAUDE.md](CLAUDE.md)에 있다.
+
+## 데이터
+
+rosbag 원본은 커밋하지 않고 `bags/` 에 둔다. 다운로드 링크: 아직 수집 전. 테스트용 샘플은 [data/samples](data/samples/README.md)에 있다.

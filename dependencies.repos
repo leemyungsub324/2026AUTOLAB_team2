@@ -1,0 +1,20 @@
+# 외부 드라이버. 커밋 SHA로 버전을 고정한다. 받는 방법은 scripts/setup.sh 참고.
+# f1tenth_system 은 git submodule(vesc, ackermann_mux, teleop_tools)을 쓰므로
+# 반드시 --recursive 로 받아야 한다: vcs import --recursive src/external < dependencies.repos
+repositories:
+  YDLidar-SDK:
+    type: git
+    url: https://github.com/YDLIDAR/YDLidar-SDK.git
+    version: e008f32ed7477c6351b49e2215f8fc5a797b8959
+  ydlidar_ros2_driver:
+    type: git
+    url: https://github.com/YDLIDAR/ydlidar_ros2_driver.git
+    version: 4ef70d3f32a85704ade0be54b214f3763b1ab3e8  # humble 브랜치
+  flir_camera_driver:  # spinnaker_camera_driver 패키지가 이 레포 안에 있다
+    type: git
+    url: https://github.com/ros-drivers/flir_camera_driver.git
+    version: 986172dbd8dab9ac5a365d0fcbd785508803e960  # humble-devel 브랜치
+  f1tenth_system:
+    type: git
+    url: https://github.com/f1tenth/f1tenth_system.git
+    version: 94cb8d7fb5439315316bf80aadbc7256b80cb4e2  # humble-devel 브랜치

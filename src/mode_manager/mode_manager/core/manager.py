@@ -1,0 +1,181 @@
+"""mode_manager의 판단 로직 전체. 노드는 메시지를 옮겨 주기만 한다. rclpy import 금지.
+
+원칙: 판단할 수 없으면 멈춘다. 스캔이 끊기거나, 선택된 제어기의 명령이 끊기거나,
+판단 코드에서 예외가 나면(아직 stub인 함수 포함) 전부 속도 0을 낸다.
+"""
+from dataclasses import dataclass
+
+import numpy as np
+
+from mode_manager.core.aeb import AebLatch, front_distance, min_ttc, valid_ratio
+from mode_manager.core.fsm import Mode, ModeFSM
+from mode_manager.core.observe import observe
+
+AUTO = 'AUTO'
+
+
+@dataclass(frozen=True)
+class ManagerParams:
+    """mode_manager 노드 파라미터. 값은 bringup/config/*.yaml 에 있다."""
+
+    force_mode: str              # AUTO 또는 LANE/WALL/GAP. 고정하면 전환 없이 AEB만 동작
+    initial_mode: str            # AUTO일 때 시작 모드
+    odom_topic: str              # 실차 /odom, 시뮬레이터 /ego_racecar/odom
+
+    # 전환에 필요한 연속 프레임 수
+    n_obstacle: int              # WALL → GAP
+    n_clear: int                 # GAP → WALL
+    n_lane: int                  # WALL → LANE
+    n_walls: int                 # LANE → WALL
+
+    # 장애물 판정
+    break_dist: float            # m
+    break_ratio: float           # m/m
+    corridor_width: float        # m
+    d_obs: float                 # m
+    max_obstacle_len: float      # m
+    alongside_x_behind: float    # m, 음수. 차 뒤쪽 어디까지 볼지
+    alongside_x_ahead: float     # m
+    alongside_half_width: float  # m
+
+    # 벽 판정
+    wall_window_deg: float
+    wall_max_dist: float         # m
+    wall_min_ratio: float        # 0~1
+
+    # AEB
+    ttc_fov_deg: float
+    ttc_margin: float            # m
+    ttc_engage_s: float          # s
+    n_aeb_engage: int
+    aeb_hold_s: float            # s
+    aeb_clear_dist: float        # m
+    aeb_clear_half_width: float  # m
+    n_aeb_release: int
+    min_valid_ratio: float       # 유효 빔이 이 비율 미만이면 LiDAR 이상으로 보고 멈춘다
+
+    # 출력
+    publish_rate_hz: float
+    scan_timeout_s: float
+    command_timeout_s: float
+    lane_timeout_s: float
+    odom_timeout_s: float
+    max_speed: float             # m/s, 어떤 제어기든 이 값을 넘지 못한다
+    max_steer_deg: float
+    transition_s: float          # 모드 전환 후 조향 변화율을 제한할 시간
+    max_steer_rate_deg: float    # deg/s
+
+
+@dataclass(frozen=True)
+class Output:
+    steer: float        # rad
+    speed: float        # m/s
+    mode: Mode          # /mode 로 내보낼 값. 멈출 때는 STOP
+    reason: str = ''    # 멈춘 이유. 주행 중에는 빈 문자열
+
+
+class ModeManager:
+    """제어기 명령 중 하나를 고르고, 위험하면 멈춘다."""
+
+    def __init__(self, p):
+        self.p = p
+        self.forced = p.force_mode != AUTO
+        initial = Mode(p.force_mode if self.forced else p.initial_mode)
+        self.fsm = ModeFSM(initial, p.n_obstacle, p.n_clear, p.n_lane, p.n_walls)
+        self.aeb = AebLatch(
+            p.ttc_engage_s, p.n_aeb_engage, p.aeb_hold_s, p.aeb_clear_dist, p.n_aeb_release)
+        self.fault = None
+        self.blind = False
+        self._commands = {}
+        self._lane_valid = False
+        self._lane_t = -np.inf
+        self._odom_speed = 0.0
+        self._odom_t = -np.inf
+        self._scan_t = -np.inf
+        self._transition_t = -np.inf
+        self._last_output_t = None
+        self._last_steer = 0.0
+
+    def on_command(self, source, steer, speed, now):
+        """제어기(Mode.WALL, GAP, LANE)의 명령을 저장한다."""
+        self._commands[source] = (steer, speed, now)
+
+    def on_lane(self, valid, now):
+        self._lane_valid = valid
+        self._lane_t = now
+
+    def on_odom(self, speed, now):
+        self._odom_speed = speed
+        self._odom_t = now
+
+    def on_scan(self, ranges, angles, now):
+        """스캔 하나로 AEB와 모드를 갱신한다."""
+        self._scan_t = now
+        p = self.p
+        self.blind = valid_ratio(ranges, angles, p.ttc_fov_deg) < p.min_valid_ratio
+
+        was_active = self.aeb.active
+        ttc = min_ttc(ranges, angles, self._current_speed(now), p.ttc_fov_deg, p.ttc_margin)
+        front = front_distance(ranges, angles, p.aeb_clear_half_width)
+        if self.aeb.update(ttc, front, now):
+            return  # 멈춰 있는 동안에는 모드를 바꾸지 않는다. 해제되면 이전 모드로 돌아간다.
+        if was_active:
+            self._transition_t = now
+
+        if self.forced:
+            return
+        lane_valid = self._lane_valid and now - self._lane_t <= p.lane_timeout_s
+        try:
+            obs = observe(ranges, angles, lane_valid, p)
+        except Exception as error:  # stub이나 버그. 차를 세우고 이유를 남긴다.
+            self.fault = f'{type(error).__name__}: {error}'
+            return
+        self.fault = None
+        previous = self.fsm.mode
+        if self.fsm.step(obs) != previous:
+            self._transition_t = now
+
+    def output(self, now):
+        """지금 내보낼 명령을 계산한다. 타이머에서 일정 주기로 부른다."""
+        dt = 0.0 if self._last_output_t is None else now - self._last_output_t
+        self._last_output_t = now
+
+        reason = self._stop_reason(now)
+        if reason:
+            return Output(self._last_steer, 0.0, Mode.STOP, reason)
+
+        steer, speed, _ = self._commands[self.fsm.mode]
+        max_steer = np.radians(self.p.max_steer_deg)
+        steer = float(np.clip(steer, -max_steer, max_steer))
+        if now - self._transition_t < self.p.transition_s:
+            steer = limit_rate(
+                self._last_steer, steer, np.radians(self.p.max_steer_rate_deg), dt)
+        self._last_steer = steer
+        return Output(steer, float(np.clip(speed, 0.0, self.p.max_speed)), self.fsm.mode)
+
+    def _stop_reason(self, now):
+        if now - self._scan_t > self.p.scan_timeout_s:
+            return 'no scan'  # 스캔이 없으면 AEB도 눈이 멀었다.
+        if self.blind:
+            return 'lidar blind'
+        if self.aeb.active:
+            return 'aeb'
+        if self.fault:
+            return self.fault
+        command = self._commands.get(self.fsm.mode)
+        if command is None or now - command[2] > self.p.command_timeout_s:
+            return f'no command from {self.fsm.mode.value}'
+        return ''
+
+    def _current_speed(self, now):
+        """AEB에 쓸 속도. odom이 끊겼으면 선택된 제어기의 명령 속도로 대신한다."""
+        if now - self._odom_t <= self.p.odom_timeout_s:
+            return self._odom_speed
+        command = self._commands.get(self.fsm.mode)
+        return command[1] if command else 0.0
+
+
+def limit_rate(previous, target, max_rate, dt):
+    """조향각 변화를 초당 max_rate 이내로 제한한다."""
+    max_delta = max_rate * dt
+    return float(np.clip(target, previous - max_delta, previous + max_delta))

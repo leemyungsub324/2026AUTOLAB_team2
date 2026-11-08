@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m pytest *)",
+      "Bash(./scripts/build.sh *)"
+    ],
+    "deny": [
+      "Edit(/src/external/**)"
+    ]
+  }
+}

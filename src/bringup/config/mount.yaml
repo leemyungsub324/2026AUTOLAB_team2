@@ -1,0 +1,6 @@
+# static TF: base_link → 센서. 단위 m, rad. launch 파일이 직접 읽는다. (ROS 파라미터 아님)
+# 값은 임시값이다. 차량에 장착한 뒤 실측해서 고친다.
+laser_frame: laser      # /scan_filtered 의 frame_id. 축 방향은 base_link와 같다 (보정은 scan_filter)
+laser: {x: 0.27, y: 0.0, z: 0.11, yaw: 0.0, pitch: 0.0, roll: 0.0}
+camera_frame: camera    # camera.yaml 의 frame_id
+camera: {x: 0.2, y: 0.0, z: 0.15, yaw: 0.0, pitch: 0.0, roll: 0.0}

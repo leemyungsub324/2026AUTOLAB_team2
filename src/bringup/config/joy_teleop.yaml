@@ -1,0 +1,55 @@
+# 조이스틱 설정. f1tenth_stack 의 config/joy_teleop.yaml 을 기준으로 했다. (Logitech F710 기준)
+#
+# 동작 방식
+#   아무 버튼도 안 누름 → default 가 속도 0을 /teleop 으로 계속 낸다. mux가 이쪽을 골라 차가 멈춘다.
+#   LB(4번)            → human_control. 스틱으로 수동 주행.
+#   RB(5번)            → /teleop 이 조용해지고 0.2초 뒤 mux가 /drive(자율주행)를 통과시킨다.
+#
+# 즉 RB가 자율주행의 데드맨이다. 손을 떼면 멈춘다.
+# 주의: 조이스틱 연결이 끊기면 /teleop 이 끊겨서 mux가 /drive 를 통과시킨다. docs/car_bringup.md 참고.
+joy:
+  ros__parameters:
+    device_id: 0
+    deadzone: 0.01
+    autorepeat_rate: 20.0
+    coalesce_interval: 0.01
+
+joy_teleop:
+  ros__parameters:
+    default:
+      type: topic
+      interface_type: ackermann_msgs/msg/AckermannDriveStamped
+      topic_name: teleop
+      axis_mappings:
+        drive-speed:
+          axis: 1
+          scale: 0.0
+          offset: 0.0
+        drive-steering_angle:
+          axis: 2
+          scale: 0.0
+          offset: 0.0
+
+    human_control:
+      type: topic
+      interface_type: ackermann_msgs/msg/AckermannDriveStamped
+      topic_name: teleop
+      deadman_buttons: [4]
+      axis_mappings:
+        drive-speed:
+          axis: 1
+          scale: 2.0        # 스틱 끝까지 밀었을 때 m/s. f1tenth 기본값은 5.0인데 실내 수동 주행에는 빠르다
+          offset: 0.0
+        drive-steering_angle:
+          axis: 2
+          scale: 0.34       # rad
+          offset: 0.0
+
+    autonomous_control:
+      type: topic
+      interface_type: std_msgs/msg/Int8
+      topic_name: /dev/null
+      deadman_buttons: [5]
+      message_value:
+        data:
+          value: 0

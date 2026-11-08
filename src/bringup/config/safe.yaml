@@ -1,0 +1,106 @@
+# 기본 파라미터. 다른 프로필(fast, sim)은 이 파일 위에 바꿀 값만 덮어쓴다.
+# 트랙 사양이 미정이라 거리 값은 전부 임시값이다. "실측" 표시는 현장에서 꼭 다시 잰다.
+
+scan_filter:
+  ros__parameters:
+    yaw_offset_deg: 0.0    # 실측: 차 앞의 물체가 각도 0에 나오도록 맞춘다
+    flip: false            # 실측: 차 왼쪽의 물체가 각도 + 에 나오도록 맞춘다
+    range_min: 0.05        # TEA 사양. 차체에 맞는 빔이 보이면 올린다
+    range_max: 25.0        # TEA 사양
+    fov_deg: 300.0         # TEA 사양. 후방 빔이 차체에 맞으면 줄인다
+    output_frame: laser
+
+lane_detector:
+  ros__parameters:
+    hsv_low: [20, 80, 80]     # 현장 사진으로 튜닝
+    hsv_high: [35, 255, 255]  # 현장 사진으로 튜닝
+    mono_threshold: 180       # 모노 카메라일 때만 사용
+    roi_top_ratio: 0.5
+    min_pixels: 200
+    lane_width_m: 0.8         # 실측
+    lane_width_px: 400.0      # 실측
+
+wall_follow:
+  ros__parameters:
+    theta_deg: 50.0
+    lookahead: 0.5
+    beam_window_deg: 3.0
+    max_wall_dist: 1.5        # 실측: 트랙 폭보다 조금 넓게
+    half_width: 0.6           # 실측: 트랙 폭의 절반
+    corner_front_dist: 2.0    # 실측: 트랙 폭 + 최소 회전 반경 + 여유
+    kp: 1.0
+    ki: 0.0
+    kd: 0.1
+    i_limit: 0.2
+    max_steer_deg: 20.0
+    steer_breaks_deg: [10.0, 20.0]
+    speeds: [1.0, 0.7, 0.4]   # Lab 3 시작값(1.5, 1.0, 0.5)보다 낮게 시작
+
+gap_follow:
+  ros__parameters:
+    fov_deg: 180.0
+    max_range: 3.0
+    window: 3                 # 키우면 경계가 번진다. disparity_threshold 도 같이 낮춘다
+    bubble_radius: 0.3
+    disparity_threshold: 0.2  # window=3 이면 약 0.6 m 이상의 점프를 경계로 잡는다
+    half_width: 0.2           # 실측: 차 반폭 + 여유
+    depth_ratio: 0.9
+    front_half_deg: 10.0
+    min_speed: 0.4
+    max_speed: 1.0
+    slow_dist: 0.8
+    fast_dist: 2.5
+    max_steer_deg: 20.0
+
+lane_follow:
+  ros__parameters:
+    k_lateral: 1.0
+    k_heading: 0.5
+    max_steer_deg: 20.0
+    speed: 0.8
+    lost_hold_s: 1.0          # 실측: 테이프 끝과 파이프 시작 사이 거리 / lost_speed 보다 크게
+    lost_speed: 0.4
+
+mode_manager:
+  ros__parameters:
+    force_mode: AUTO          # launch 인자로 덮어쓴다
+    initial_mode: WALL        # 출발 위치가 차선 구간이면 LANE
+    odom_topic: /odom
+
+    n_obstacle: 3             # 20 Hz 스캔 기준 0.15초
+    n_clear: 5
+    n_lane: 5
+    n_walls: 5
+
+    break_dist: 0.1
+    break_ratio: 0.05
+    corridor_width: 0.6       # 실측: 차폭 + 여유
+    d_obs: 2.0
+    max_obstacle_len: 0.8     # 장애물 크기가 공지되면 수정
+    alongside_x_behind: -0.3
+    alongside_x_ahead: 0.5
+    alongside_half_width: 0.8 # 실측: 트랙 폭의 절반보다 조금 넓게
+
+    wall_window_deg: 40.0
+    wall_max_dist: 1.5        # 실측: 트랙 폭보다 조금 넓게
+    wall_min_ratio: 0.5
+
+    ttc_fov_deg: 60.0
+    ttc_margin: 0.1           # 실측: LiDAR에서 차 앞끝까지
+    ttc_engage_s: 0.4
+    n_aeb_engage: 2           # 20 Hz 스캔 기준 0.1초
+    aeb_hold_s: 1.0
+    aeb_clear_dist: 0.6
+    aeb_clear_half_width: 0.2 # 실측: 차 반폭 + 여유
+    n_aeb_release: 5
+    min_valid_ratio: 0.05
+
+    publish_rate_hz: 50.0     # ackermann_mux 타임아웃(0.2초)보다 훨씬 자주
+    scan_timeout_s: 0.25
+    command_timeout_s: 0.25
+    lane_timeout_s: 0.25
+    odom_timeout_s: 0.25
+    max_speed: 1.5
+    max_steer_deg: 20.0
+    transition_s: 0.5
+    max_steer_rate_deg: 90.0

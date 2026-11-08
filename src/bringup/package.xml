@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>bringup</name>
+  <version>0.1.0</version>
+  <description>launch 파일과 파라미터</description>
+  <maintainer email="leemyungsub@hanyang.ac.kr">Myungsub Lee</maintainer>
+  <license>MIT</license>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>perception</exec_depend>
+  <exec_depend>control</exec_depend>
+  <exec_depend>mode_manager</exec_depend>
+  <!-- 드라이버(ydlidar_ros2_driver, spinnaker_camera_driver, vesc, ackermann_mux, joy_teleop)는
+       여기 적지 않는다. 개발 PC에서 드라이버 없이 stack.launch.py 만 돌릴 수 있게 하기 위해서다. -->
+  <exec_depend>joy</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

@@ -1,0 +1,13 @@
+# /drive(자율)와 /teleop(조이스틱) 중 우선순위가 높고 살아 있는 쪽을 /ackermann_cmd 로 보낸다.
+# 조이스틱이 우선이다. 동작 방식은 joy_teleop.yaml 설명 참고.
+ackermann_mux:
+  ros__parameters:
+    topics:
+      navigation:
+        topic: drive
+        timeout: 0.2
+        priority: 10
+      joystick:
+        topic: teleop
+        timeout: 0.2
+        priority: 100
