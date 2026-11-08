@@ -4,12 +4,14 @@
 
 rosbag 수집처럼 자율주행 없이 수동으로 달릴 때는 이 파일만 띄운다.
 조이스틱: 아무것도 안 누름 = 정지, LB(4번) = 수동 주행, RB(5번) = 자율주행 허용.
+노드는 터미널 설정과 상관없이 ROS_DOMAIN_ID=2 로 뜬다.
 """
 import os
 
 from ament_index_python.packages import get_package_share_directory
+from bringup.domain import ROS_DOMAIN_ID
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
@@ -42,6 +44,7 @@ def generate_launch_description():
         [FindPackageShare('spinnaker_camera_driver'), 'config', 'blackfly_s.yaml'])
 
     return LaunchDescription([
+        SetEnvironmentVariable('ROS_DOMAIN_ID', ROS_DOMAIN_ID),
         DeclareLaunchArgument('motor', default_value='a', description='a | b (모터별 게인)'),
         DeclareLaunchArgument('use_camera', default_value='true'),
         DeclareLaunchArgument('camera_serial', default_value='',

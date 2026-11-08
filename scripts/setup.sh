@@ -11,6 +11,18 @@ if [ ! -f /opt/ros/humble/setup.bash ]; then
 fi
 source /opt/ros/humble/setup.bash
 
+# 새 터미널도 2조의 ROS 도메인을 쓰게 한다. 다른 값이 이미 있으면 바꾸지 않고 알려 준다.
+for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
+  if [ ! -f "$rc" ]; then
+    continue
+  elif ! grep -q 'ROS_DOMAIN_ID' "$rc"; then
+    echo 'export ROS_DOMAIN_ID=2  # 2026AUTOLAB 2조' >> "$rc"
+    echo "$rc 에 ROS_DOMAIN_ID=2 를 추가했습니다. 새 터미널부터 적용됩니다."
+  elif ! grep -q 'ROS_DOMAIN_ID=2\b' "$rc"; then
+    echo "주의: $rc 에 다른 ROS_DOMAIN_ID 가 있습니다. 2로 바꿔 주세요." >&2
+  fi
+done
+
 mkdir -p src/external
 # --recursive: f1tenth_system 의 submodule(vesc, ackermann_mux, teleop_tools)까지 받는다.
 vcs import --recursive src/external < dependencies.repos

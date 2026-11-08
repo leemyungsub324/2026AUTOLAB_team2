@@ -2,6 +2,18 @@
 
 팀원이 따로 코드를 짜도 합쳤을 때 맞물리도록 하는 약속이다. 바꾸려면 코드보다 이 문서를 먼저 고친다.
 
+## ROS 도메인
+
+2조는 `ROS_DOMAIN_ID=2` 를 쓴다. 아래 토픽은 모두 도메인 2에 있다. 도메인이 다르면 오류 없이 토픽만 안 보인다.
+
+| 무엇 | 도메인을 정하는 곳 |
+| --- | --- |
+| `stack`, `drivers`, `race` launch로 띄운 노드 | launch 파일이 직접 지정 (`bringup/bringup/domain.py`) |
+| `scripts/record_bag.sh` | 스크립트가 직접 지정 |
+| `ros2 topic`, `ros2 run`, rviz, 시뮬레이터 | 터미널 값. `export ROS_DOMAIN_ID=2` 필요 |
+
+값을 바꾸려면 `domain.py`, `record_bag.sh`, `setup.sh` 와 문서를 함께 고친다. `test_ros_domain.py` 가 어긋난 곳을 잡아 준다.
+
 ## 좌표계와 부호
 
 `scan_filter` 를 거친 뒤에는 REP-103을 따른다. 장착 보정(yaw 오프셋, 좌우 반전)은 `scan_filter` 에서만 한다.
@@ -108,3 +120,4 @@ lane_steer(lateral_error, heading_error, params) -> float
 | gap의 `preprocess`: NaN을 0이 아니라 보간 | 0(막힘)으로 두면 드롭아웃 한 빔이 틈을 쪼개고, 정면이 먼 통로가 막혀 보인다. |
 | gap의 `window` 5 → 3, `disparity_threshold` 0.3 → 0.2 | 이동평균이 경계를 번지게 해서, 1.29 m 점프도 disparity로 잡히지 않았다. |
 | `lane_follow` 에 `lost_hold_s`, `lost_speed` 추가 | 차선을 잃자마자 서면 화면이 그대로라 복구되지 않고, 테이프 끝과 파이프 시작 사이의 틈도 넘지 못한다. |
+| `ROS_DOMAIN_ID=2` 고정 | 같은 네트워크의 다른 팀과 토픽이 섞이면 다른 팀의 `/drive` 가 우리 차로 들어올 수 있다. |

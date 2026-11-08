@@ -40,21 +40,26 @@ python3 -m pytest                                                    # 전체 �
 Ubuntu 22.04와 ROS 2 Humble이 필요하다.
 
 ```bash
+# 2조의 ROS 도메인. 터미널마다 먼저 실행한다
+export ROS_DOMAIN_ID=2
+
 # 개발 PC: 우리 패키지만 빌드
 ./scripts/build.sh --packages-up-to bringup
 source install/setup.bash      # zsh는 setup.zsh
 
-# 시뮬레이터에서 제어기 하나 시험 (f1tenth_gym_ros를 따로 띄운 상태)
+# 시뮬레이터에서 제어기 하나 시험 (f1tenth_gym_ros도 도메인 2로 띄운 상태)
 ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP
 
-# 차량: 드라이버까지 전부
+# 차량 풀스택: 드라이버까지 전부
 ./scripts/setup.sh             # 처음 한 번
 ./scripts/build.sh
 source install/setup.bash
 ros2 launch bringup race.launch.py profile:=safe motor:=a camera_serial:=<시리얼>
 ```
 
-차를 처음 올릴 때는 [차량 구동 체크리스트](docs/car_bringup.md)를 순서대로 따른다.
+풀스택 구동 절차와 문제 해결은 [FULLSTACK.md](FULLSTACK.md)에 있다. 차를 처음 올릴 때는 [차량 구동 체크리스트](docs/car_bringup.md)를 순서대로 따른다.
+
+**ROS 도메인**: 2조는 `ROS_DOMAIN_ID=2` 를 쓴다. 같은 네트워크의 다른 팀과 토픽이 섞이지 않게 하기 위해서다. launch와 `record_bag.sh` 는 이 값을 직접 지정하고, `ros2 topic`, rviz, 시뮬레이터는 터미널 값을 따른다. 매번 치기 번거로우면 `echo 'export ROS_DOMAIN_ID=2' >> ~/.bashrc` (zsh는 `~/.zshrc`).
 
 | launch 인자 | 값 | 뜻 |
 | --- | --- | --- |

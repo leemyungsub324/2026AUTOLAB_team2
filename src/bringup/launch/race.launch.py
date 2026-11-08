@@ -3,6 +3,7 @@
     ros2 launch bringup race.launch.py profile:=safe motor:=a camera_serial:=12345678
 
 자율주행은 조이스틱 RB를 누르고 있는 동안에만 차로 전달된다. 손을 떼면 멈춘다.
+drivers.launch.py 와 stack.launch.py 가 각각 ROS_DOMAIN_ID=2 를 지정한다. 자세한 절차는 FULLSTACK.md.
 """
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription

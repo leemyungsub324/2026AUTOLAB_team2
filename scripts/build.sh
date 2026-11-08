@@ -8,6 +8,7 @@ source /opt/ros/humble/setup.bash
 
 # f1tenth_stack 은 Hokuyo/SICK용 launch 묶음이다. 우리는 bringup 으로 대체하므로 빌드하지 않는다.
 # (그 아래 vesc, ackermann_mux, teleop_tools 는 그대로 빌드된다.)
+# 인자로 --packages-skip 을 또 넘기면 이 값을 덮어쓴다. 그때는 f1tenth_stack 도 함께 적는다.
 colcon build --base-paths src --symlink-install --packages-skip f1tenth_stack "$@"
 
 echo

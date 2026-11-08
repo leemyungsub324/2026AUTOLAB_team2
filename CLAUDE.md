@@ -4,9 +4,12 @@
 - 차량: Jetson Orin Nano Super, Ubuntu 22.04, ROS 2 Humble
 - 센서: YDLIDAR TEA(이더넷), FLIR BFS-23S3(Spinnaker), VESC
 - 레포 루트 = colcon 워크스페이스 루트. 패키지는 src/ 아래.
+- ROS 도메인: ROS_DOMAIN_ID=2 (2조). launch와 scripts/record_bag.sh 는 직접 지정한다. 값은 bringup/bringup/domain.py.
 
 ## 빌드·실행
-- 처음 한 번: ./scripts/setup.sh  (외부 드라이버와 의존성 설치)
+- 터미널마다 먼저: export ROS_DOMAIN_ID=2  (ros2 topic, ros2 run, rviz, 시뮬레이터에 필요)
+- 풀스택 구동 절차와 문제 해결: FULLSTACK.md
+- 처음 한 번: ./scripts/setup.sh  (외부 드라이버와 의존성 설치, 쉘 설정에 도메인 추가)
 - 빌드: ./scripts/build.sh  (= colcon build --base-paths src --symlink-install)
 - 개발 PC 빌드: ./scripts/build.sh --packages-up-to bringup  (드라이버 제외)
 - 환경: source install/setup.bash  (zsh는 setup.zsh)
@@ -30,6 +33,7 @@
 5. 토픽 이름과 메시지는 docs/interfaces.md의 약속을 따른다. 바꾸려면 먼저 문서를 고친다.
 6. core 함수를 추가·변경하면 data/samples/ 를 쓰는 pytest를 함께 작성한다.
 7. bags/ 와 큰 파일은 커밋하지 않는다.
+8. ROS 명령을 안내하거나 문서에 쓸 때는 export ROS_DOMAIN_ID=2 를 함께 쓴다. (test_ros_domain.py 가 검사한다)
 
 ## 테스트 읽는 법
 - core 함수 중 팀원 몫은 아직 NotImplementedError 를 내는 stub이다. docstring이 구현 방법이다.

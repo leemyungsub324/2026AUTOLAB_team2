@@ -2,15 +2,19 @@
 
 차가 있어야 확인할 수 있는 항목이다. 끝낸 항목은 체크하고 측정값을 적는다.
 아래의 "확인됨"은 드라이버 소스를 읽어 확인했다는 뜻이고, 실제 하드웨어로 돌려 본 것은 아니다.
+보정이 끝난 뒤의 구동 절차는 [FULLSTACK.md](../FULLSTACK.md)에 있다.
+
+**ROS 도메인**: 2조는 `ROS_DOMAIN_ID=2` 를 쓴다. launch와 `record_bag.sh` 는 이 값을 직접 지정하지만, `ros2 topic`, `ros2 run`, rviz는 터미널 값을 따른다. 터미널을 새로 열면 아래 명령 묶음의 첫 두 줄을 먼저 실행한다. 노트북에서 rviz로 볼 때도 같다.
 
 ## 1. 설치 (Orin)
 
 ```bash
-./scripts/setup.sh    # 외부 드라이버와 의존성 설치. sudo 비밀번호를 물어볼 수 있다
+./scripts/setup.sh    # 외부 드라이버와 의존성 설치, 쉘 설정에 도메인 추가. sudo 비밀번호를 물어볼 수 있다
 ./scripts/build.sh
 source install/setup.bash
 ```
 
+- [ ] 새 터미널에서 `echo $ROS_DOMAIN_ID` 가 `2` 다
 - [ ] arm64에서 빌드 성공. Spinnaker SDK는 빌드 중에 내려받는다 (arm64 22.04 패키지 존재 확인됨)
 - [ ] VESC udev 규칙. `/dev/sensors/vesc` 로 보여야 한다 ([f1tenth 문서](https://f1tenth.readthedocs.io))
 
@@ -19,6 +23,8 @@ source install/setup.bash
 확인됨: YDLidar-SDK와 ydlidar_ros2_driver 모두 TEA를 지원한다. (`YDLIDAR_TEA = 110`, `params/TEA.yaml`, 주파수 10~30 Hz)
 
 ```bash
+export ROS_DOMAIN_ID=2
+source install/setup.bash
 ip addr                         # 이더넷을 192.168.0.x 고정 IP로 설정한다 (TEA 기본 IP 192.168.0.11)
 ros2 launch bringup drivers.launch.py use_camera:=false
 ros2 topic echo /scan --once --field angle_min
@@ -35,6 +41,8 @@ ros2 topic hz /scan
 ## 3. 카메라 (BFS-23S3)
 
 ```bash
+export ROS_DOMAIN_ID=2
+source install/setup.bash
 ros2 launch bringup drivers.launch.py camera_serial:=아무값   # 오류 메시지에 실제 시리얼이 나온다
 ros2 launch bringup drivers.launch.py camera_serial:=<시리얼>
 ros2 topic hz /flir_camera/image_raw
@@ -51,6 +59,8 @@ ros2 topic hz /flir_camera/image_raw
 **바퀴를 띄운 상태**에서 먼저 시험한다.
 
 ```bash
+export ROS_DOMAIN_ID=2
+source install/setup.bash
 ros2 launch bringup drivers.launch.py use_camera:=false motor:=a
 ```
 
@@ -75,10 +85,22 @@ ros2 launch bringup drivers.launch.py use_camera:=false motor:=a
 ## 5. 데이터 수집
 
 ```bash
-ros2 launch bringup drivers.launch.py motor:=a camera_serial:=<시리얼>      # 터미널 1
-ros2 run perception scan_filter_node --ros-args --params-file install/bringup/share/bringup/config/safe.yaml  # 터미널 2
-./scripts/record_bag.sh lap1                                                 # 터미널 3
-python3 scripts/extract_samples.py bags/lap1                                 # 수집 후 샘플 추출
+# 터미널 1: 드라이버
+export ROS_DOMAIN_ID=2
+source install/setup.bash
+ros2 launch bringup drivers.launch.py motor:=a camera_serial:=<시리얼>
+
+# 터미널 2: 스캔 보정. ros2 run 은 터미널의 도메인을 따른다
+export ROS_DOMAIN_ID=2
+source install/setup.bash
+ros2 run perception scan_filter_node --ros-args --params-file install/bringup/share/bringup/config/safe.yaml
+
+# 터미널 3: 기록. 도메인은 스크립트가 맞춘다
+./scripts/record_bag.sh lap1
+
+# 수집 후 샘플 추출. bag 파일만 읽으므로 도메인과 상관없다
+source install/setup.bash
+python3 scripts/extract_samples.py bags/lap1
 ```
 
 - [ ] LB로 수동 한 바퀴. 카메라 구간과 파이프 구간, 장애물 옆을 모두 지나간다.
@@ -99,6 +121,8 @@ python3 scripts/extract_samples.py bags/lap1                                 # �
 처음에는 제어기 하나만 켜고, 다른 팀원의 코드가 없어도 시험할 수 있다. AEB는 항상 동작한다.
 
 ```bash
+export ROS_DOMAIN_ID=2
+source install/setup.bash
 ros2 launch bringup race.launch.py use_camera:=false force_mode:=WALL   # 벽 추종만
 ros2 launch bringup race.launch.py use_camera:=false force_mode:=GAP    # gap만
 ros2 launch bringup race.launch.py camera_serial:=<시리얼> force_mode:=LANE   # 차선만

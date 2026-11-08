@@ -6,6 +6,7 @@ set -e
 cd "$(dirname "$0")/.."
 source /opt/ros/humble/setup.bash
 [ -f install/setup.bash ] && source install/setup.bash
+export ROS_DOMAIN_ID=2  # launch와 같은 도메인이어야 토픽이 보인다
 
 NAME="${1:-$(date +%Y%m%d_%H%M%S)}"
 mkdir -p bags

@@ -1,0 +1,143 @@
+# 풀스택 구동 방법
+
+차량의 Jetson에서 센서 드라이버와 우리 노드를 한 번에 띄워 달리는 방법이다. 명령은 전부 레포 루트에서 실행한다.
+
+> **아직 실차에서 돌려 본 적이 없는 절차다.** 우리 노드는 PC에서 가짜 센서 데이터로 시험했지만, 드라이버 빌드와 하드웨어 연결은 Jetson에서 처음 확인한다. 막히면 [문제 해결](#문제-해결)을 본다.
+
+## 한눈에 보기
+
+```bash
+cd ~/2026AUTOLAB_team2
+export ROS_DOMAIN_ID=2
+source install/setup.bash      # zsh는 setup.zsh
+ros2 launch bringup race.launch.py profile:=safe motor:=a camera_serial:=<시리얼>
+```
+
+조이스틱 **RB를 누르고 있는 동안만** 자율주행한다. 손을 떼면 멈춘다.
+
+| `race.launch.py` 가 띄우는 것 | 노드 |
+| --- | --- |
+| 드라이버 (`drivers.launch.py`) | TEA, 카메라, VESC 3개, ackermann_mux, 조이스틱 2개, static TF 2개 |
+| 우리 노드 (`stack.launch.py`) | scan_filter, lane_detector, wall_follow, gap_follow, lane_follow, mode_manager |
+
+## ROS 도메인
+
+2조는 `ROS_DOMAIN_ID=2` 를 쓴다. 같은 네트워크의 다른 팀과 도메인이 같으면 토픽이 섞여서, **다른 팀의 `/drive` 명령이 우리 차로 들어올 수 있다.**
+
+- `race`, `drivers`, `stack` launch와 `scripts/record_bag.sh` 는 터미널 설정과 상관없이 도메인 2로 뜬다.
+- `ros2 topic`, `ros2 run`, rviz, 시뮬레이터는 터미널 값을 따른다. 그래서 터미널마다 `export ROS_DOMAIN_ID=2` 가 필요하다. 다른 노트북에서 볼 때도 마찬가지다.
+- `scripts/setup.sh` 가 `~/.bashrc`, `~/.zshrc` 에 넣어 주므로, 실행한 PC의 새 터미널에는 자동으로 적용된다. `setup.sh` 를 쓰지 않는 PC는 직접 넣는다.
+
+```bash
+echo 'export ROS_DOMAIN_ID=2' >> ~/.bashrc   # zsh는 ~/.zshrc
+```
+
+## 1. 처음 한 번만
+
+```bash
+git clone https://github.com/leemyungsub324/2026AUTOLAB_team2.git ~/2026AUTOLAB_team2   # 레포를 받는다
+cd ~/2026AUTOLAB_team2
+./scripts/setup.sh    # 드라이버와 의존성 설치, 도메인 설정. sudo 비밀번호를 물어볼 수 있다
+./scripts/build.sh    # 전체 빌드. Spinnaker SDK를 내려받아서 오래 걸린다
+```
+
+- 다른 PC의 폴더를 통째로 복사하지 않는다. `build/`, `install/` 은 그 PC 전용이라 Jetson에서 꼬인다.
+- 하드웨어 연결과 보정은 [차량 구동 체크리스트](docs/car_bringup.md)를 순서대로 따른다. 고정 IP, VESC udev 규칙, LiDAR 방향, 모터 게인, 트랙 실측값이 여기 들어간다. **이 값을 맞추기 전에는 자율주행하지 않는다.**
+- 코드를 받아 오면(`git pull`) 다시 `./scripts/build.sh` 한다. `config/*.yaml` 값만 바꿨다면 빌드 없이 launch만 다시 띄우면 된다.
+
+## 2. 달리기
+
+1. 배터리를 연결하고 조이스틱을 켠다. **첫 구동은 바퀴를 띄운 상태**로 한다.
+2. 위의 [한눈에 보기](#한눈에-보기) 명령으로 띄운다.
+3. 다른 터미널에서 [상태를 확인](#3-상태-확인)한다. RB를 누르기 전에는 `/mode` 가 `WALL` 이어도 차는 서 있는 것이 정상이다.
+4. 차를 트랙에 놓는다. 출발 위치가 차선 구간이면 `safe.yaml` 의 `initial_mode` 를 `LANE` 으로 바꾼 뒤 다시 띄운다.
+5. 차 옆에 사람을 두고 RB를 누른다. 위험하면 손을 뗀다.
+6. 끝나면 RB를 놓고 launch 터미널에서 `Ctrl-C` 를 누른다.
+
+| 조이스틱 | 동작 |
+| --- | --- |
+| 아무것도 안 누름 | 정지 |
+| LB 누른 채 스틱 | 수동 주행 (최대 2 m/s) |
+| RB 누른 채 | 자율주행 |
+
+**주의**: 조이스틱 배터리가 떨어지거나 연결이 끊기면 정지 명령도 끊겨서, RB를 안 눌러도 자율주행 명령이 차로 전달된다. 달리기 전에 배터리를 확인한다.
+
+## 3. 상태 확인
+
+launch를 띄운 채로 다른 터미널에서 실행한다.
+
+```bash
+export ROS_DOMAIN_ID=2
+source install/setup.bash                 # zsh는 setup.zsh
+ros2 topic echo /mode --field data        # WALL, GAP, LANE, STOP
+ros2 topic hz /scan_filtered              # 약 20 Hz
+ros2 topic hz /flir_camera/image_raw      # 약 40 Hz
+ros2 topic echo /lane_state --once        # 차선 인식 결과
+ros2 topic echo /drive --field drive      # mode_manager 가 내는 명령
+```
+
+## 4. 구성 고르기
+
+| 하고 싶은 것 | launch 명령 | 먼저 구현되어야 하는 함수 |
+| --- | --- | --- |
+| 수동 주행, rosbag 수집 | `ros2 launch bringup drivers.launch.py motor:=a camera_serial:=<시리얼>` | 없음 |
+| 벽 추종만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=WALL` | `wall.py` |
+| gap만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=GAP` | `gap.py` |
+| 차선만 | `ros2 launch bringup race.launch.py camera_serial:=<시리얼> force_mode:=LANE` | `lane.py`, `lane_ctrl.py` |
+| 전체 | `ros2 launch bringup race.launch.py camera_serial:=<시리얼>` | 위 전부와 `cluster_scan`, `find_obstacles` |
+
+어느 구성이든 AEB는 동작한다. 팀원 함수가 비어 있으면 차는 움직이지 않고, 로그에 비어 있는 함수 이름이 나온다.
+
+`force_mode` 로 하나만 시험할 때, 아직 구현되지 않은 다른 제어기가 `process has died` 를 내고 종료되는 것은 정상이다. 시험 중인 제어기는 계속 돈다.
+
+| 인자 | 값 | 기본값 | 뜻 |
+| --- | --- | --- | --- |
+| `profile` | `safe`, `fast` | `safe` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 |
+| `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | `AUTO` | 모드 고정 |
+| `motor` | `a`, `b` | `a` | 모터별 게인 |
+| `use_camera` | `true`, `false` | `true` | 카메라 드라이버 사용 여부 |
+| `camera_serial` | 숫자 | 없음 | 모르면 아무 값을 넣는다. 드라이버 오류 메시지에 실제 시리얼이 나온다 |
+
+## 5. 기록 남기기
+
+launch를 띄운 채로 다른 터미널에서 실행하고, `Ctrl-C` 로 끝낸다. 도메인은 스크립트가 맞춰 준다.
+
+```bash
+./scripts/record_bag.sh lap1                     # bags/lap1 에 저장
+python3 scripts/extract_samples.py bags/lap1     # 테스트용 샘플을 data/samples/ 로 추출
+```
+
+## 6. 차 없이 시험하기 (개발 PC)
+
+드라이버 없이 우리 노드만 띄운다. 시뮬레이터 `f1tenth_gym_ros` 는 LiDAR만 있어서 벽 추종, gap, AEB를 볼 수 있고 카메라 구간은 볼 수 없다. **이 레포와 시뮬레이터를 실제로 연결해 본 적은 아직 없다.**
+
+```bash
+# 터미널 1: 시뮬레이터 (sim.yaml 의 map_path 를 'maps/levine_blocked' 로 바꾼 뒤)
+export ROS_DOMAIN_ID=2
+source <시뮬레이터 워크스페이스>/install/setup.bash
+ros2 launch f1tenth_gym_ros gym_bridge_launch.py
+
+# 터미널 2: 우리 노드
+export ROS_DOMAIN_ID=2
+./scripts/build.sh --packages-up-to bringup
+source install/setup.bash                        # zsh는 setup.zsh
+ros2 launch bringup stack.launch.py profile:=sim force_mode:=WALL
+```
+
+## 문제 해결
+
+launch 터미널의 `STOP:` 로그가 차가 멈춘 이유다.
+
+| 증상 | 원인 | 해결 |
+| --- | --- | --- |
+| `ros2 topic list` 에 토픽이 안 보인다 | 터미널의 도메인이 다르다 | `echo $ROS_DOMAIN_ID` 가 `2` 인지 보고, 아니면 `export ROS_DOMAIN_ID=2` |
+| 시뮬레이터와 연결이 안 되고 `STOP: no scan` | 시뮬레이터 터미널의 도메인이 다르다 | 시뮬레이터를 `export ROS_DOMAIN_ID=2` 후 다시 띄운다 |
+| 우리가 띄우지 않은 노드가 보인다 | 다른 팀이 도메인 2를 쓴다 | `ros2 node list` 로 확인하고 그 팀과 번호를 조정한다 |
+| `STOP: no scan` | LiDAR 스캔이 안 온다 | 이더넷 고정 IP 확인, `ros2 topic hz /scan` |
+| `STOP: lidar blind` | 유효한 빔이 거의 없다 | LiDAR 전원과 가림 확인 |
+| `STOP: aeb` | 앞이 막혀서 멈췄다 | 앞을 치우면 풀린다. 막힌 것이 없으면 `ttc_engage_s` 와 `/odom` 속도 확인 |
+| `STOP: NotImplementedError: ... 구현 필요` | 함수가 아직 비어 있다 | 메시지의 담당자가 구현하거나, `force_mode` 로 다른 제어기를 시험 |
+| `STOP: no command from WALL` | 그 제어기 노드가 죽었거나, 차선을 오래 잃었다 | 로그 위쪽의 오류를 본다. `LANE` 이면 `/lane_state` 확인 |
+| `/mode` 는 정상인데 차가 안 움직인다 | RB를 안 눌렀거나 VESC 문제 | `ros2 topic hz /ackermann_cmd`, VESC 전원과 `/dev/sensors/vesc` 확인 |
+| 차가 반대로 꺾거나 왼쪽 벽을 오른쪽으로 인식한다 | 보정이 안 됐다 | [체크리스트](docs/car_bringup.md) 2절과 4절 |
+| 드라이버 빌드 실패 (`ydlidar_sdk`) | SDK를 찾지 못했다 | [YDLidar-SDK](https://github.com/YDLIDAR/YDLidar-SDK) 안내대로 시스템에 설치한 뒤 `./scripts/build.sh --packages-skip f1tenth_stack ydlidar_sdk` |
