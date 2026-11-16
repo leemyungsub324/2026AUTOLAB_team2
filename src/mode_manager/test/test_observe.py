@@ -1,4 +1,4 @@
-"""관측 생성 테스트. observe 전체는 cluster_scan(팀원 B)이 있어야 돌아간다."""
+"""관측 생성 테스트. observe 전체는 cluster_scan(라이다 담당)이 있어야 돌아간다."""
 import numpy as np
 import pytest
 

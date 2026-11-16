@@ -13,12 +13,14 @@ from control.core.lane_ctrl import LaneCtrlParams
 from control.core.wall import WallParams
 from mode_manager.core.manager import ManagerParams
 from perception.core.lane import LaneParams
+from perception.core.model_io import WaypointModelParams
 from perception.core.scan_utils import ScanFilterParams
 
 CONFIG = pathlib.Path(__file__).parents[1] / 'config'
 NODE_PARAMS = {
     'scan_filter': ScanFilterParams,
     'lane_detector': LaneParams,
+    'lane_model': WaypointModelParams,
     'wall_follow': WallParams,
     'gap_follow': GapParams,
     'lane_follow': LaneCtrlParams,
@@ -89,9 +91,45 @@ def test_camera_off_values_stay_strings():
         assert params[key] == 'Off'
 
 
-@pytest.mark.parametrize('motor', ['motor_a.yaml', 'motor_b.yaml'])
+@pytest.mark.parametrize('motor', ['motor_3300.yaml', 'motor_4100.yaml'])
 def test_motor_files_define_all_gains(motor):
     params = load(motor)['/**']['ros__parameters']
     assert set(params) == {
         'speed_to_erpm_gain', 'speed_to_erpm_offset',
         'steering_angle_to_servo_gain', 'steering_angle_to_servo_offset'}
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml'])
+def test_speed_floor_is_below_every_speed_the_controllers_ask_for(profile):
+    safe = load('safe.yaml')
+    overrides = load(profile)
+
+    def value(name, key):
+        section = overrides.get(name, {}).get('ros__parameters', {})
+        return section.get(key, safe[name]['ros__parameters'][key])
+
+    floor = value('mode_manager', 'min_speed')
+    assert floor <= min(value('wall_follow', 'speeds'))
+    assert floor <= value('gap_follow', 'min_speed')
+    assert floor <= value('lane_follow', 'lost_speed')
+
+
+def test_wheelbase_is_the_same_everywhere():
+    vesc = load('vesc.yaml')['vesc_to_odom_node']['ros__parameters']['wheelbase']
+    assert load('safe.yaml')['lane_follow']['ros__parameters']['wheelbase'] == vesc
+
+
+def test_waypoints_fit_inside_the_bev():
+    params = load('safe.yaml')['lane_detector']['ros__parameters']
+    dists = params['waypoint_dists_m']
+    assert dists == sorted(dists)
+    assert params['bev_x_range_m'][0] < dists[0] and dists[-1] < params['bev_x_range_m'][1]
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml'])
+def test_lookahead_is_one_of_the_waypoint_distances(profile):
+    dists = load('safe.yaml')['lane_detector']['ros__parameters']['waypoint_dists_m']
+    section = load(profile).get('lane_follow', {}).get('ros__parameters', {})
+    lookahead = section.get(
+        'lookahead_m', load('safe.yaml')['lane_follow']['ros__parameters']['lookahead_m'])
+    assert dists[0] <= lookahead <= dists[-1]

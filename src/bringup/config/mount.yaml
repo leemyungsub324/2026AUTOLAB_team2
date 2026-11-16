@@ -1,6 +1,16 @@
-# static TF: base_link → 센서. 단위 m, rad. launch 파일이 직접 읽는다. (ROS 파라미터 아님)
-# 값은 임시값이다. 차량에 장착한 뒤 실측해서 고친다.
+# 센서 장착 위치. launch 파일이 읽어 static TF(base_link → 센서)를 만든다. (ROS 파라미터 아님)
+# 단위 m, rad. base_link 는 후륜축 중심을 지면에 내린 점이다. x 전방, y 왼쪽, z 위.
+# 센서 위치 = plate(실측) + *_on_plate(도면). 계산은 bringup/mount.py, 근거는 docs/hardware.md.
+
+# 미들섀시 판의 도면 원점이 차의 어디에 있는가. 도면에 차체가 없어서 차에서 직접 잰다.
+plate:
+  x: 0.20     # 실측: 후륜축에서 도면 원점까지의 전방 거리. 지금은 임시값
+  z: 0.05     # 실측: 지면에서 판 아랫면까지의 높이. 지금은 임시값
+
+# 아래는 auto_lab_assembly.step 에서 읽은 값이다. 도면이 바뀌면 같이 고친다.
 laser_frame: laser      # /scan_filtered 의 frame_id. 축 방향은 base_link와 같다 (보정은 scan_filter)
-laser: {x: 0.27, y: 0.0, z: 0.11, yaw: 0.0, pitch: 0.0, roll: 0.0}
+laser_on_plate:         # TEA 좌석 중심 (70, 0), 좌석면 3.2 mm + 레이저 높이 56.4 mm (데이터시트)
+  {x: 0.070, y: 0.0, z: 0.0596, yaw: 0.0, pitch: 0.0, roll: 0.0}
 camera_frame: camera    # camera.yaml 의 frame_id
-camera: {x: 0.2, y: 0.0, z: 0.15, yaw: 0.0, pitch: 0.0, roll: 0.0}
+camera_on_plate:        # 크래들 좌석면 중앙에서 14.5 mm 위(카메라 몸체 29 mm의 절반). 좌석면 6.0° 하향
+  {x: 0.036, y: 0.0, z: 0.127, yaw: 0.0, pitch: 0.105, roll: 0.0}

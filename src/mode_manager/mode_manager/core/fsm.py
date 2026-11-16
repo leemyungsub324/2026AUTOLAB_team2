@@ -1,4 +1,4 @@
-"""주행 모드 전환 규칙 (계획서 9.2). rclpy import 금지."""
+"""주행 모드 전환 규칙 (docs/mission_plan.md 3절). rclpy import 금지."""
 from dataclasses import dataclass
 from enum import Enum
 

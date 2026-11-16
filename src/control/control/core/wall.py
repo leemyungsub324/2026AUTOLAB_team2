@@ -1,7 +1,8 @@
-"""양쪽 벽 중앙 추종 (Lab 3 응용). rclpy import 금지. (담당: 팀원 B)
+"""양쪽 벽 중앙 추종 (Lab 3 응용). rclpy import 금지. (담당: 라이다)
 
 참고: https://github.com/f1tenth/f1tenth_lab3_template
 Lab 3과 다른 점: 한쪽 벽까지의 목표 거리 대신 양쪽 벽의 중앙을 따른다.
+speed_from_steer 만 하드웨어·컨트롤 담당이다.
 
 입력 스캔은 REP-103이다: 각도 0 = 정면, 왼쪽 +. 무효 빔은 NaN.
 조향각도 왼쪽이 + 이다. (ackermann_msgs 규칙)
@@ -32,7 +33,7 @@ class WallParams:
 
 
 def wall_distance(ranges, angles, side, theta_deg, lookahead, window_deg, max_dist):
-    """한쪽 벽까지의 미래 거리와 벽에 대한 각도를 구한다. (담당: 팀원 B)
+    """한쪽 벽까지의 미래 거리와 벽에 대한 각도를 구한다. (담당: 라이다)
 
     Lab 3의 삼각법 (θ = theta_deg)
         빔 b: 벽 쪽 90°    (왼쪽 +90°, 오른쪽 -90°)
@@ -65,7 +66,7 @@ def wall_distance(ranges, angles, side, theta_deg, lookahead, window_deg, max_di
           코너에서는 b가 11 m 밖을 보고 a는 앞 벽에 맞는다. 이 값으로 계산하면
           짧은 D가 나와서 "벽이 가깝다"며 엉뚱한 쪽으로 꺾는다.
     """
-    raise NotImplementedError('wall_distance: 팀원 B 구현 필요')
+    raise NotImplementedError('wall_distance: 라이다 담당 구현 필요')
 
 
 def front_distance(ranges, angles, window_deg):
@@ -79,7 +80,7 @@ def front_distance(ranges, angles, window_deg):
 
 
 def center_error(d_left, d_right, half_width):
-    """통로 중앙에 대한 오차를 구한다. (담당: 팀원 B)
+    """통로 중앙에 대한 오차를 구한다. (담당: 라이다)
 
     오차가 + 이면 차가 중앙보다 오른쪽에 있다. 조향도 +(왼쪽)가 나와야 중앙으로 돌아간다.
     (주의: LaneState.lateral_error 는 왼쪽이 + 라서 부호 의미가 반대다.)
@@ -96,11 +97,11 @@ def center_error(d_left, d_right, half_width):
     Returns:
         float: 오차 (m) 또는 nan
     """
-    raise NotImplementedError('center_error: 팀원 B 구현 필요')
+    raise NotImplementedError('center_error: 라이다 담당 구현 필요')
 
 
 class PID:
-    """이산 PID 제어기. (담당: 팀원 B)
+    """이산 PID 제어기. (담당: 라이다)
 
     u = kp·e + ki·∫e dt + kd·de/dt
     - 적분항 ki·∫e dt 의 크기는 i_limit 으로 제한한다. (windup 방지)
@@ -115,15 +116,15 @@ class PID:
 
     def step(self, error, dt):
         """오차 하나를 넣어 제어 입력을 돌려준다. 다음 호출을 위해 상태를 저장한다."""
-        raise NotImplementedError('PID.step: 팀원 B 구현 필요')
+        raise NotImplementedError('PID.step: 라이다 담당 구현 필요')
 
     def reset(self):
         """적분값과 이전 오차를 지운다."""
-        raise NotImplementedError('PID.reset: 팀원 B 구현 필요')
+        raise NotImplementedError('PID.reset: 라이다 담당 구현 필요')
 
 
 def speed_from_steer(steer, table):
-    """조향각 구간별 속도를 고른다. (담당: 팀원 B)
+    """조향각 구간별 속도를 고른다. (담당: 하드웨어·컨트롤)
 
     table = ([10°, 20°를 rad로], [1.0, 0.7, 0.4]) 이면
         |steer| < 10°          → 1.0
@@ -137,7 +138,7 @@ def speed_from_steer(steer, table):
     Returns:
         float: 속도 (m/s)
     """
-    raise NotImplementedError('speed_from_steer: 팀원 B 구현 필요')
+    raise NotImplementedError('speed_from_steer: 하드웨어·컨트롤 담당 구현 필요')
 
 
 def follow_walls(ranges, angles, pid, dt, p):

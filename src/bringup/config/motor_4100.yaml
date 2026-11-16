@@ -1,4 +1,4 @@
-# 모터 A. 값은 f1tenth 기본값이며 아직 측정 전이다. 수업에서 잰 값으로 바꾼다.
+# 4100 kV 모터 (비교용). 값은 f1tenth 기본값이며 아직 측정 전이다.
 #   ERPM = speed_to_erpm_gain × 속도(m/s) + speed_to_erpm_offset
 #   서보 = steering_angle_to_servo_gain × 조향각(rad) + steering_angle_to_servo_offset
 /**:

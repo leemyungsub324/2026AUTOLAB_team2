@@ -1,4 +1,4 @@
-"""scan_utils 테스트. normalize_scan, crop_fov는 구현 완료, 클러스터링은 팀원 B 계약 테스트."""
+"""scan_utils 테스트. normalize_scan, crop_fov는 구현 완료, 클러스터링은 라이다 담당 계약 테스트."""
 import numpy as np
 import pytest
 
@@ -159,7 +159,7 @@ class TestFindObstacles:
         assert self.obstacles(*corridor_scan(box(1.5, 0.7, 0.2, 0.2))) == []
 
     def test_outer_wall_of_a_corner_is_not_an_obstacle(self):
-        # 계획서 9.2: 코너의 바깥 벽을 장애물로 오인하면 안 된다.
+        # mission_plan 4.3: 코너의 바깥 벽을 장애물로 오인하면 안 된다.
         angles = beam_angles()
         outer_wall = [[1.5, -5.0, 1.5, 5.0]]
         assert self.obstacles(raycast(angles, outer_wall), angles) == []

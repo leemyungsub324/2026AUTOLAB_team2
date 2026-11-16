@@ -15,4 +15,4 @@ ros2 bag record -o "bags/$NAME" \
   /scan /scan_filtered \
   /flir_camera/image_raw /flir_camera/camera_info \
   /odom /teleop /ackermann_cmd \
-  /drive /drive_wall /drive_gap /drive_lane /lane_state /mode
+  /drive /drive_wall /drive_gap /drive_lane /lane_state /lane_waypoints_model /mode

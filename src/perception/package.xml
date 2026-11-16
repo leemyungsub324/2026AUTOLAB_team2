@@ -2,7 +2,7 @@
 <package format="3">
   <name>perception</name>
   <version>0.1.0</version>
-  <description>스캔 정규화와 카메라 차선 검출</description>
+  <description>스캔 정규화, 카메라 차선 검출, waypoint 모델 추론</description>
   <maintainer email="leemyungsub@hanyang.ac.kr">Myungsub Lee</maintainer>
   <license>MIT</license>
 
@@ -12,6 +12,8 @@
   <exec_depend>msgs</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <!-- lane_model 노드는 onnxruntime 이 필요하다. rosdep 키가 없어서 pip 로 설치한다 (training/README.md). -->
   <test_depend>python3-pytest</test_depend>
 
   <export>

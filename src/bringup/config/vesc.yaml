@@ -1,5 +1,5 @@
 # VESC 공통 설정. f1tenth_stack 의 config/vesc.yaml 을 기준으로 했다.
-# 모터마다 다른 값(ERPM 게인, 서보 오프셋)은 motor_a.yaml, motor_b.yaml 에 있다.
+# 모터마다 다른 값(ERPM 게인, 서보 오프셋)은 motor_3300.yaml, motor_4100.yaml 에 있다.
 /**:
   ros__parameters:
     port: /dev/sensors/vesc   # udev 규칙이 필요하다. docs/car_bringup.md 참고
@@ -22,4 +22,4 @@ vesc_to_odom_node:
     base_frame: base_link
     publish_tf: false         # 맵 없이 달리므로 odom TF가 필요 없다
     use_servo_cmd_to_calc_angular_velocity: true
-    wheelbase: 0.25           # 실측
+    wheelbase: 0.25           # 실측. safe.yaml 의 lane_follow.wheelbase 와 같은 값

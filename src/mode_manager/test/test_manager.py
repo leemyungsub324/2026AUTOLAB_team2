@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from mode_manager.core.fsm import Mode, Observation
-from mode_manager.core.manager import ModeManager, limit_rate
+from mode_manager.core.manager import ModeManager, limit_rate, limit_speed
 from mode_manager_test_params import make_params
 from perception.core.synth import beam_angles, box, corridor, raycast
 
@@ -19,8 +19,16 @@ OBSTACLE_OBS = Observation(True, False, True, True, False)
 OBSERVE = 'mode_manager.core.manager.observe'
 
 
+# 속도 변화율 제한은 TestSpeedLimits 에서만 본다. 나머지 테스트는 제한을 끄고 판단 로직만 본다.
+NO_RAMP = {'min_speed': 0.0, 'max_accel': np.inf, 'max_decel': np.inf}
+
+
+def manager_with(**overrides):
+    return ModeManager(make_params(**{**NO_RAMP, **overrides}))
+
+
 def forced(mode='WALL', **overrides):
-    return ModeManager(make_params(force_mode=mode, **overrides))
+    return manager_with(force_mode=mode, **overrides)
 
 
 class TestAlwaysStopsWhenItCannotDecide:
@@ -59,7 +67,7 @@ class TestAlwaysStopsWhenItCannotDecide:
 
     def test_exception_in_observe_stops_the_car(self):
         # cluster_scan 이 아직 stub이어도 차는 달리지 않고 이유를 남겨야 한다.
-        manager = ModeManager(make_params())
+        manager = manager_with()
         manager.on_command(Mode.WALL, 0.0, 1.0, 0.0)
         with mock.patch(OBSERVE, side_effect=NotImplementedError('cluster_scan')):
             manager.on_scan(CLEAR_SCAN, ANGLES, 0.0)
@@ -68,7 +76,7 @@ class TestAlwaysStopsWhenItCannotDecide:
         assert 'cluster_scan' in out.reason
 
     def test_fault_clears_when_observe_recovers(self):
-        manager = ModeManager(make_params())
+        manager = manager_with()
         manager.on_command(Mode.WALL, 0.0, 1.0, 0.0)
         with mock.patch(OBSERVE, side_effect=ValueError('bug')):
             manager.on_scan(CLEAR_SCAN, ANGLES, 0.0)
@@ -158,7 +166,7 @@ class TestAeb:
         assert manager.output(5.0).reason == 'aeb'
 
     def test_returns_to_previous_mode_after_release(self):
-        manager = ModeManager(make_params(initial_mode='GAP'))
+        manager = manager_with(initial_mode='GAP')
         manager.on_odom(1.5, 0.0)
         with mock.patch(OBSERVE, return_value=OBSTACLE_OBS):
             manager.on_scan(BLOCKED_SCAN, ANGLES, 0.0)
@@ -180,7 +188,7 @@ class TestAeb:
         assert manager.output(0.1).steer == steer != 0.0
 
     def test_mode_does_not_change_while_stopped(self):
-        manager = ModeManager(make_params(n_obstacle=1))
+        manager = manager_with(n_obstacle=1)
         manager.on_odom(1.5, 0.0)
         with mock.patch(OBSERVE, return_value=OBSTACLE_OBS) as observe:
             manager.on_scan(BLOCKED_SCAN, ANGLES, 0.0)   # AEB 첫 프레임, 아직 판단함
@@ -193,7 +201,7 @@ class TestAeb:
 class TestModeTransitionsInManager:
 
     def test_auto_mode_follows_the_fsm(self):
-        manager = ModeManager(make_params(n_obstacle=2))
+        manager = manager_with(n_obstacle=2)
         manager.on_command(Mode.WALL, 0.0, 1.0, 0.0)
         manager.on_command(Mode.GAP, 0.0, 1.0, 0.0)
         with mock.patch(OBSERVE, return_value=OBSTACLE_OBS):
@@ -203,7 +211,7 @@ class TestModeTransitionsInManager:
             assert manager.output(0.05).mode == Mode.GAP
 
     def test_stale_lane_state_counts_as_invalid(self):
-        manager = ModeManager(make_params(lane_timeout_s=0.25))
+        manager = manager_with(lane_timeout_s=0.25)
         manager.on_lane(True, 0.0)
         with mock.patch(OBSERVE, return_value=CLEAR_OBS) as observe:
             manager.on_scan(CLEAR_SCAN, ANGLES, 0.1)
@@ -212,8 +220,8 @@ class TestModeTransitionsInManager:
             assert observe.call_args.args[2] is False
 
     def test_steering_rate_is_limited_only_right_after_a_transition(self):
-        manager = ModeManager(make_params(
-            n_obstacle=1, transition_s=0.5, max_steer_rate_deg=90.0, max_steer_deg=30.0))
+        manager = manager_with(
+            n_obstacle=1, transition_s=0.5, max_steer_rate_deg=90.0, max_steer_deg=30.0)
         rate = np.radians(90.0)
         target = np.radians(25.0)
         manager.on_command(Mode.WALL, 0.0, 1.0, 0.0)
@@ -239,3 +247,49 @@ def test_limit_rate():
     assert limit_rate(0.0, 1.0, 2.0, 0.1) == pytest.approx(0.2)
     assert limit_rate(0.0, -1.0, 2.0, 0.1) == pytest.approx(-0.2)
     assert limit_rate(0.0, 0.1, 2.0, 0.1) == pytest.approx(0.1)
+
+
+class TestSpeedLimits:
+
+    def ready(self, **overrides):
+        limits = {'min_speed': 0.3, 'max_accel': 2.0, 'max_decel': 4.0, **overrides}
+        manager = ModeManager(make_params(force_mode='WALL', **limits))
+        manager.on_scan(CLEAR_SCAN, ANGLES, 0.0)
+        return manager
+
+    def drive(self, manager, speed, now):
+        manager.on_scan(CLEAR_SCAN, ANGLES, now)
+        manager.on_command(Mode.WALL, 0.0, speed, now)
+        return manager.output(now).speed
+
+    def test_starts_at_min_speed_and_ramps_up(self):
+        manager = self.ready()
+        assert self.drive(manager, 1.0, 0.0) == pytest.approx(0.3)
+        assert self.drive(manager, 1.0, 0.1) == pytest.approx(0.5)   # +2.0 m/s² × 0.1 s
+        assert self.drive(manager, 1.0, 0.2) == pytest.approx(0.7)
+
+    def test_slows_down_at_the_decel_limit(self):
+        manager = self.ready(max_accel=np.inf)
+        assert self.drive(manager, 1.5, 0.0) == pytest.approx(1.5)
+        assert self.drive(manager, 0.5, 0.1) == pytest.approx(1.1)   # −4.0 m/s² × 0.1 s
+
+    def test_zero_command_stops_at_once(self):
+        manager = self.ready(max_accel=np.inf)
+        self.drive(manager, 1.5, 0.0)
+        assert self.drive(manager, 0.0, 0.1) == 0.0
+
+    def test_ramps_up_again_after_a_stop(self):
+        manager = self.ready()
+        self.drive(manager, 1.0, 0.0)
+        self.drive(manager, 1.0, 0.1)
+        manager.on_scan(DEAD_SCAN, ANGLES, 0.2)
+        assert manager.output(0.2).speed == 0.0
+        assert self.drive(manager, 1.0, 0.3) == pytest.approx(0.3)   # 다시 min_speed 부터
+
+
+def test_limit_speed():
+    assert limit_speed(1.0, 0.0, 0.3, 2.0, 4.0, 0.1) == 0.0
+    assert limit_speed(0.0, 0.1, 0.3, 2.0, 4.0, 0.1) == pytest.approx(0.3)
+    assert limit_speed(1.0, 2.0, 0.3, 2.0, 4.0, 0.1) == pytest.approx(1.2)
+    assert limit_speed(1.0, 0.4, 0.3, 2.0, 4.0, 0.1) == pytest.approx(0.6)
+    assert limit_speed(1.0, 1.05, 0.3, 2.0, 4.0, 0.1) == pytest.approx(1.05)

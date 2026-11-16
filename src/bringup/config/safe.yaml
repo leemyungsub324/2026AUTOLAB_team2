@@ -3,22 +3,42 @@
 
 scan_filter:
   ros__parameters:
+    # TEA 0° 방향(케이블 쪽)을 차 뒤로 달면 드라이버 출력이 이미 REP-103 이라 0, false 가 맞다.
     yaw_offset_deg: 0.0    # 실측: 차 앞의 물체가 각도 0에 나오도록 맞춘다
     flip: false            # 실측: 차 왼쪽의 물체가 각도 + 에 나오도록 맞춘다
-    range_min: 0.05        # TEA 사양. 차체에 맞는 빔이 보이면 올린다
-    range_max: 25.0        # TEA 사양
-    fov_deg: 300.0         # TEA 사양. 후방 빔이 차체에 맞으면 줄인다
+    range_min: 0.05        # TEA 데이터시트. 차체에 맞는 빔이 보이면 올린다
+    range_max: 25.0        # TEA 데이터시트 (반사율 80%. 10%면 10 m)
+    # TEA 시야 300°. 케이블을 차 뒤로 향하게 달면 사각 60°가 뒤로 간다. 도면상 카메라 타워는
+    # 레이저 높이에서 ±163° 밖이라 시야를 가리지 않는다. 차체에 맞는 빔이 보이면 줄인다.
+    fov_deg: 300.0
     output_frame: laser
 
 lane_detector:
   ros__parameters:
+    calib_file: ""            # launch가 bringup/config/ost.yaml 의 절대 경로로 덮어쓴다
+    # 카메라 위치. 시작값은 도면(mount.yaml)에서 왔다. 트랙 rosbag 으로 pitch 와 높이를 추정하면
+    # 그 값으로 바꾼다. mount.yaml 과 크게 다르면 test_mount.py 가 알려 준다 (마운트가 움직였다는 뜻).
+    cam_height_m: 0.177       # plate.z 0.05 + 판 위 0.127
+    cam_pitch_deg: 6.0        # 크래들 좌석면의 기울기
+    cam_x_m: 0.236            # plate.x 0.20 + 판 위 0.036
+    # BEV 규격은 IRCV 3주차 모델 입력과 같다: 380 x 300 px, 1 cm/px
+    bev_x_range_m: [0.2, 4.0]
+    bev_y_range_m: [-1.5, 1.5]
+    bev_res_m: 0.01
     hsv_low: [20, 80, 80]     # 현장 사진으로 튜닝
     hsv_high: [35, 255, 255]  # 현장 사진으로 튜닝
-    mono_threshold: 180       # 모노 카메라일 때만 사용
-    roi_top_ratio: 0.5
     min_pixels: 200
-    lane_width_m: 0.8         # 실측
-    lane_width_px: 400.0      # 실측
+    lane_width_m: 0.8         # 실측: 좌우 테이프 중심 사이의 거리
+    # 0.5~2.0 m 의 7점. 이 카메라 위치에서 지면은 약 0.48 m 부터, 폭 0.8 m 차선의 양쪽 테이프는
+    # 약 0.7 m 부터 보인다. 그보다 가까운 점은 중심선을 차 쪽으로 늘려서 구한다.
+    waypoint_dists_m: [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
+
+lane_model:
+  ros__parameters:
+    model_dir: models/current   # launch 인자 model_dir 로 덮어쓴다. 레포 루트 기준
+    providers: [TensorrtExecutionProvider, CUDAExecutionProvider, CPUExecutionProvider]
+    trt_fp16: true
+    max_dist_ratio: 2.0
 
 wall_follow:
   ros__parameters:
@@ -54,12 +74,15 @@ gap_follow:
 
 lane_follow:
   ros__parameters:
-    k_lateral: 1.0
-    k_heading: 0.5
+    wheelbase: 0.25           # 실측. vesc.yaml 의 wheelbase 와 같은 값
+    lookahead_m: 1.0          # IRCV 3주차 모델의 목표점 거리와 같다
     max_steer_deg: 20.0
     speed: 0.8
     lost_hold_s: 1.0          # 실측: 테이프 끝과 파이프 시작 사이 거리 / lost_speed 보다 크게
     lost_speed: 0.4
+    use_model: true           # 모델 노드가 없으면 저절로 고전 경로만 쓴다
+    model_timeout_s: 0.2
+    max_model_dev_m: 0.15     # 모델과 고전 waypoint 가 이보다 벌어지면 고전을 쓴다
 
 mode_manager:
   ros__parameters:
@@ -86,7 +109,7 @@ mode_manager:
     wall_min_ratio: 0.5
 
     ttc_fov_deg: 60.0
-    ttc_margin: 0.1           # 실측: LiDAR에서 차 앞끝까지
+    ttc_margin: 0.1           # 실측: LiDAR에서 차 앞끝까지. 도면상 판 앞끝까지만 0.03 m 라 그보다 크다
     ttc_engage_s: 0.4
     n_aeb_engage: 2           # 20 Hz 스캔 기준 0.1초
     aeb_hold_s: 1.0
@@ -101,6 +124,9 @@ mode_manager:
     lane_timeout_s: 0.25
     odom_timeout_s: 0.25
     max_speed: 1.5
+    min_speed: 0.3            # 실측: 3300 kV 모터가 고르게 도는 가장 느린 속도
+    max_accel: 1.5            # 모터 a_max 보다 작게. tools/motor_sim 결과로 정한다
+    max_decel: 3.0
     max_steer_deg: 20.0
     transition_s: 0.5
     max_steer_rate_deg: 90.0

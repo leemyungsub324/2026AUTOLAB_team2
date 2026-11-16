@@ -1,9 +1,9 @@
-"""Follow the Gap (Lab 4 응용). rclpy import 금지. (담당: 팀원 A)
+"""Follow the Gap (Lab 4 응용). rclpy import 금지. (담당: 라이다)
 
 참고: https://github.com/f1tenth/f1tenth_lab4_template
 Lab 4와 다른 점: disparity extender를 더해 차가 못 들어가는 틈을 없앤다.
 
-처리 순서는 맨 아래 follow_gap 함수에 있다. 배열 안에서 0은 "막힘"을 뜻한다.
+speed_from_front 만 하드웨어·컨트롤 담당이다. 처리 순서는 맨 아래 follow_gap 함수에 있다. 배열 안에서 0은 "막힘"을 뜻한다.
 """
 from dataclasses import dataclass
 
@@ -32,7 +32,7 @@ class GapParams:
 
 
 def preprocess(ranges, angles, max_range, window):
-    """스캔을 다듬는다. (담당: 팀원 A)
+    """스캔을 다듬는다. (담당: 라이다)
 
     1. 무효 값(NaN, inf, 0 이하)을 양옆의 유효 값으로 선형 보간한다. (np.interp)
        유효 빔이 하나도 없으면 전부 0으로 돌려준다.
@@ -50,11 +50,11 @@ def preprocess(ranges, angles, max_range, window):
     Returns:
         입력과 길이가 같은 새 배열. NaN 없음. 입력을 수정하지 않는다.
     """
-    raise NotImplementedError('preprocess: 팀원 A 구현 필요')
+    raise NotImplementedError('preprocess: 라이다 담당 구현 필요')
 
 
 def safety_bubble(ranges, angles, radius):
-    """가장 가까운 점 주변을 0으로 지운다. (담당: 팀원 A)
+    """가장 가까운 점 주변을 0으로 지운다. (담당: 라이다)
 
     1. 0이 아닌 값 중 가장 가까운 점을 찾는다. 거리 r.
     2. 그 점에서 각도 ±asin(radius / r) 안의 빔을 모두 0으로 만든다.
@@ -67,11 +67,11 @@ def safety_bubble(ranges, angles, radius):
     Returns:
         새 배열. 전부 0이면 그대로 돌려준다.
     """
-    raise NotImplementedError('safety_bubble: 팀원 A 구현 필요')
+    raise NotImplementedError('safety_bubble: 라이다 담당 구현 필요')
 
 
 def disparity_extend(ranges, angles, threshold, half_width):
-    """거리가 급변하는 경계를 차 반폭만큼 넓힌다. (담당: 팀원 A)
+    """거리가 급변하는 경계를 차 반폭만큼 넓힌다. (담당: 라이다)
 
     Lab 4의 팁 "차가 들어갈 수 있는 틈인가"에 대한 답이다.
 
@@ -87,21 +87,21 @@ def disparity_extend(ranges, angles, threshold, half_width):
     Returns:
         입력과 길이가 같은 새 배열. 값이 커지는 빔은 없다.
     """
-    raise NotImplementedError('disparity_extend: 팀원 A 구현 필요')
+    raise NotImplementedError('disparity_extend: 라이다 담당 구현 필요')
 
 
 def find_max_gap(ranges):
-    """0이 아닌 값이 가장 길게 이어진 구간을 찾는다. (담당: 팀원 A)
+    """0이 아닌 값이 가장 길게 이어진 구간을 찾는다. (담당: 라이다)
 
     Returns:
         (start, end): 양쪽 다 포함하는 인덱스. 길이가 같으면 앞쪽 구간.
         0이 아닌 값이 없으면 (-1, -1).
     """
-    raise NotImplementedError('find_max_gap: 팀원 A 구현 필요')
+    raise NotImplementedError('find_max_gap: 라이다 담당 구현 필요')
 
 
 def best_point(ranges, start, end, depth_ratio):
-    """틈 안의 목표점을 고른다. (담당: 팀원 A)
+    """틈 안의 목표점을 고른다. (담당: 라이다)
 
     맨 먼 점을 고르면 틈 가장자리로 붙기 쉽다. Lab 4의 "Better Idea"처럼:
     1. 틈 안의 최대 거리 m 을 구한다.
@@ -111,16 +111,16 @@ def best_point(ranges, start, end, depth_ratio):
     Returns:
         int: start <= idx <= end 인 인덱스
     """
-    raise NotImplementedError('best_point: 팀원 A 구현 필요')
+    raise NotImplementedError('best_point: 라이다 담당 구현 필요')
 
 
 def speed_from_front(front_dist, min_speed, max_speed, slow_dist, fast_dist):
-    """전방 거리로 속도를 정한다. (담당: 팀원 A)
+    """전방 거리로 속도를 정한다. (담당: 하드웨어·컨트롤)
 
     front_dist <= slow_dist 이면 min_speed, front_dist >= fast_dist 이면 max_speed,
     그 사이는 직선으로 잇는다. (np.interp)
     """
-    raise NotImplementedError('speed_from_front: 팀원 A 구현 필요')
+    raise NotImplementedError('speed_from_front: 하드웨어·컨트롤 담당 구현 필요')
 
 
 def follow_gap(ranges, angles, p):

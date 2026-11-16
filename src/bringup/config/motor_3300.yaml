@@ -1,4 +1,5 @@
-# 모터 B. 값은 f1tenth 기본값이며 아직 측정 전이다. 수업에서 잰 값으로 바꾼다.
+# 3300 kV 모터 (시연용). 값은 f1tenth 기본값이며 아직 측정 전이다. AILAB 3주차 절차로 잰 값으로 바꾼다.
+# ERPM 게인은 극쌍 수 × 기어비 ÷ 바퀴 둘레로 정해지고 kV 와는 상관없다. 모터를 바꾸면 극 수를 확인한다.
 #   ERPM = speed_to_erpm_gain × 속도(m/s) + speed_to_erpm_offset
 #   서보 = steering_angle_to_servo_gain × 조향각(rad) + steering_angle_to_servo_offset
 /**:

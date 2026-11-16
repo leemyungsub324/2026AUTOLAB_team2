@@ -15,3 +15,12 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 .venv/
+
+# 학습한 모델과 TensorRT 엔진 캐시. 공유 드라이브로 주고받는다 (training/README.md).
+models/
+training/data/
+training/runs/
+
+# CAD 원본은 크다. 공유 드라이브에 두고, 읽은 치수는 docs/hardware.md 에 적는다.
+*.step
+*.stp

@@ -10,7 +10,7 @@
 cd ~/2026AUTOLAB_team2
 export ROS_DOMAIN_ID=2
 source install/setup.bash      # zsh는 setup.zsh
-ros2 launch bringup race.launch.py profile:=safe motor:=a camera_serial:=<시리얼>
+ros2 launch bringup race.launch.py profile:=safe camera_serial:=<시리얼>
 ```
 
 조이스틱 **RB를 누르고 있는 동안만** 자율주행한다. 손을 떼면 멈춘다.
@@ -18,7 +18,7 @@ ros2 launch bringup race.launch.py profile:=safe motor:=a camera_serial:=<시리
 | `race.launch.py` 가 띄우는 것 | 노드 |
 | --- | --- |
 | 드라이버 (`drivers.launch.py`) | TEA, 카메라, VESC 3개, ackermann_mux, 조이스틱 2개, static TF 2개 |
-| 우리 노드 (`stack.launch.py`) | scan_filter, lane_detector, wall_follow, gap_follow, lane_follow, mode_manager |
+| 우리 노드 (`stack.launch.py`) | scan_filter, lane_detector, wall_follow, gap_follow, lane_follow, mode_manager, (`use_model:=true` 면) lane_model |
 
 ## ROS 도메인
 
@@ -72,7 +72,8 @@ source install/setup.bash                 # zsh는 setup.zsh
 ros2 topic echo /mode --field data        # WALL, GAP, LANE, STOP
 ros2 topic hz /scan_filtered              # 약 20 Hz
 ros2 topic hz /flir_camera/image_raw      # 약 40 Hz
-ros2 topic echo /lane_state --once        # 차선 인식 결과
+ros2 topic echo /lane_state --once        # 차선 인식 결과 (고전 검출의 waypoint)
+ros2 topic hz /lane_waypoints_model       # use_model:=true 일 때 모델 출력
 ros2 topic echo /drive --field drive      # mode_manager 가 내는 명령
 ```
 
@@ -80,10 +81,11 @@ ros2 topic echo /drive --field drive      # mode_manager 가 내는 명령
 
 | 하고 싶은 것 | launch 명령 | 먼저 구현되어야 하는 함수 |
 | --- | --- | --- |
-| 수동 주행, rosbag 수집 | `ros2 launch bringup drivers.launch.py motor:=a camera_serial:=<시리얼>` | 없음 |
+| 수동 주행, rosbag 수집 | `ros2 launch bringup drivers.launch.py camera_serial:=<시리얼>` | 없음 |
 | 벽 추종만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=WALL` | `wall.py` |
 | gap만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=GAP` | `gap.py` |
-| 차선만 | `ros2 launch bringup race.launch.py camera_serial:=<시리얼> force_mode:=LANE` | `lane.py`, `lane_ctrl.py` |
+| 차선만 (고전 검출) | `ros2 launch bringup race.launch.py camera_serial:=<시리얼> force_mode:=LANE` | `lane.py`, `lane_ctrl.py` |
+| 차선만 (모델 포함) | 위 명령에 `use_model:=true` | 위와 같고, `models/current` 에 모델 |
 | 전체 | `ros2 launch bringup race.launch.py camera_serial:=<시리얼>` | 위 전부와 `cluster_scan`, `find_obstacles` |
 
 어느 구성이든 AEB는 동작한다. 팀원 함수가 비어 있으면 차는 움직이지 않고, 로그에 비어 있는 함수 이름이 나온다.
@@ -94,7 +96,9 @@ ros2 topic echo /drive --field drive      # mode_manager 가 내는 명령
 | --- | --- | --- | --- |
 | `profile` | `safe`, `fast` | `safe` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 |
 | `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | `AUTO` | 모드 고정 |
-| `motor` | `a`, `b` | `a` | 모터별 게인 |
+| `motor` | `3300`, `4100` | `3300` | 모터별 게인 (kV) |
+| `use_model` | `true`, `false` | `false` | waypoint 모델 사용. false 면 고전 검출만으로 달린다 |
+| `model_dir` | 폴더 | `models/current` | `model.onnx`, `meta.json` 위치. 레포 루트 기준 |
 | `use_camera` | `true`, `false` | `true` | 카메라 드라이버 사용 여부 |
 | `camera_serial` | 숫자 | 없음 | 모르면 아무 값을 넣는다. 드라이버 오류 메시지에 실제 시리얼이 나온다 |
 
@@ -105,6 +109,7 @@ launch를 띄운 채로 다른 터미널에서 실행하고, `Ctrl-C` 로 끝낸
 ```bash
 ./scripts/record_bag.sh lap1                     # bags/lap1 에 저장
 python3 scripts/extract_samples.py bags/lap1     # 테스트용 샘플을 data/samples/ 로 추출
+python3 scripts/scan_report.py bags/lap1         # LiDAR 주파수, 유효 각도 범위, 구간별 유효 비율
 ```
 
 ## 6. 차 없이 시험하기 (개발 PC)
@@ -138,6 +143,9 @@ launch 터미널의 `STOP:` 로그가 차가 멈춘 이유다.
 | `STOP: aeb` | 앞이 막혀서 멈췄다 | 앞을 치우면 풀린다. 막힌 것이 없으면 `ttc_engage_s` 와 `/odom` 속도 확인 |
 | `STOP: NotImplementedError: ... 구현 필요` | 함수가 아직 비어 있다 | 메시지의 담당자가 구현하거나, `force_mode` 로 다른 제어기를 시험 |
 | `STOP: no command from WALL` | 그 제어기 노드가 죽었거나, 차선을 오래 잃었다 | 로그 위쪽의 오류를 본다. `LANE` 이면 `/lane_state` 확인 |
+| `lane_model` 이 시작하자마자 죽는다 | 모델 폴더가 없거나 onnxruntime 이 없다 | `model_dir` 에 `model.onnx`, `meta.json` 확인. 차는 고전 검출로 계속 달린다 |
+| 차선은 보이는데 엉뚱한 쪽으로 꺾는다 | 카메라 위치 값이 실제와 다르다 | rviz 에서 `/lane_bev` 를 본다. 두 테이프가 평행하고 간격이 실측과 같아야 한다. 아니면 `safe.yaml` 의 `cam_pitch_deg`, `cam_height_m` |
+| 출발이 굼뜨거나 저속에서 모터가 떤다 | 가속 제한이 작거나 최저 속도가 낮다 | `safe.yaml` 의 `max_accel`, `min_speed` |
 | `/mode` 는 정상인데 차가 안 움직인다 | RB를 안 눌렀거나 VESC 문제 | `ros2 topic hz /ackermann_cmd`, VESC 전원과 `/dev/sensors/vesc` 확인 |
 | 차가 반대로 꺾거나 왼쪽 벽을 오른쪽으로 인식한다 | 보정이 안 됐다 | [체크리스트](docs/car_bringup.md) 2절과 4절 |
 | 드라이버 빌드 실패 (`ydlidar_sdk`) | SDK를 찾지 못했다 | [YDLidar-SDK](https://github.com/YDLIDAR/YDLidar-SDK) 안내대로 시스템에 설치한 뒤 `./scripts/build.sh --packages-skip f1tenth_stack ydlidar_sdk` |

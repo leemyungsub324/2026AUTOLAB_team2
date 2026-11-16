@@ -1,0 +1,31 @@
+# 모터 비교에 쓰는 값. "실측" 표시는 차와 ECAD 결과기입란의 값으로 바꾼다.
+
+vehicle:
+  v_bat: 11.1          # V, 3S LiPo 공칭 전압
+  i_max: 40.0          # A, 실측: VESC Tool 의 모터 전류 제한
+  mass: 3.5            # kg, 실측: 배터리 포함 차 무게
+  wheel_radius: 0.05   # m, 실측
+  a_brake: 5.0         # m/s², 제동 감속도 가정
+  a_lat: 4.0           # m/s², 코너 횡가속도 가정 (마찰계수 약 0.4)
+
+# kE [V·s/rad] = 60 / (2π × kV). 아래는 kV 표기값으로 계산한 이론값이고 kT 는 kE 와 같다고 두었다.
+# ECAD 1, 2주차 무부하·부하 시험의 실측 kE, kT 로 바꾼다.
+motors:
+  3300kV: {k_e: 0.002894, k_t: 0.002894}
+  4100kV: {k_e: 0.002329, k_t: 0.002329}
+
+gear_ratios: [8.0, 10.0, 12.0]   # 실측: 지금 차의 기어비와 바꿔 볼 후보
+
+laps: 3
+
+# 트랙. 실측 전이라 임시 모양이다. 트랙을 잰 뒤 구간 길이와 코너 반지름을 고친다.
+track:
+  - {length: 6.0, v_limit: 1.2}       # 차선 구간 (전체의 약 1/4). 카메라 추종 속도 상한
+  - {radius: 0.8, angle_deg: 90}
+  - {length: 5.0}                     # 파이프 구간
+  - {radius: 0.8, angle_deg: 90}
+  - {length: 3.0, v_limit: 1.0}       # 장애물 회피 구간
+  - {length: 3.0}
+  - {radius: 0.8, angle_deg: 90}
+  - {length: 5.0}
+  - {radius: 0.8, angle_deg: 90}

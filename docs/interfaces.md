@@ -23,13 +23,14 @@
 | 스캔 좌표 | x 전방, y 왼쪽, 각도 0 = 정면, 반시계 + |
 | 무효 빔 | `/scan_filtered` 에서 전부 NaN (TEA 드라이버는 0.0으로 내보낸다) |
 | 조향각 `steering_angle` | 왼쪽 + (rad) |
-| `LaneState.lateral_error` | 차가 차선 중심보다 **왼쪽**이면 + (m) |
-| `LaneState.heading_error` | 차가 차선 방향보다 반시계로 돌아 있으면 + (rad) |
+| waypoint `LaneState.x`, `y` | 후륜축(base_link) 기준. x 전방, y **왼쪽** + (m) |
+| 카메라 pitch | 아래로 숙인 각도가 + (도). IRCV 수업 코드와 같다 |
+| BEV 그림 | 위쪽 = 전방, 왼쪽 = 차 왼쪽. 380 × 300 px, 1 cm/px (x 0.2~4.0 m, y ±1.5 m) |
 | `center_error` 반환값 | 차가 통로 중앙보다 **오른쪽**이면 + (m) |
 
-`lateral_error` 와 `center_error` 는 "오른쪽/왼쪽"의 부호가 서로 반대다. 그래서 조향 식도 다르다.
+조향 식
 - 벽: `steer = +PID(center_error)`
-- 차선: `steer = -(k_lateral × lateral_error + k_heading × heading_error)`
+- 차선: 목표 waypoint 가 왼쪽(y +)이면 왼쪽(+)으로 꺾는다. `steer = atan(wheelbase × 2y / L²)`
 
 ## 토픽
 
@@ -38,13 +39,28 @@
 | `/scan` | sensor_msgs/LaserScan | ydlidar_ros2_driver → scan_filter | best-effort |
 | `/scan_filtered` | sensor_msgs/LaserScan | scan_filter → wall_follow, gap_follow, mode_manager | best-effort |
 | `/flir_camera/image_raw` | sensor_msgs/Image | spinnaker_camera_driver → lane_detector | RELIABLE |
-| `/lane_state` | msgs/LaneState | lane_detector → lane_follow, mode_manager | 기본 |
+| `/lane_bev` | sensor_msgs/Image (bgr8) | lane_detector → lane_model, rviz | RELIABLE |
+| `/lane_state` | msgs/LaneState | lane_detector(고전 검출) → lane_follow, mode_manager | 기본 |
+| `/lane_waypoints_model` | msgs/LaneState | lane_model(학습 모델) → lane_follow | 기본 |
 | `/drive_wall`, `/drive_gap`, `/drive_lane` | ackermann_msgs/AckermannDriveStamped | 각 제어기 → mode_manager | 기본 |
 | `/drive` | ackermann_msgs/AckermannDriveStamped | mode_manager → ackermann_mux | 기본 |
 | `/teleop` | ackermann_msgs/AckermannDriveStamped | joy_teleop → ackermann_mux | 기본 |
 | `/ackermann_cmd` | ackermann_msgs/AckermannDriveStamped | ackermann_mux → ackermann_to_vesc | 기본 |
 | `/odom` | nav_msgs/Odometry | vesc_to_odom → mode_manager (AEB 속도) | 기본 |
 | `/mode` | std_msgs/String | mode_manager → 디버깅, rosbag | 기본 |
+
+차선 구간의 흐름은 다음과 같다. 고전 검출이 심판이고 모델은 그 위에 얹는다.
+
+```text
+/flir_camera/image_raw → lane_detector ─ /lane_state ────────────────────────┐
+                              └ /lane_bev → lane_model ─ /lane_waypoints_model ┴→ lane_follow → /drive_lane
+```
+
+- `lane_detector` 가 왜곡 보정과 IPM을 한 번에 해서 BEV를 만든다. IPM은 여기서만 한다.
+- `mode_manager` 는 `/lane_state.valid` (고전 검출)만 보고 LANE 모드 진입을 판단한다.
+- `lane_follow` 는 모델 출력이 신선하고 고전 waypoint 와 `max_model_dev_m` 이내로 맞을 때만 모델을 따른다.
+  `lane_model` 이 없거나 죽으면 고전 경로로 달린다. 고전이 차선을 못 찾으면 모델만으로는 달리지 않는다.
+- `/lane_bev` 는 구독자가 있을 때만 발행한다.
 
 `lane_detector` 코드에서는 `/image_raw` 를 구독하고, launch가 `/flir_camera/image_raw` 로 연결한다.
 시뮬레이터나 다른 카메라는 `image_topic:=` 인자로 바꾼다.
@@ -60,11 +76,21 @@ QoS가 맞지 않으면 메시지가 조용히 안 온다.
 
 ```text
 std_msgs/Header header
-bool    valid            # 차선을 발견했는가
-float32 lateral_error    # m, 차선 중심 대비 차량 위치, 왼쪽 +
-float32 heading_error    # rad, 차선 방향 대비 차량 방향, 반시계 +
-uint8   num_lines        # 0, 1, 2 (보이는 테이프 선 수)
+bool      valid        # 경로를 믿을 수 있는가. false면 x, y 는 비어 있다
+uint8     num_lines    # 보이는 테이프 선 수 0, 1, 2. 모델 출력에서는 항상 0
+float32[] x            # m, 후륜축(base_link) 기준 전방. 가까운 점부터
+float32[] y            # m, 왼쪽 +. x 와 길이가 같다
 ```
+
+waypoint 의 개수와 거리는 `safe.yaml` 의 `lane_detector.waypoint_dists_m` 이 정한다 (0.5~2.0 m 의 7점).
+모델은 같은 거리로 학습해야 하고, 그 값은 모델 폴더의 `meta.json` 에 적힌다.
+
+모델 폴더 (`models/<이름>/`, 커밋하지 않는다)
+
+| 파일 | 내용 |
+| --- | --- |
+| `model.onnx` | 입력 (1, 3, 380, 300) BGR 0~1, 출력 (1, 14) = [x1, y1, …, x7, y7] ÷ `norm_m` |
+| `meta.json` | `{"bev_size": [300, 380], "waypoint_dists_m": [...], "norm_m": 1.0}` |
 
 ## core 함수
 
@@ -77,9 +103,26 @@ crop_fov(ranges, angles, fov_deg) -> (ranges, angles)
 cluster_scan(ranges, angles, break_dist, break_ratio) -> list[Cluster]   # Cluster: idx_start, idx_end, points(N,2), length
 find_obstacles(clusters, corridor_width, d_obs, max_obstacle_len) -> list[Cluster]
 
+# perception/core/camera.py  (IRCV camsim/real.py 와 이름·규약이 같다)
+scale_intrinsics(K, src_size, dst_size) -> K
+ground_homography(K, pitch_deg, height_m, cam_x_m) -> H            # 지면 (x, y, 1) → 이미지
+ground_to_image(points, H) -> pixels,  image_to_ground(pixels, H) -> points
+grid_size(x_range, y_range, res) -> (width, height)
+ground_to_grid(points, x_range, y_range, res) -> pixels            # 지면 → BEV 픽셀
+grid_to_ground(rows, cols, x_range, y_range, res) -> points        # BEV 픽셀 → 지면
+bev_maps(K, D, image_size, pitch_deg, height_m, cam_x_m, x_range, y_range, res) -> (map_u, map_v)
+
 # perception/core/lane.py
-lane_mask(img, params) -> mask
-lane_error(mask, params) -> (lateral_error, heading_error, valid, num_lines)
+lane_mask(bev, params) -> mask
+lane_waypoints(mask, params) -> (xs, ys, valid, num_lines)
+
+# perception/core/model_io.py
+bev_to_input(bev) -> (1, 3, H, W) float32
+output_to_waypoints(output, dists_m, norm_m, max_dist_ratio) -> (xs, ys, valid)
+
+# perception/core/scan_stats.py
+valid_span_deg(ranges, angles) -> (min_deg, max_deg)
+sector_stats(ranges, angles, sector_deg) -> list[dict]
 
 # control/core/wall.py
 wall_distance(ranges, angles, side, theta_deg, lookahead, window_deg, max_dist) -> (dist, alpha)
@@ -99,10 +142,14 @@ speed_from_front(front_dist, min_speed, max_speed, slow_dist, fast_dist) -> floa
 follow_gap(ranges, angles, p) -> (steer, speed)              # 위 함수들을 조립
 
 # control/core/lane_ctrl.py
-lane_steer(lateral_error, heading_error, params) -> float
+select_path(classic, model, params) -> (xs, ys, source) | None
+pure_pursuit(xs, ys, lookahead, wheelbase, max_steer) -> float
+
+# mode_manager/core/manager.py
+limit_speed(previous, target, min_speed, max_accel, max_decel, dt) -> float
 ```
 
-## 계획서 9.3 초안에서 바뀐 것
+## 처음 계획(docs/archive/plan_2026-11-08.md 9.3절)에서 바뀐 것
 
 구축과 검증 중에 고쳤다. 왜 바꿨는지가 다음에 같은 실수를 막는다.
 
@@ -120,4 +167,10 @@ lane_steer(lateral_error, heading_error, params) -> float
 | gap의 `preprocess`: NaN을 0이 아니라 보간 | 0(막힘)으로 두면 드롭아웃 한 빔이 틈을 쪼개고, 정면이 먼 통로가 막혀 보인다. |
 | gap의 `window` 5 → 3, `disparity_threshold` 0.3 → 0.2 | 이동평균이 경계를 번지게 해서, 1.29 m 점프도 disparity로 잡히지 않았다. |
 | `lane_follow` 에 `lost_hold_s`, `lost_speed` 추가 | 차선을 잃자마자 서면 화면이 그대로라 복구되지 않고, 테이프 끝과 파이프 시작 사이의 틈도 넘지 못한다. |
+| 차선 오차(`lateral_error`, `heading_error`) → waypoint (`x[]`, `y[]`) | 미션 계획서(11/15)가 IRCV 3주차의 IPM → waypoint → pure pursuit 를 쓰기로 했다. 이미지 픽셀 폭으로 거리를 환산하던 방식은 카메라가 숙여져 있으면 맞지 않는다. |
+| `lane_model` 노드와 `/lane_bev`, `/lane_waypoints_model` 추가 | 학습 모델을 얹되, 죽어도 고전 경로로 완주하도록 노드를 나눴다. |
+| 모노 카메라 분기 삭제 | 카메라가 컬러(BFS-U3-23S3C-C)로 확정됐다. |
+| `mode_manager` 에 `min_speed`, `max_accel`, `max_decel` 추가 | 3300 kV 모터의 가속 한계 안에서 명령하고, 저속에서 모터가 떨지 않게 한다. |
+| `motor_a/b.yaml` → `motor_3300/4100.yaml` | 3300 kV 로 확정됐다. 4100 kV 는 비교용으로 남긴다. |
+| `mount.yaml` 을 판 위치(실측) + 판 위 센서 위치(도면)로 분리 | 도면에서 온 값과 차에서 잴 값을 섞지 않기 위해서다. docs/hardware.md 참고. |
 | `ROS_DOMAIN_ID=2` 고정 | 같은 네트워크의 다른 팀과 토픽이 섞이면 다른 팀의 `/drive` 가 우리 차로 들어올 수 있다. |

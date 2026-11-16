@@ -1,4 +1,4 @@
-"""모드 전환 규칙 테스트 (계획서 9.2)."""
+"""모드 전환 규칙 테스트 (docs/mission_plan.md 3절)."""
 import pytest
 
 from mode_manager.core.fsm import Mode, ModeFSM, Observation

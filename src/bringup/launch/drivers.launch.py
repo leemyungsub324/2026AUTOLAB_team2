@@ -1,6 +1,6 @@
 """차량 드라이버를 띄운다: TEA, 카메라, VESC, ackermann_mux, 조이스틱, static TF.
 
-    ros2 launch bringup drivers.launch.py motor:=a camera_serial:=12345678
+    ros2 launch bringup drivers.launch.py camera_serial:=12345678
 
 rosbag 수집처럼 자율주행 없이 수동으로 달릴 때는 이 파일만 띄운다.
 조이스틱: 아무것도 안 누름 = 정지, LB(4번) = 수동 주행, RB(5번) = 자율주행 허용.
@@ -10,6 +10,7 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from bringup.domain import ROS_DOMAIN_ID
+from bringup.mount import load_mount, sensor_pose
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable
 from launch.conditions import IfCondition
@@ -17,13 +18,12 @@ from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
-import yaml
 
 
-def static_tf(name, child_frame, mount):
+def static_tf(name, child_frame, pose):
     args = []
-    for key in ('x', 'y', 'z', 'yaw', 'pitch', 'roll'):
-        args += [f'--{key}', str(mount[key])]
+    for key, value in pose.items():
+        args += [f'--{key}', str(value)]
     args += ['--frame-id', 'base_link', '--child-frame-id', child_frame]
     return Node(package='tf2_ros', executable='static_transform_publisher', name=name,
                 arguments=args)
@@ -31,8 +31,7 @@ def static_tf(name, child_frame, mount):
 
 def generate_launch_description():
     config_dir = os.path.join(get_package_share_directory('bringup'), 'config')
-    with open(os.path.join(config_dir, 'mount.yaml')) as f:
-        mount = yaml.safe_load(f)
+    mount = load_mount(config_dir)
 
     config = PathJoinSubstitution([FindPackageShare('bringup'), 'config'])
     vesc_params = [
@@ -45,7 +44,8 @@ def generate_launch_description():
 
     return LaunchDescription([
         SetEnvironmentVariable('ROS_DOMAIN_ID', ROS_DOMAIN_ID),
-        DeclareLaunchArgument('motor', default_value='a', description='a | b (모터별 게인)'),
+        DeclareLaunchArgument('motor', default_value='3300',
+                              description='3300 | 4100 (kV, 모터별 게인)'),
         DeclareLaunchArgument('use_camera', default_value='true'),
         DeclareLaunchArgument('camera_serial', default_value='',
                               description='카메라 시리얼. 모르면 아무 값을 넣어 드라이버 오류 메시지로 확인'),
@@ -82,6 +82,6 @@ def generate_launch_description():
         Node(package='joy_teleop', executable='joy_teleop', name='joy_teleop',
              parameters=joy_params),
 
-        static_tf('static_tf_laser', mount['laser_frame'], mount['laser']),
-        static_tf('static_tf_camera', mount['camera_frame'], mount['camera']),
+        static_tf('static_tf_laser', mount['laser_frame'], sensor_pose(mount, 'laser')),
+        static_tf('static_tf_camera', mount['camera_frame'], sensor_pose(mount, 'camera')),
     ])

@@ -4,8 +4,8 @@
 normalize_scan 을 거친 뒤에는 무효 빔이 전부 NaN 이다.
 
 담당
-- normalize_scan, crop_fov: 구현 완료 (ROS 담당)
-- cluster_scan, find_obstacles: 팀원 B
+- normalize_scan, crop_fov: 구현 완료 (총괄)
+- cluster_scan, find_obstacles: 라이다 담당
 """
 from dataclasses import dataclass
 
@@ -78,7 +78,7 @@ def crop_fov(ranges, angles, fov_deg):
 
 
 def cluster_scan(ranges, angles, break_dist, break_ratio):
-    """스캔을 연속된 점의 묶음으로 나눈다. (담당: 팀원 B, 맵이 아니라 매 스캔 계산)
+    """스캔을 연속된 점의 묶음으로 나눈다. (담당: 라이다, 맵이 아니라 매 스캔 계산)
 
     방법 (적응형 breakpoint)
     1. NaN 빔은 건너뛰고 유효 점만 순서대로 본다. NaN 때문에 벽이 끊기면 안 된다.
@@ -95,11 +95,11 @@ def cluster_scan(ranges, angles, break_dist, break_ratio):
     Returns:
         list[Cluster]: 각도 순서대로. 유효 점이 하나도 없으면 빈 리스트.
     """
-    raise NotImplementedError('cluster_scan: 팀원 B 구현 필요')
+    raise NotImplementedError('cluster_scan: 라이다 담당 구현 필요')
 
 
 def find_obstacles(clusters, corridor_width, d_obs, max_obstacle_len):
-    """클러스터 중 전방 통로 안의 장애물만 고른다. (담당: 팀원 B)
+    """클러스터 중 전방 통로 안의 장애물만 고른다. (담당: 라이다)
 
     장애물의 조건 (둘 다 만족)
     - 짧다: cluster.length <= max_obstacle_len. 길면 파이프 벽이다.
@@ -117,4 +117,4 @@ def find_obstacles(clusters, corridor_width, d_obs, max_obstacle_len):
     Returns:
         list[Cluster]: 장애물 클러스터. 없으면 빈 리스트.
     """
-    raise NotImplementedError('find_obstacles: 팀원 B 구현 필요')
+    raise NotImplementedError('find_obstacles: 라이다 담당 구현 필요')

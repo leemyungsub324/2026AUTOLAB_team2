@@ -1,4 +1,4 @@
-"""Gap follow 계약 테스트. (팀원 A) 구현하면 xfail이 pass나 fail로 바뀐다.
+"""Gap follow 계약 테스트. (라이다 담당) 구현하면 xfail이 pass나 fail로 바뀐다.
 
 마지막 TestFollowGap은 Lab 4 채점 기준과 같은 상황이다: 앞의 기둥, 한쪽 벽에 붙은 통로,
 막다른 곳에서 옆으로 이어지는 통로. 각 상황과 그 좌우 반전에서 넓은 쪽으로 꺾어야 한다.

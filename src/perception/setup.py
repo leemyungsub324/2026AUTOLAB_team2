@@ -15,12 +15,13 @@ setup(
     zip_safe=True,
     maintainer='Myungsub Lee',
     maintainer_email='leemyungsub@hanyang.ac.kr',
-    description='스캔 정규화와 카메라 차선 검출',
+    description='스캔 정규화, 카메라 차선 검출, waypoint 모델 추론',
     license='MIT',
     entry_points={
         'console_scripts': [
             'scan_filter_node = perception.scan_filter_node:main',
             'lane_detector_node = perception.lane_detector_node:main',
+            'lane_model_node = perception.lane_model_node:main',
         ],
     },
 )

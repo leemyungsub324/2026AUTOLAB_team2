@@ -61,6 +61,9 @@ class ManagerParams:
     lane_timeout_s: float
     odom_timeout_s: float
     max_speed: float             # m/s, 어떤 제어기든 이 값을 넘지 못한다
+    min_speed: float             # m/s, 0이 아닌 명령의 하한. 모터가 이보다 느리게는 고르게 못 돈다
+    max_accel: float             # m/s², 속도 명령이 올라가는 빠르기의 상한 (모터 a_max 근거)
+    max_decel: float             # m/s², 속도 명령이 내려가는 빠르기의 상한. 정지는 제한 없이 바로 0
     max_steer_deg: float
     transition_s: float          # 모드 전환 후 조향 변화율을 제한할 시간
     max_steer_rate_deg: float    # deg/s
@@ -95,6 +98,7 @@ class ModeManager:
         self._transition_t = -np.inf
         self._last_output_t = None
         self._last_steer = 0.0
+        self._last_speed = 0.0
 
     def on_command(self, source, steer, speed, now):
         """제어기(Mode.WALL, GAP, LANE)의 명령을 저장한다."""
@@ -142,6 +146,7 @@ class ModeManager:
 
         reason = self._stop_reason(now)
         if reason:
+            self._last_speed = 0.0
             return Output(self._last_steer, 0.0, Mode.STOP, reason)
 
         steer, speed, _ = self._commands[self.fsm.mode]
@@ -151,7 +156,10 @@ class ModeManager:
             steer = limit_rate(
                 self._last_steer, steer, np.radians(self.p.max_steer_rate_deg), dt)
         self._last_steer = steer
-        return Output(steer, float(np.clip(speed, 0.0, self.p.max_speed)), self.fsm.mode)
+        self._last_speed = limit_speed(
+            self._last_speed, float(np.clip(speed, 0.0, self.p.max_speed)),
+            self.p.min_speed, self.p.max_accel, self.p.max_decel, dt)
+        return Output(steer, self._last_speed, self.fsm.mode)
 
     def _stop_reason(self, now):
         if now - self._scan_t > self.p.scan_timeout_s:
@@ -179,3 +187,19 @@ def limit_rate(previous, target, max_rate, dt):
     """조향각 변화를 초당 max_rate 이내로 제한한다."""
     max_delta = max_rate * dt
     return float(np.clip(target, previous - max_delta, previous + max_delta))
+
+
+def limit_speed(previous, target, min_speed, max_accel, max_decel, dt):
+    """속도 명령을 모터가 따라올 수 있는 변화율 안으로 제한한다.
+
+    - target 이 0 이하면 "멈춰라"이다. 제한 없이 바로 0을 낸다.
+    - 0보다 큰 명령은 min_speed 이상으로 올린다. 출발할 때도 min_speed 에서 시작한다.
+    - 그 밖에는 직전 명령에서 max_accel·dt 만큼만 올리고 max_decel·dt 만큼만 내린다.
+    """
+    if target <= 0.0:
+        return 0.0
+    target = max(target, min_speed)
+    # 제한이 inf(제한 없음)이면 dt 가 0이어도 바로 따라간다. inf × 0 은 nan 이라 따로 다룬다.
+    up = max_accel * dt if np.isfinite(max_accel) else np.inf
+    down = max_decel * dt if np.isfinite(max_decel) else np.inf
+    return max(float(np.clip(target, previous - down, previous + up)), min_speed)

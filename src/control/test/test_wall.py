@@ -1,4 +1,4 @@
-"""Wall follow 계약 테스트. (팀원 B) 구현하면 xfail이 pass나 fail로 바뀐다.
+"""Wall follow 계약 테스트. (라이다 담당) 구현하면 xfail이 pass나 fail로 바뀐다.
 
 마지막 TestFollowWalls는 Lab 3 채점 기준과 같은 상황이다: 직선 통로에서 한쪽 벽에 가까울 때와
 한쪽 벽을 향해 돌아 있을 때, 어느 쪽이든 올바른 방향으로 꺾어야 한다.

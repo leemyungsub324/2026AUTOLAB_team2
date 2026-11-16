@@ -16,7 +16,7 @@ ros2 bag play bags/lap1 --topics /scan /flir_camera/image_raw /odom
 | 파일 | 형식 | 읽는 법 |
 | --- | --- | --- |
 | `<bag>/scan_0000.npy` | (N, 2) 배열, 각 행은 [거리 m, 각도 rad] | `ranges, angles = np.load(path).T` |
-| `<bag>/image_0000.png` | 컬러는 BGR, 모노는 흑백 | `img = cv2.imread(path, cv2.IMREAD_UNCHANGED)` |
+| `<bag>/image_0000.png` | 카메라 원본을 BGR 로 바꾼 것 (BEV 가 아니다) | `img = cv2.imread(path)` |
 
 기본값은 `/scan_filtered` 를 저장하므로 스캔은 REP-103 좌표이고 무효 빔은 NaN이다.
 

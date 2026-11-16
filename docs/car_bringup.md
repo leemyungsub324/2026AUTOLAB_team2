@@ -31,14 +31,18 @@ ros2 topic echo /scan --once --field angle_min
 ros2 topic hz /scan
 ```
 
-- [ ] `/scan` 약 20 Hz. angle_min ____ angle_max ____ angle_increment ____ 빔 개수 ____
+- [ ] **장착 방향**: TEA 윗면 화살표(0°, 케이블 쪽)가 **차 뒤**를 향한다. 사각 60°가 뒤로 가고 전방 ±150°가 보인다.
+- [ ] `/scan` 약 20 Hz. angle_min ____ angle_max ____ angle_increment ____ 빔 개수 ____ (예상: −150°, +150°, 약 0.24°~0.30°)
+- [ ] **스캔이 잘리지 않는가**: 드라이버 로그에 `Real points ... > fixed points ...` 경고가 없고, 5절에서 bag 을 뜬 뒤 `python3 scripts/scan_report.py bags/lap1` 의 유효 각도 범위가 −150° ~ +150° 근처다. 한쪽이 90° 근처에서 끊기면 `tea.yaml` 의 `sample_rate` 를 25로 바꾼다.
 - [ ] 방향 맞추기: 5절의 터미널 2 명령으로 `scan_filter` 를 띄우고 `/scan_filtered` 를 rviz에서 본다. (fixed frame `laser`)
       차 **정면**의 물체가 x + 에, 차 **왼쪽**의 물체가 y + 에 나오도록 `safe.yaml` 의 `yaw_offset_deg`, `flip` 을 정한다.
-      TEA 기본 설정은 `reversion`, `inverted` 가 켜져 있어서 추측하지 말고 물체를 놓고 확인한다.
+      케이블이 차 뒤를 향하면 예상값은 `yaw_offset_deg: 0`, `flip: false` 다. 예상일 뿐이니 물체를 놓고 확인한다.
 - [ ] 후방 빔이 차체에 맞으면 `fov_deg` 를 줄이거나 `range_min` 을 올린다.
-- [ ] **스캔 높이**: 스캔 평면이 덕트 파이프와 박스에 모두 닿는가? 파이프 높이 ____ m, 박스 높이 ____ m, LiDAR 높이 ____ m
+- [ ] **스캔 높이**: 레이저 평면은 지면에서 `판 아랫면 높이 + 0.0596 m` 다 (도면 + 데이터시트). 파이프와 박스가 이보다 높은가? 파이프 높이 ____ m, 박스 높이 ____ m, 판 아랫면 높이 ____ m → `mount.yaml` 의 `plate.z`
+- [ ] 후륜축에서 판의 도면 원점(TEA 좌석 중심에서 70 mm 뒤)까지 ____ m → `mount.yaml` 의 `plate.x`
+- [ ] 전원: TEA 는 9~28 V 를 받는다. 급가속 때도 표시등이 초록으로 유지되는가?
 
-## 3. 카메라 (BFS-23S3)
+## 3. 카메라 (BFS-U3-23S3C-C, 컬러 USB3)
 
 ```bash
 export ROS_DOMAIN_ID=2
@@ -48,11 +52,16 @@ ros2 launch bringup drivers.launch.py camera_serial:=<시리얼>
 ros2 topic hz /flir_camera/image_raw
 ```
 
-- [ ] 모델 확인: 컬러(`...C`) / 모노(`...M`) ____, USB3 / GigE ____, 렌즈 초점거리 ____
+- [x] 모델: BFS-U3-23S3C-C. 컬러, USB3. 렌즈 초점거리 ____ (수업 보정값 기준 약 3.6 mm, 수평 화각 85°)
+- [ ] 토픽 인코딩이 `bayer_rggb8` 인가? `ros2 topic echo /flir_camera/image_raw --field encoding --once`
 - [ ] USB3이면 usbfs 메모리를 늘린다. Spinnaker SDK를 설치하면 자동으로 설정된다.
-- [ ] 해상도가 640×400 인가? 컬러 모델이 비닝을 거부하면 `camera.yaml` 에서 `binning_x/y` 를 지우고 ROI를 쓴다.
+- [ ] 해상도가 640×400 인가? 컬러 모델이 비닝을 거부하면 `camera.yaml` 에서 `binning_x/y` 를 지운다 (1920×1200 으로 동작).
+      **rosbag 을 뜨기 전에 해상도를 정한다.** 나중에 바꾸면 라벨과 모델을 다시 만들어야 한다.
 - [ ] 양쪽 테이프가 한 화면에 들어오는가? `camera.yaml` 의 `exposure_time` 을 현장 조명에 맞춘다.
-- [ ] 화면에서의 차선 폭 ____ px, 실제 폭 ____ m → `safe.yaml` 의 `lane_width_px`, `lane_width_m`
+- [ ] 차선 폭(테이프 중심 간격) ____ m → `safe.yaml` 의 `lane_width_m`
+- [ ] 체커보드로 내부 파라미터를 다시 구해 `bringup/config/ost.yaml` 을 바꾼다. 지금은 수업 예제 값이다.
+- [ ] BEV 확인: 곧은 차선 위에 차를 세우고 rviz 로 `/lane_bev` 를 본다. 두 테이프가 평행하고 간격이 실측 폭과 같은가?
+      아니면 `safe.yaml` 의 `cam_pitch_deg`(평행), `cam_height_m`(간격)을 고친다. 시작값은 도면에서 왔다 ([hardware.md](hardware.md)).
 
 ## 4. VESC와 조이스틱
 
@@ -61,7 +70,7 @@ ros2 topic hz /flir_camera/image_raw
 ```bash
 export ROS_DOMAIN_ID=2
 source install/setup.bash
-ros2 launch bringup drivers.launch.py use_camera:=false motor:=a
+ros2 launch bringup drivers.launch.py use_camera:=false
 ```
 
 | 조이스틱 입력 | 동작 |
@@ -73,9 +82,10 @@ ros2 launch bringup drivers.launch.py use_camera:=false motor:=a
 - [ ] 조이스틱 버튼 번호가 표와 맞는가? (F710 기준. 다른 패드는 `joy_teleop.yaml` 수정)
 - [ ] 조향 부호: 왼쪽 명령에 바퀴가 왼쪽으로 꺾인다. 반대면 `steering_angle_to_servo_gain` 의 부호를 바꾼다.
 - [ ] 직진 시 서보 오프셋 `steering_angle_to_servo_offset`: ____
-- [ ] 모터 A ERPM 게인 ____, 모터 B ERPM 게인 ____ → `motor_a.yaml`, `motor_b.yaml`. 지금 값은 f1tenth 기본값이다.
+- [ ] 3300 kV 모터 ERPM 게인 ____ → `motor_3300.yaml`. 지금 값은 f1tenth 기본값이다. 목표: 1 m/s 명령에 실제 속도 오차 10% 이내
+- [ ] 모터가 고르게 도는 가장 느린 속도 ____ m/s → `safe.yaml` 의 `min_speed`
 - [ ] `/odom` 의 속도가 실제 속도와 맞는다. AEB가 이 값을 쓴다.
-- [ ] `vesc.yaml` 의 `wheelbase`: ____ m
+- [ ] 축간 거리 ____ m → `vesc.yaml` 의 `wheelbase` 와 `safe.yaml` 의 `lane_follow.wheelbase` (두 값이 같아야 한다)
 - [ ] 최대 조향각: 서보 끝까지 돌렸을 때의 각도 ____ ° → `safe.yaml` 의 `max_steer_deg`
 
 **알아 둘 위험**: RB 데드맨은 조이스틱이 살아 있을 때만 동작한다. 조이스틱 배터리가 떨어지거나 연결이 끊기면
@@ -88,7 +98,7 @@ ros2 launch bringup drivers.launch.py use_camera:=false motor:=a
 # 터미널 1: 드라이버
 export ROS_DOMAIN_ID=2
 source install/setup.bash
-ros2 launch bringup drivers.launch.py motor:=a camera_serial:=<시리얼>
+ros2 launch bringup drivers.launch.py camera_serial:=<시리얼>
 
 # 터미널 2: 스캔 보정. ros2 run 은 터미널의 도메인을 따른다
 export ROS_DOMAIN_ID=2
@@ -101,8 +111,10 @@ ros2 run perception scan_filter_node --ros-args --params-file install/bringup/sh
 # 수집 후 샘플 추출. bag 파일만 읽으므로 도메인과 상관없다
 source install/setup.bash
 python3 scripts/extract_samples.py bags/lap1
+python3 scripts/scan_report.py bags/lap1          # LiDAR 점검표 (2절)
 ```
 
+- [ ] 출발 전 곧은 차선 구간에서 두 테이프가 다 보이게 3초 이상 서 있는다. (카메라 pitch 추정에 쓴다)
 - [ ] LB로 수동 한 바퀴. 카메라 구간과 파이프 구간, 장애물 옆을 모두 지나간다.
 - [ ] 다른 시간대에도 한 번 더 뜬다. (조명 변화 검증)
 - [ ] 샘플 커밋, bag 원본은 공유 드라이브에 올리고 README에 링크
@@ -111,7 +123,7 @@ python3 scripts/extract_samples.py bags/lap1
 
 - [ ] 파이프 구간 폭 ____ m → `half_width`, `max_wall_dist`, `wall_max_dist`, `alongside_half_width`
 - [ ] 차폭 ____ m → `corridor_width`, gap의 `half_width`, `aeb_clear_half_width`
-- [ ] LiDAR에서 차 앞끝까지 ____ m → `ttc_margin`
+- [ ] LiDAR에서 차 앞끝까지 ____ m → `ttc_margin` (도면상 판 앞끝까지만 0.03 m)
 - [ ] 최소 회전 반경 ____ m → `corner_front_dist` (트랙 폭 + 회전 반경 + 여유)
 - [ ] 박스 크기 ____ m → `max_obstacle_len`
 - [ ] 테이프 끝과 파이프 시작 사이 거리 ____ m → `lost_hold_s` (거리 / `lost_speed` 보다 크게)

@@ -12,7 +12,10 @@ gap_follow:
 lane_follow:
   ros__parameters:
     speed: 1.2
+    lookahead_m: 1.25         # 빠를수록 멀리 본다
 
 mode_manager:
   ros__parameters:
     max_speed: 2.5
+    max_accel: 3.0
+    max_decel: 5.0
