@@ -1,0 +1,8 @@
+# record_bag.sh 가 ros2 bag record --qos-profile-overrides-path 로 넘기는 구독 설정.
+# /tf_static 은 시작할 때 한 번만 나온다. transient_local 로 받아야 녹화를 나중에 시작해도 담긴다.
+# 영상은 따로 정하지 않는다. 드라이버가 RELIABLE 로 내면 그대로 RELIABLE 로 받는다 (docs/interfaces.md QoS).
+/tf_static:
+  history: keep_last
+  depth: 100
+  reliability: reliable
+  durability: transient_local

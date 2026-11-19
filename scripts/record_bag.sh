@@ -56,7 +56,9 @@ esac
 
 echo "프리셋: $PRESET   저장 위치: $OUT   (끝내려면 Ctrl-C)"
 trap ':' INT  # Ctrl-C 는 녹화만 끝내고, 아래 기록 남기기는 계속한다
-ros2 bag record -o "$OUT" $TOPICS
+ros2 bag record --storage sqlite3 \
+  --qos-profile-overrides-path scripts/recording_qos.yaml \
+  -o "$OUT" $TOPICS
 trap - INT
 
 if [ ! -d "$OUT" ]; then

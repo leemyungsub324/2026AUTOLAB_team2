@@ -99,7 +99,7 @@ else
   acm=$(ls /dev/ttyACM* 2>/dev/null | tr '\n' ' ')
   fail "/dev/sensors/vesc 없음 (udev 규칙 필요). 보이는 장치: ${acm:-없음}"
 fi
-[ -e /dev/input/js0 ] && ok "조이스틱 /dev/input/js0" || fail "조이스틱 없음 (동글, 전원, 모드 스위치 D/X 확인)"
+[ -e /dev/input/js0 ] && ok "조이스틱 /dev/input/js0" || fail "조이스틱 없음 (동글, 전원, 뒷면 스위치 X 모드)"
 groups | grep -qw dialout && ok "dialout 그룹" || warn "dialout 그룹 아님 → sudo usermod -aG dialout \$USER 후 재로그인"
 
 echo "== 8. 저장 공간 (bag 은 bags/ 에 쌓인다)"

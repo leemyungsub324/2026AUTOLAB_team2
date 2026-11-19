@@ -84,7 +84,7 @@ ros2 launch bringup drivers.launch.py use_camera:=false
 | LB(4번) 누른 채 스틱 | 수동 주행 |
 | RB(5번) 누른 채 | 자율주행 허용. `/teleop` 이 조용해지고 0.2초 뒤 mux가 `/drive` 를 통과시킨다 |
 
-- [ ] 조이스틱 버튼 번호가 표와 맞는가? (F710 기준. 다른 패드는 `joy_teleop.yaml` 수정)
+- [ ] 조이스틱 버튼 번호가 표와 맞는가? (F710 X 모드 기준. D 모드면 조향 축이 2. 다른 패드는 `joy_teleop.yaml` 수정)
 - [ ] 조향 부호: 왼쪽 명령에 바퀴가 왼쪽으로 꺾인다. 반대면 `steering_angle_to_servo_gain` 의 부호를 바꾼다.
 - [ ] 직진 시 서보 오프셋 `steering_angle_to_servo_offset`: ____
 - [ ] 3300 kV 모터 ERPM 게인 ____ → `motor_3300.yaml`. 지금 값은 f1tenth 기본값이다. 목표: 1 m/s 명령에 실제 속도 오차 10% 이내
