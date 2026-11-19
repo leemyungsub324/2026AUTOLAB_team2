@@ -107,7 +107,7 @@ ros2 topic echo /drive --field drive      # mode_manager 가 내는 명령
 launch를 띄운 채로 다른 터미널에서 실행하고, `Ctrl-C` 로 끝낸다. 도메인은 스크립트가 맞춰 준다.
 
 ```bash
-./scripts/record_bag.sh lap1                     # bags/lap1 에 저장
+./scripts/record_bag.sh all lap1                 # bags/lap1 에 저장. 프리셋 camera | lidar | motor | all
 python3 scripts/extract_samples.py bags/lap1     # 테스트용 샘플을 data/samples/ 로 추출
 python3 scripts/scan_report.py bags/lap1         # LiDAR 주파수, 유효 각도 범위, 구간별 유효 비율
 ```

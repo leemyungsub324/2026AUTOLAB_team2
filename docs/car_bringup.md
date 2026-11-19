@@ -9,10 +9,15 @@
 ## 1. 설치 (Orin)
 
 ```bash
+./scripts/check_car.sh   # 먼저 지금 상태를 본다. 읽기만 하고 아무것도 바꾸지 않는다
 ./scripts/setup.sh    # 외부 드라이버와 의존성 설치, 쉘 설정에 도메인 추가. sudo 비밀번호를 물어볼 수 있다
 ./scripts/build.sh
 source install/setup.bash
+./scripts/check_car.sh   # 다시 돌려 FAIL 이 0 인지 본다
 ```
+
+- [ ] `check_car.sh` 3절: 수업에서 깔아 둔 워크스페이스(f1tenth_system 등)가 있으면 경로를 적는다 ____.
+      `~/.bashrc` 가 그 워크스페이스를 자동 source 하면 우리 레포와 같은 패키지(vesc_driver 등)가 섞이므로 그 줄을 주석 처리한다.
 
 - [ ] 새 터미널에서 `echo $ROS_DOMAIN_ID` 가 `2` 다
 - [ ] arm64에서 빌드 성공. Spinnaker SDK는 빌드 중에 내려받는다 (arm64 22.04 패키지 존재 확인됨)
@@ -105,8 +110,8 @@ export ROS_DOMAIN_ID=2
 source install/setup.bash
 ros2 run perception scan_filter_node --ros-args --params-file install/bringup/share/bringup/config/safe.yaml
 
-# 터미널 3: 기록. 도메인은 스크립트가 맞춘다
-./scripts/record_bag.sh lap1
+# 터미널 3: 기록. 도메인은 스크립트가 맞춘다. 프리셋: camera | lidar | motor | all
+./scripts/record_bag.sh all lap1
 
 # 수집 후 샘플 추출. bag 파일만 읽으므로 도메인과 상관없다
 source install/setup.bash
