@@ -10,7 +10,7 @@
 cd ~/2026AUTOLAB_team2
 export ROS_DOMAIN_ID=2
 source install/setup.bash      # zsh는 setup.zsh
-ros2 launch bringup race.launch.py profile:=safe camera_serial:=<시리얼>
+ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 ```
 
 조이스틱 **RB를 누르고 있는 동안만** 자율주행한다. 손을 떼면 멈춘다.
@@ -42,6 +42,7 @@ cd ~/2026AUTOLAB_team2
 ```
 
 - 다른 PC의 폴더를 통째로 복사하지 않는다. `build/`, `install/` 은 그 PC 전용이라 Jetson에서 꼬인다.
+- 노트북에서 젯슨에 접속해 작업하려면(VS Code Remote-SSH, 비밀번호 없이 git push) [TODO/vscode_ubuntu.md](TODO/vscode_ubuntu.md) 또는 [TODO/vscode_wsl.md](TODO/vscode_wsl.md) 를 따른다.
 - 하드웨어 연결과 보정은 [차량 구동 체크리스트](docs/car_bringup.md)를 순서대로 따른다. 고정 IP, VESC udev 규칙, LiDAR 방향, 모터 게인, 트랙 실측값이 여기 들어간다. **이 값을 맞추기 전에는 자율주행하지 않는다.**
 - 코드를 받아 오면(`git pull`) 다시 `./scripts/build.sh` 한다. `config/*.yaml` 값만 바꿨다면 빌드 없이 launch만 다시 띄우면 된다.
 
@@ -81,12 +82,12 @@ ros2 topic echo /drive --field drive      # mode_manager 가 내는 명령
 
 | 하고 싶은 것 | launch 명령 | 먼저 구현되어야 하는 함수 |
 | --- | --- | --- |
-| 수동 주행, rosbag 수집 | `ros2 launch bringup drivers.launch.py camera_serial:=<시리얼>` | 없음 |
+| 수동 주행, rosbag 수집 | `ros2 launch bringup drivers.launch.py camera_serial:=25320907` | 없음 |
 | 벽 추종만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=WALL` | `wall.py` |
 | gap만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=GAP` | `gap.py` |
-| 차선만 (고전 검출) | `ros2 launch bringup race.launch.py camera_serial:=<시리얼> force_mode:=LANE` | `lane.py`, `lane_ctrl.py` |
+| 차선만 (고전 검출) | `ros2 launch bringup race.launch.py camera_serial:=25320907 force_mode:=LANE` | `lane.py`, `lane_ctrl.py` |
 | 차선만 (모델 포함) | 위 명령에 `use_model:=true` | 위와 같고, `models/current` 에 모델 |
-| 전체 | `ros2 launch bringup race.launch.py camera_serial:=<시리얼>` | 위 전부와 `cluster_scan`, `find_obstacles` |
+| 전체 | `ros2 launch bringup race.launch.py camera_serial:=25320907` | 위 전부와 `cluster_scan`, `find_obstacles` |
 
 어느 구성이든 AEB는 동작한다. 팀원 함수가 비어 있으면 차는 움직이지 않고, 로그에 비어 있는 함수 이름이 나온다.
 
@@ -100,7 +101,7 @@ ros2 topic echo /drive --field drive      # mode_manager 가 내는 명령
 | `use_model` | `true`, `false` | `false` | waypoint 모델 사용. false 면 고전 검출만으로 달린다 |
 | `model_dir` | 폴더 | `models/current` | `model.onnx`, `meta.json` 위치. 레포 루트 기준 |
 | `use_camera` | `true`, `false` | `true` | 카메라 드라이버 사용 여부 |
-| `camera_serial` | 숫자 | 없음 | 모르면 아무 값을 넣는다. 드라이버 오류 메시지에 실제 시리얼이 나온다 |
+| `camera_serial` | 숫자 | 없음 | 이 차는 `25320907`. 다른 카메라면 아무 값을 넣는다. 드라이버 오류 메시지에 실제 시리얼이 나온다 |
 
 ## 5. 기록 남기기
 
@@ -114,12 +115,23 @@ python3 scripts/scan_report.py bags/lap1         # LiDAR 주파수, 유효 각�
 
 ## 6. 차 없이 시험하기 (개발 PC)
 
-드라이버 없이 우리 노드만 띄운다. 시뮬레이터 `f1tenth_gym_ros` 는 LiDAR만 있어서 벽 추종, gap, AEB를 볼 수 있고 카메라 구간은 볼 수 없다. **이 레포와 시뮬레이터를 실제로 연결해 본 적은 아직 없다.**
+시뮬레이터는 LiDAR만 있어서 벽 추종, gap, AEB를 볼 수 있고 카메라 구간은 볼 수 없다. 방법은 두 가지다. 자세한 절차와 파이프 트랙·박스 맵을 만드는 스크립트는 [TODO/week12_LIDAR.md](TODO/week12_LIDAR.md) 4절에 있다.
+
+| | A. `f1tenth_gym` 만 (ROS 없음) | B. `f1tenth_gym_ros` + 우리 launch |
+| --- | --- | --- |
+| 시험하는 것 | core 함수 (`follow_gap`, `follow_walls`). `safe.yaml` 값을 그대로 읽는다 | 노드, 토픽, 모드 전환, AEB까지 전체 |
+| 상태 | 개발 PC에서 맵·루프 동작 확인 | **이 레포와 실제로 연결해 본 적은 아직 없다** |
+
+알아 둘 것
+- 개발 PC의 `~/f1tenth_gym/.../dynamic_models.py` 는 ECAD 실습 값(기어비 50, 바퀴 반지름 0.01 m)이라 시뮬 최고 속도가 약 0.77 m/s로 묶여 있다.
+- `profile:=sim` 이 덮어쓰는 `src/bringup/config/sim.yaml` 은 Levine 복도(폭 약 2 m)용이다. 우리 트랙 맵(폭 1.2 m)을 쓰면 `wall_follow.half_width`, `max_wall_dist` 를 맵에 맞춘다.
+
+B 방법:
 
 ```bash
-# 터미널 1: 시뮬레이터 (sim.yaml 의 map_path 를 'maps/levine_blocked' 로 바꾼 뒤)
+# 터미널 1: 시뮬레이터 (f1tenth_gym_ros 의 config/sim.yaml 에서 map_path 를 쓸 맵으로 바꾼 뒤)
 export ROS_DOMAIN_ID=2
-source <시뮬레이터 워크스페이스>/install/setup.bash
+source ~/f1tenth_ws/install/setup.bash           # 시뮬레이터 워크스페이스
 ros2 launch f1tenth_gym_ros gym_bridge_launch.py
 
 # 터미널 2: 우리 노드
@@ -148,4 +160,7 @@ launch 터미널의 `STOP:` 로그가 차가 멈춘 이유다.
 | 출발이 굼뜨거나 저속에서 모터가 떤다 | 가속 제한이 작거나 최저 속도가 낮다 | `safe.yaml` 의 `max_accel`, `min_speed` |
 | `/mode` 는 정상인데 차가 안 움직인다 | RB를 안 눌렀거나 VESC 문제 | `ros2 topic hz /ackermann_cmd`, VESC 전원과 `/dev/sensors/vesc` 확인 |
 | 차가 반대로 꺾거나 왼쪽 벽을 오른쪽으로 인식한다 | 보정이 안 됐다 | [체크리스트](docs/car_bringup.md) 2절과 4절 |
+| 카메라 드라이버가 시작 2초 만에 `exit code -11` 로 죽는다 | 소스로 빌드한 드라이버가 남아 apt 드라이버의 libSpinnaker 4.2 와 섞였다 | `./scripts/setup.sh` 를 다시 실행한다. apt 드라이버를 깔고 소스 빌드본을 `~/team2_backup_flir` 로 옮긴다 (`dependencies.repos` 주석) |
+| 조이스틱 조향이 왼쪽 끝에 고정된다 | F710 이 D 모드다. `joy_teleop.yaml` 은 X 모드 기준(조향 = 축 3) | 조이스틱 뒷면 스위치를 X 로 |
+| 젯슨에서 `git push` 가 비밀번호를 묻거나 실패한다 | GitHub 인증이 없다 | 노트북 VS Code 로 접속해 키를 넘겨 쓴다 ([vscode_ubuntu.md](TODO/vscode_ubuntu.md), [vscode_wsl.md](TODO/vscode_wsl.md)) |
 | 드라이버 빌드 실패 (`ydlidar_sdk`) | SDK를 찾지 못했다 | [YDLidar-SDK](https://github.com/YDLIDAR/YDLidar-SDK) 안내대로 시스템에 설치한 뒤 `./scripts/build.sh --packages-skip f1tenth_stack ydlidar_sdk` |

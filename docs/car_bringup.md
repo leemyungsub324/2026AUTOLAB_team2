@@ -53,7 +53,7 @@ ros2 topic hz /scan
 export ROS_DOMAIN_ID=2
 source install/setup.bash
 ros2 launch bringup drivers.launch.py camera_serial:=아무값   # 오류 메시지에 실제 시리얼이 나온다
-ros2 launch bringup drivers.launch.py camera_serial:=<시리얼>
+ros2 launch bringup drivers.launch.py camera_serial:=25320907
 ros2 topic hz /flir_camera/image_raw
 ```
 
@@ -88,7 +88,7 @@ ros2 launch bringup drivers.launch.py use_camera:=false
 
 - [ ] 조이스틱 버튼 번호가 표와 맞는가? (F710 X 모드 기준. D 모드면 조향 축이 2. 다른 패드는 `joy_teleop.yaml` 수정)
 - [ ] 조향 부호: 왼쪽 명령에 바퀴가 왼쪽으로 꺾인다. 반대면 `steering_angle_to_servo_gain` 의 부호를 바꾼다.
-- [ ] 직진 시 서보 오프셋 `steering_angle_to_servo_offset`: ____
+- [ ] 직진 시 서보 오프셋 `steering_angle_to_servo_offset`: ____  (방법: [TODO/week12_MOTOR_CONTROL.md](../TODO/week12_MOTOR_CONTROL.md) 3절)
 - [ ] 3300 kV 모터 ERPM 게인 ____ → `motor_3300.yaml`. 지금 값은 f1tenth 기본값이다. 목표: 1 m/s 명령에 실제 속도 오차 10% 이내
 - [ ] 모터가 고르게 도는 가장 느린 속도 ____ m/s → `safe.yaml` 의 `min_speed`
 - [ ] `/odom` 의 속도가 실제 속도와 맞는다. AEB가 이 값을 쓴다.
@@ -105,7 +105,7 @@ ros2 launch bringup drivers.launch.py use_camera:=false
 # 터미널 1: 드라이버
 export ROS_DOMAIN_ID=2
 source install/setup.bash
-ros2 launch bringup drivers.launch.py camera_serial:=<시리얼>
+ros2 launch bringup drivers.launch.py camera_serial:=25320907
 
 # 터미널 2: 스캔 보정. ros2 run 은 터미널의 도메인을 따른다
 export ROS_DOMAIN_ID=2
@@ -144,8 +144,8 @@ export ROS_DOMAIN_ID=2
 source install/setup.bash
 ros2 launch bringup race.launch.py use_camera:=false force_mode:=WALL   # 벽 추종만
 ros2 launch bringup race.launch.py use_camera:=false force_mode:=GAP    # gap만
-ros2 launch bringup race.launch.py camera_serial:=<시리얼> force_mode:=LANE   # 차선만
-ros2 launch bringup race.launch.py camera_serial:=<시리얼>                     # 전체
+ros2 launch bringup race.launch.py camera_serial:=25320907 force_mode:=LANE   # 차선만
+ros2 launch bringup race.launch.py camera_serial:=25320907                     # 전체
 ros2 topic echo /mode                                                         # 현재 모드 확인
 ```
 

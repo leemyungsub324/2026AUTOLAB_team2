@@ -76,6 +76,8 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 
 ## 4. 파트별 구체 목적 · 최종 목표 · TODO
 
+> 이번 주 담당별 실행 절차(명령어 포함)는 [TODO/](../TODO/) 의 `week12_CAMERA.md`, `week12_LIDAR.md`, `week12_MOTOR_CONTROL.md` 에 있다.
+
 ### 4.1 총괄 (이명섭) — 통합·일정·발표
 
 **구체 목적**: 세 파트의 결과물을 한 대의 차에서 3바퀴 완주로 묶는다. 다른 팀원이 막히지 않게 환경과 데이터를 먼저 깔아 준다.
@@ -86,12 +88,12 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 - 리허설에서 3바퀴 완주 5회 중 4회 이상
 
 **TODO**
-- [ ] 레포 `~/2026AUTOLAB_team2` 뼈대: `CLAUDE.md`, `docs/interfaces.md`, `dependencies.repos`, `scripts/build.sh`
+- [x] 레포 `~/2026AUTOLAB_team2` 뼈대: `CLAUDE.md`, `docs/interfaces.md`, `dependencies.repos`, `scripts/build.sh`
 - [ ] Orin에 f1tenth_system, ydlidar 드라이버, spinnaker_camera_driver를 한 워크스페이스로 정리
 - [ ] 팀원 노트북 환경(Ubuntu 22.04 + Humble + f1tenth_gym_ros) 통일, git 최소 규칙 교육
-- [ ] `scan_filter`: TEA 장착 방향 보정 → REP-103 좌표 (x 전방, 각도 0 = 정면, 반시계 +)
-- [ ] 트랙 수동 주행 rosbag 수집 스크립트 (`/scan`, `/flir_camera/image_raw`, `/flir_camera/camera_info`, `/odom`, `/drive`)
-- [ ] `mode_manager` + TTC AEB, `ackermann_mux` 우선순위 설정
+- [x] `scan_filter`: TEA 장착 방향 보정 → REP-103 좌표 (x 전방, 각도 0 = 정면, 반시계 +)
+- [x] 트랙 수동 주행 rosbag 수집 스크립트 (`/scan`, `/flir_camera/image_raw`, `/flir_camera/camera_info`, `/odom`, `/drive`) → `scripts/record_bag.sh`
+- [x] `mode_manager` + TTC AEB, `ackermann_mux` 우선순위 설정
 - [ ] Proposal·최종 발표 자료 총괄, 주 1회 통합 점검
 
 ### 4.2 하드웨어 · 컨트롤 — 미들섀시·모터 (ECAD 응용)
@@ -131,7 +133,7 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 - [ ] 미들섀시 AutoCAD 도면 (TEA + 카메라 마운트) → 3D 프린트 → 조립
 - [ ] 12 V 전원 분배(TEA), 이더넷, Orin 전원 안정성 확인
 - [ ] 3300 kV 모터 장착, VESC Tool에서 모터 디텍션·전류 제한 설정
-- [ ] ERPM gain·steering offset 캘리브레이션 (AILAB 3주차 절차) → `vesc.yaml` 반영
+- [ ] ERPM gain·steering offset 캘리브레이션 (AILAB 3주차 절차) → `motor_3300.yaml` 반영 ([TODO/week12_MOTOR_CONTROL.md](../TODO/week12_MOTOR_CONTROL.md))
 - [ ] `dynamic_models.py`에 3300/4100 kV 파라미터 적용, 시뮬레이션 비교표 작성
 - [ ] 카메라 높이·pitch 실측값을 카메라 담당에게 전달
 - [ ] 후반: 실차 테스트 운영(배터리, 데드맨, 주행 기록표), 속도 프로파일 튜닝

@@ -149,7 +149,7 @@ pure_pursuit(xs, ys, lookahead, wheelbase, max_steer) -> float
 limit_speed(previous, target, min_speed, max_accel, max_decel, dt) -> float
 ```
 
-## 처음 계획(docs/archive/plan_2026-11-08.md 9.3절)에서 바뀐 것
+## 처음 계획([docs/plan_2026-11-08.md](plan_2026-11-08.md) 9.3절)에서 바뀐 것
 
 구축과 검증 중에 고쳤다. 왜 바꿨는지가 다음에 같은 실수를 막는다.
 

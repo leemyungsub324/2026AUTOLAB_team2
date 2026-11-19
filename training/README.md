@@ -2,6 +2,8 @@
 
 차선 구간에서 BEV 한 장을 받아 waypoint 7점을 내는 모델을 만드는 절차다. ROS 패키지가 아니고, 학습은 GPU 가 있는 PC 나 Colab 에서 한다. IRCV 3주차 실습(`HYU_AEL_3week`)을 우리 트랙과 우리 인터페이스에 맞춘 것이다.
 
+처음 하는 사람은 [TODO/week12_CAMERA.md](../TODO/week12_CAMERA.md) 를 먼저 본다. rosbag 녹화부터 차에서 실행까지 명령어와 함께 단계별로 정리돼 있다.
+
 > 학습 스크립트는 아직 없다. 11/19 에 트랙 rosbag 을 뜬 뒤 만든다. 차에서 모델을 돌리는 쪽(`lane_model` 노드)은 준비돼 있어서, 아래 형식의 모델 폴더만 있으면 된다.
 
 ## 수업 실습과 다른 점
@@ -46,6 +48,6 @@ GPU 로 돌리려면 Jetson 용 `onnxruntime-gpu` 를 설치한다. `safe.yaml` 
 ```bash
 export ROS_DOMAIN_ID=2
 source install/setup.bash
-ros2 launch bringup race.launch.py camera_serial:=<시리얼> force_mode:=LANE use_model:=true
+ros2 launch bringup race.launch.py camera_serial:=25320907 force_mode:=LANE use_model:=true
 ros2 topic hz /lane_waypoints_model     # 목표 30 Hz 이상
 ```

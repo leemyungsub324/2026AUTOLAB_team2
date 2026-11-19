@@ -37,6 +37,17 @@ python3 -m pytest                                                    # 전체 �
 
 코드를 올리는 법: 내 브랜치를 만들고, VS Code의 소스 제어 탭에서 커밋한 뒤, GitHub에서 PR을 연다. 한 명이 승인하면 병합한다.
 
+### 이번 주 할 일과 작업 환경
+
+함수 구현 말고 해야 할 일(데이터 수집, 학습, 시뮬레이터, 보정)은 [TODO/](TODO/) 에 담당별로 있다.
+
+| 문서 | 내용 |
+| --- | --- |
+| [week12_CAMERA.md](TODO/week12_CAMERA.md) | rosbag 녹화 → BEV·waypoint 라벨 → PyTorch 학습 → 차에서 모델 실행 |
+| [week12_LIDAR.md](TODO/week12_LIDAR.md) | 지금 파이프라인, 벽/장애물 클러스터링, wall·gap 플래닝, f1tenth_gym 시뮬레이터 검증 |
+| [week12_MOTOR_CONTROL.md](TODO/week12_MOTOR_CONTROL.md) | VESC Tool, 서보 센터, ERPM 게인, 조향 한계, 모터 비교표 |
+| [vscode_ubuntu.md](TODO/vscode_ubuntu.md), [vscode_wsl.md](TODO/vscode_wsl.md) | 노트북 VS Code로 젯슨에 접속하고 비밀번호 없이 git push 하기 |
+
 카메라 담당은 IRCV 3주차 `camsim/real.py`, `camsim/pure_pursuit.py` 가 같은 일을 한다. 좌표 변환은 `perception/core/camera.py` 에 이미 있다.
 
 읽을거리: [Lab 3 Wall Following](https://github.com/f1tenth/f1tenth_lab3_template/tree/2c559dad05ac06d2352794e4e37ec243d95e4b5f), [Lab 4 Follow the Gap](https://github.com/f1tenth/f1tenth_lab4_template/tree/68bda6b1346b741e3d10da68736ae47dbe7c6743), [부호와 토픽 약속](docs/interfaces.md)
@@ -60,7 +71,7 @@ ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP
 ./scripts/setup.sh             # 처음 한 번
 ./scripts/build.sh
 source install/setup.bash
-ros2 launch bringup race.launch.py profile:=safe camera_serial:=<시리얼>
+ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 ```
 
 풀스택 구동 절차와 문제 해결은 [FULLSTACK.md](FULLSTACK.md)에 있다. 차를 처음 올릴 때는 [차량 구동 체크리스트](docs/car_bringup.md)를 순서대로 따른다.
@@ -75,7 +86,7 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=<시리얼>
 | `use_model` | `true`, `false` | waypoint 모델 사용. 기본값 false = 고전 검출만 (`race`, `stack`) |
 | `model_dir` | 폴더 | `model.onnx`, `meta.json` 위치. 기본값 `models/current` |
 | `use_camera` | `true`, `false` | 카메라 드라이버 사용 여부 (`race`, `drivers`) |
-| `camera_serial` | 숫자 | 카메라 시리얼 (`race`, `drivers`) |
+| `camera_serial` | 숫자 | 카메라 시리얼. 이 차는 `25320907` (`race`, `drivers`) |
 
 **조이스틱**: 아무것도 안 누르면 정지, LB를 누르면 수동, RB를 누르고 있는 동안만 자율주행이다. 주의할 점은 [체크리스트](docs/car_bringup.md#4-vesc와-조이스틱)에 있다.
 
@@ -97,10 +108,11 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=<시리얼>
 | `mode_manager` | 모드 선택과 AEB. 차로 나가는 명령은 여기서만 나온다 |
 | `tools/motor_sim` | 모터(kV)·기어비별 v_max, a_max, 랩타임 비교표. ROS 없이 돈다 |
 | `training` | waypoint 모델 학습 절차 (ROS 패키지 아님) |
+| `TODO` | 담당별 이번 주 할 일과 작업 환경 설명서 (코드 아님) |
 | `external` | 외부 드라이버. `dependencies.repos` 로 받고 수정하지 않는다 (커밋 안 함) |
 
 알고리즘은 `core/` 폴더의 순수 함수로 작성하고, ROS 노드는 메시지를 옮기기만 한다. 규칙은 [CLAUDE.md](CLAUDE.md)에 있다.
 
 ## 데이터
 
-rosbag 원본은 커밋하지 않고 `bags/` 에 둔다. 다운로드 링크: 아직 수집 전. 테스트용 샘플은 [data/samples](data/samples/README.md)에 있다.
+rosbag 원본은 커밋하지 않고 `bags/` 에 둔다. 녹화는 `./scripts/record_bag.sh <camera|lidar|motor|all> <이름>` 으로 하고, 공유 드라이브에 올린 뒤 링크를 여기에 적는다 (11/19 첫 수집). 테스트용 샘플은 [data/samples](data/samples/README.md)에 있다.

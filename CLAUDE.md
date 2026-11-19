@@ -3,7 +3,7 @@
 ## 환경
 - 차량: Jetson Orin Nano Super, Ubuntu 22.04, ROS 2 Humble
 - 센서: YDLIDAR TEA(이더넷), FLIR BFS-U3-23S3C-C(컬러, USB3, Spinnaker), VESC + 3300 kV 모터
-- 전략·일정: docs/mission_plan.md. 치수와 장착: docs/hardware.md. 옛 계획서: docs/archive/ (참고용)
+- 전략·일정: docs/mission_plan.md. 치수와 장착: docs/hardware.md. 옛 계획서: docs/plan_2026-11-08.md (참고용). 팀원별 할 일: TODO/
 - 레포 루트 = colcon 워크스페이스 루트. 패키지는 src/ 아래.
 - ROS 도메인: ROS_DOMAIN_ID=2 (2조). launch와 scripts/record_bag.sh 는 직접 지정한다. 값은 bringup/bringup/domain.py.
 
