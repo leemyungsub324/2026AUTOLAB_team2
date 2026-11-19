@@ -20,7 +20,7 @@ source install/setup.bash
       `~/.bashrc` 가 그 워크스페이스를 자동 source 하면 우리 레포와 같은 패키지(vesc_driver 등)가 섞이므로 그 줄을 주석 처리한다.
 
 - [ ] 새 터미널에서 `echo $ROS_DOMAIN_ID` 가 `2` 다
-- [ ] arm64에서 빌드 성공. Spinnaker SDK는 빌드 중에 내려받는다 (arm64 22.04 패키지 존재 확인됨)
+- [ ] arm64에서 빌드 성공. 카메라 드라이버는 빌드하지 않고 apt 의 `ros-humble-spinnaker-camera-driver` 를 쓴다 (`setup.sh` 가 설치한다. 이유는 `dependencies.repos` 주석)
 - [ ] VESC udev 규칙. `/dev/sensors/vesc` 로 보여야 한다 ([f1tenth 문서](https://f1tenth.readthedocs.io))
 
 ## 2. LiDAR (TEA)
@@ -60,6 +60,8 @@ ros2 topic hz /flir_camera/image_raw
 - [x] 모델: BFS-U3-23S3C-C. 컬러, USB3. 렌즈 초점거리 ____ (수업 보정값 기준 약 3.6 mm, 수평 화각 85°)
 - [ ] 토픽 인코딩이 `bayer_rggb8` 인가? `ros2 topic echo /flir_camera/image_raw --field encoding --once`
 - [ ] USB3이면 usbfs 메모리를 늘린다. Spinnaker SDK를 설치하면 자동으로 설정된다.
+- [ ] 수업(IRCV 1주차)에서 `/opt/ros/humble/share/spinnaker_camera_driver/launch/driver_node.launch.py` 를 직접 고쳤을 수 있다.
+      우리 `drivers.launch.py` 는 이 파일을 쓰지 않고 `camera.yaml` 만 읽으므로 영향이 없다. 카메라 설정은 `camera.yaml` 에서만 바꾼다.
 - [ ] 해상도가 640×400 인가? 컬러 모델이 비닝을 거부하면 `camera.yaml` 에서 `binning_x/y` 를 지운다 (1920×1200 으로 동작).
       **rosbag 을 뜨기 전에 해상도를 정한다.** 나중에 바꾸면 라벨과 모델을 다시 만들어야 한다.
 - [ ] 양쪽 테이프가 한 화면에 들어오는가? `camera.yaml` 의 `exposure_time` 을 현장 조명에 맞춘다.

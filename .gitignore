@@ -15,6 +15,7 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 .venv/
+.venv-*/
 
 # 학습한 모델과 TensorRT 엔진 캐시. 공유 드라이브로 주고받는다 (training/README.md).
 models/

@@ -27,6 +27,27 @@ mkdir -p src/external
 # --recursive: f1tenth_system 의 submodule(vesc, ackermann_mux, teleop_tools)까지 받는다.
 vcs import --recursive src/external < dependencies.repos
 
+# 카메라 드라이버는 apt 버전을 쓴다 (dependencies.repos 주석 참고).
+# 예전에 소스로 받은 flir_camera_driver 와 그 빌드 결과가 남아 있으면 apt 버전을 가려서 세그폴트가 난다.
+# 지우지 않고 레포 밖으로 옮긴다.
+BACKUP="$HOME/team2_backup_flir"
+for d in src/external/flir_camera_driver \
+         install/flir_camera_description install/flir_camera_msgs \
+         install/spinnaker_camera_driver install/spinnaker_synchronized_camera_driver \
+         build/flir_camera_description build/flir_camera_msgs \
+         build/spinnaker_camera_driver build/spinnaker_synchronized_camera_driver; do
+  if [ -e "$d" ]; then
+    mkdir -p "$BACKUP/$(dirname "$d")"
+    rm -rf "$BACKUP/$d"
+    mv "$d" "$BACKUP/$d"
+    echo "옮김: $d → $BACKUP/$d"
+  fi
+done
+if [ "$(uname -m)" = aarch64 ]; then
+  # 차(Orin)에서만 설치한다. Spinnaker SDK 가 함께 설치되고 usbfs 메모리도 설정된다.
+  sudo apt-get install -y ros-humble-spinnaker-camera-driver
+fi
+
 if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
   sudo rosdep init  # 이 PC에서 rosdep을 처음 쓸 때 한 번만 필요하다
 fi

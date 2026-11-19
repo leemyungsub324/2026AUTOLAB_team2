@@ -10,10 +10,10 @@ repositories:
     type: git
     url: https://github.com/YDLIDAR/ydlidar_ros2_driver.git
     version: 4ef70d3f32a85704ade0be54b214f3763b1ab3e8  # humble 브랜치
-  flir_camera_driver:  # spinnaker_camera_driver 패키지가 이 레포 안에 있다
-    type: git
-    url: https://github.com/ros-drivers/flir_camera_driver.git
-    version: 986172dbd8dab9ac5a365d0fcbd785508803e960  # humble-devel 브랜치
+  # 카메라 드라이버(spinnaker_camera_driver)는 소스로 받지 않고 apt 패키지
+  # ros-humble-spinnaker-camera-driver 를 쓴다 (setup.sh 가 차에서 설치한다).
+  # 11/19 실측: 소스 빌드본은 차에 설치된 Spinnaker 라이브러리와 섞여 시작 2초 만에 세그폴트(-11)가 났고,
+  # 같은 설정으로 apt 버전(3.0.5, Spinnaker 4.2.0.88)은 40 Hz 로 정상 동작했다.
   f1tenth_system:
     type: git
     url: https://github.com/f1tenth/f1tenth_system.git

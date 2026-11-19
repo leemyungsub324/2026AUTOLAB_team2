@@ -38,7 +38,7 @@ echo 'export ROS_DOMAIN_ID=2' >> ~/.bashrc   # zsh는 ~/.zshrc
 git clone https://github.com/leemyungsub324/2026AUTOLAB_team2.git ~/2026AUTOLAB_team2   # 레포를 받는다
 cd ~/2026AUTOLAB_team2
 ./scripts/setup.sh    # 드라이버와 의존성 설치, 도메인 설정. sudo 비밀번호를 물어볼 수 있다
-./scripts/build.sh    # 전체 빌드. Spinnaker SDK를 내려받아서 오래 걸린다
+./scripts/build.sh    # 전체 빌드. 카메라 드라이버는 apt 버전을 쓰므로 빌드하지 않는다
 ```
 
 - 다른 PC의 폴더를 통째로 복사하지 않는다. `build/`, `install/` 은 그 PC 전용이라 Jetson에서 꼬인다.

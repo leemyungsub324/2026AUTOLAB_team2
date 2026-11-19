@@ -69,7 +69,12 @@ for p in bringup perception control mode_manager msgs \
          ydlidar_ros2_driver spinnaker_camera_driver \
          vesc_driver vesc_ackermann vesc_msgs ackermann_mux joy joy_teleop ackermann_msgs; do
   prefix=$(ros2 pkg prefix "$p" 2>/dev/null)
-  if [ -z "$prefix" ]; then fail "패키지 $p 없음"
+  if [ "$p" = spinnaker_camera_driver ] && [ -n "$prefix" ] && [ "$prefix" != /opt/ros/humble ]; then
+    # 소스 빌드본은 세그폴트가 난다 (dependencies.repos 주석). apt 버전이어야 한다.
+    fail "$p 가 apt 버전이 아님: $prefix → ./scripts/setup.sh 가 치운다"
+  elif [ -z "$prefix" ]; then
+    [ "$p" = spinnaker_camera_driver ] && fail "패키지 $p 없음 → sudo apt install ros-humble-spinnaker-camera-driver" \
+      || fail "패키지 $p 없음"
   elif [ "$prefix" = "$REPO/install/$p" ] || [ "$prefix" = /opt/ros/humble ]; then ok "$p"
   else warn "$p 가 다른 곳에서 잡힘: $prefix (우리 install/ 이 아님)"; fi
 done
