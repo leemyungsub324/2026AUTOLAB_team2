@@ -13,7 +13,8 @@
 | 6. 전체 모드 전환 시뮬 → 실차 | `stack.launch.py` 로 실차 파이프 구간 | 12/6 |
 
 참고 자료: 교안 **AILAB 2–3주차** (PID wall follow, follow the gap, Sim-to-Real), 수업 코드 `github.com/ailab-hanyang/2026_lecture_ailab_wall_gap_follow`,
-[docs/interfaces.md](../docs/interfaces.md) (좌표·토픽 약속), [FULLSTACK.md](../FULLSTACK.md)
+[docs/interfaces.md](../docs/interfaces.md) (좌표·토픽 약속), [FULLSTACK.md](../FULLSTACK.md),
+시뮬레이터 `github.com/leemyungsub324/f1sim_ms` (장애물 생성기 포함, 4절)
 
 ---
 
@@ -164,36 +165,57 @@ crop_fov(±90°) → preprocess → safety_bubble → disparity_extend → find_
 
 ---
 
-## 4. 시뮬레이터로 검증하기 (f1tenth_gym)
+## 4. 시뮬레이터로 검증하기 (f1sim_ms)
+
+시뮬레이터는 **[f1sim_ms](https://github.com/leemyungsub324/f1sim_ms)** 를 쓴다. f1tenth_gym을 C++ 코어로 바꾼 것이고, **맵 위에 마우스로 박스를 놓는 장애물 생성기**(`tools/obstacle_map_maker.py`)가 들어 있다.
+한 레포 안에 gym(ROS 없이)과 ROS 브리지(`f1tenth_gym_ros`)가 둘 다 있다.
 
 두 가지 방법이 있다. **A부터** 한다.
 
-| | A. gym만 (ROS 없음) | B. gym_ros + 우리 launch |
+| | A. gym만 (ROS 없음) | B. ROS 브리지 + 우리 launch |
 | --- | --- | --- |
 | 무엇을 시험 | core 함수 (`follow_gap`, `follow_walls`) | 노드, 토픽, 모드 전환, AEB까지 전체 |
 | 속도 | 빠름. 파라미터 바꿔 반복하기 좋음 | 느림. 실차와 같은 구조 |
-| 필요 | `~/f1tenth_gym` (설치돼 있음) | `~/f1tenth_ws` 의 `f1tenth_gym_ros` + 우리 레포 빌드 |
+| 필요 | `~/f1sim_ms` C++ 코어 빌드 | `~/f1sim_ms` colcon 빌드 + 우리 레포 빌드 |
 
-### 4-0. 먼저 알아 둘 것: 시뮬 최고 속도가 0.77 m/s로 묶여 있다
-
-`~/f1tenth_gym` 의 `dynamic_models.py` 는 ECAD 3주차 실습으로 고쳐 둔 상태다 (`GEAR_RATIO = 50`, `R_WHEEL = 0.01` 등).
-이 값으로 계산하면 `v_max = (11.1 / 0.00289) / 50 × 0.01 ≈ 0.77 m/s` 라서, **1 m/s를 명령해도 0.77 m/s로 달린다.**
+### 4-0. 설치 (처음 한 번)
 
 ```bash
-cd ~/f1tenth_gym
-git diff --stat                     # dynamic_models.py 가 바뀌어 있다
+cd ~ && git clone https://github.com/leemyungsub324/f1sim_ms.git       # ~/f1sim_ms 에 받는다
+cd ~/f1sim_ms
+pip3 install "gym==0.19.0" "pyglet<1.5" pyopengl transforms3d "numpy<2" # 파이썬 의존성 (이미 있으면 그냥 넘어간다)
+sudo apt install -y python3-tk ros-humble-nav2-map-server ros-humble-nav2-lifecycle-manager \
+     ros-humble-ackermann-msgs ros-humble-xacro ros-humble-robot-state-publisher  # 브리지·장애물 생성기에 필요
+python3 setup.py build_ext --inplace                                    # C++ 시뮬 코어 컴파일 (gym/f110_gym/_cpp_backend*.so 생성)
+bash -c 'source /opt/ros/humble/setup.bash && colcon build --symlink-install --base-paths f1tenth_gym_ros'  # ROS 브리지 빌드
+echo 'export PYTHONPATH=$HOME/f1sim_ms/gym:$PYTHONPATH' >> ~/.bashrc    # 어디서든 f110_gym 을 import 하게 (zsh는 ~/.zshrc)
 ```
 
-LiDAR 알고리즘을 볼 때는 상관없지만, 속도를 튜닝할 때는 컨트롤 담당의 `tools/motor_sim` 값(실제 기어비·바퀴 반지름)으로 바꿔서 쓴다.
+새 터미널을 열고 확인한다. 경로가 `/home/<이름>/f1sim_ms/gym/...` 로 나오면 된다.
 
-### 4-1. A: 우리 트랙 비슷한 맵 만들기
+```bash
+python3 -c "import f110_gym; print(f110_gym.__file__)"
+```
 
-f1tenth_gym 맵은 **흑백 그림(png) + 설정(yaml)** 이다. 검정 = 벽, 흰색 = 길. 아래 스크립트는 폭 1.2 m 사각 고리 통로에 0.4 m 박스 3개를 둔다.
-`~/sim` 폴더를 만들고 `make_pipe_map.py` 로 저장한다.
+> [!WARNING]
+> - **레포의 `./install.sh` 는 쓰지 않는다.** 안에서 `pip3 install -e .` 를 하는데, 이게 numpy를 2.x로 올린다. ROS Humble의 `cv_bridge` 는 numpy 1.x로 빌드돼 있어 우리 `lane_detector` 가 깨진다. 위처럼 코어만 제자리 빌드하면 numpy 1.x에서 잘 돈다 (11/19 확인).
+> - `gym==0.19.0` 설치가 `error in gym setup command` 로 실패하면 `pip3 install "setuptools<66" "wheel<0.40"` 후 다시 한다.
+> - 예전 `~/f1tenth_gym`, `~/f1tenth_ws` 도 `f110_gym`, `f1tenth_gym_ros` 라는 같은 이름을 쓴다. **한 터미널에서 `~/f1tenth_ws/install/setup.bash` 와 섞어 source 하지 않는다.**
+>   PYTHONPATH 줄이 있으면 `f110_gym` 은 항상 f1sim_ms 쪽이 잡힌다. 옛 것을 쓰려면 그 줄을 지운다.
+> - 예전 `~/f1tenth_gym` 은 ECAD 실습 값 때문에 최고 속도가 0.77 m/s로 묶여 있었다. **f1sim_ms 는 기본 차량 값이라 1 m/s 명령 → 1.00 m/s 로 달린다.** 차량 값은 `~/f1sim_ms/f1tenth_gym_ros/config/sim.yaml` 의 `vehicle:` (설명: `config/vehicle_parameters.md`).
+
+### 4-1. 우리 트랙 비슷한 맵 만들기
+
+맵은 **흑백 그림(png) + 설정(yaml)** 이다. 검정 = 벽, 흰색 = 길. 두 단계로 만든다.
+
+1. **빈 파이프 맵**: 스크립트로 폭 1.2 m 사각 고리 통로를 만든다 (장애물 없음).
+2. **박스 놓기**: 장애물 생성기 GUI에서 마우스로 박스를 찍는다 → `pipe_obs.png/.yaml` 로 구워진다.
+
+**① 빈 파이프 맵** — `~/sim/make_pipe_map.py` 로 저장한다.
 
 ```python
-"""파이프 트랙 비슷한 시뮬레이터 맵을 만든다. 사각 고리 통로 + 박스 장애물.
-    python3 make_pipe_map.py maps/pipe_boxes
+"""파이프 트랙 비슷한 빈 시뮬레이터 맵(사각 고리 통로)을 만든다. 박스는 obstacle_map_maker 로 놓는다.
+    python3 make_pipe_map.py maps/pipe
 """
 import sys, pathlib
 import numpy as np, cv2
@@ -201,21 +223,14 @@ import numpy as np, cv2
 RES = 0.05            # m/px
 OUTER = (14.0, 8.0)   # 바깥 벽 가로, 세로 (m)
 WIDTH = 1.2           # 통로 폭 (m). 실측값으로 바꾼다
-BOX = 0.4             # 박스 한 변 (m). 실측값으로 바꾼다
-# 박스 중심 (m). 아래쪽 직선 구간(y = 0 ~ WIDTH)에 좌우로 번갈아 둔다
-BOXES = [(4.0, 0.35), (7.0, 0.85), (10.0, 0.35)]
 
-out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'maps/pipe_boxes')
+out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'maps/pipe')
 out.parent.mkdir(parents=True, exist_ok=True)
 w, h = int(OUTER[0] / RES), int(OUTER[1] / RES)
 img = np.zeros((h, w), np.uint8)                       # 0 = 벽(검정)
 m = int(WIDTH / RES)
 img[1:-1, 1:-1] = 255                                  # 바깥 벽 안쪽은 비움
 img[m:-m, m:-m] = 0                                    # 안쪽 섬은 벽
-for bx, by in BOXES:                                   # 박스. 이미지 행은 위가 +y
-    c0, c1 = int((bx - BOX / 2) / RES), int((bx + BOX / 2) / RES)
-    r0, r1 = h - int((by + BOX / 2) / RES), h - int((by - BOX / 2) / RES)
-    img[r0:r1, c0:c1] = 0
 cv2.imwrite(str(out) + '.png', img)
 out.with_suffix('.yaml').write_text(
     f"image: {out.name}.png\nresolution: {RES}\norigin: [0.0, 0.0, 0.0]\n"
@@ -224,24 +239,48 @@ print('saved', str(out) + '.png', '시작 위치 x=2.0, y=%.2f, theta=0' % (WIDT
 ```
 
 ```bash
-mkdir -p ~/sim && cd ~/sim                     # 여기에 두 스크립트를 저장한다
-python3 make_pipe_map.py maps/pipe_boxes       # maps/pipe_boxes.png, .yaml 생성
+mkdir -p ~/sim && cd ~/sim                     # 여기에 make_pipe_map.py, sim_check.py 를 저장한다
+python3 make_pipe_map.py maps/pipe             # maps/pipe.png, pipe.yaml 생성
 ```
 
-시나리오를 바꾸려면 `BOXES` 만 바꿔 `maps/pipe_boxes2` 등으로 저장한다. **박스를 벽에 붙인 맵**도 꼭 만든다 (2-3의 2번).
+좌표: 맵 왼쪽 아래가 (0, 0). 아래쪽 직선 구간은 x = 1.2 ~ 12.8, y = 0 ~ 1.2 이고 차는 +x 방향(반시계)으로 돈다.
+
+**② 박스 놓기 (장애물 생성기)**
+
+```bash
+export ROS_DOMAIN_ID=2                          # GUI가 띄우는 시뮬레이터도 이 번호를 쓴다
+python3 ~/f1sim_ms/tools/obstacle_map_maker.py  # 창이 뜬다
+```
+
+| 순서 | 조작 |
+| --- | --- |
+| 1. 맵 열기 | `찾아보기…` → `~/sim/maps/pipe.yaml` |
+| 2. 박스 모양 | `사각형` 선택, 가로x세로 `0.4` `0.4` (실측 박스 크기로) |
+| 3. 박스 놓기 | 캔버스 **좌클릭**. 우클릭 = 삭제, `Ctrl+Z` = 되돌리기, 휠 = 줌. 아래 상태줄에 마우스 위치 x, y(m)가 나온다 |
+| 4. **시작 포즈** | `시작 포즈` 모드 → (2.0, 0.6) 근처 클릭 후 **오른쪽(+x)으로 드래그**. ⚠️ 안 하면 (0, 0) = 벽 속에서 시작한다 |
+| 5. 저장 | 출력 이름(기본 `pipe_obs`) 확인 → `맵만 저장` (A용) 또는 `적용 & 실행` (B, 시뮬레이터까지 바로 뜬다) |
+
+저장하면 `~/sim/maps/` 에 3개가 생긴다: `pipe_obs.png`(박스가 구워진 맵), `pipe_obs.yaml`, `pipe_obs.obstacles.yaml`(박스 위치 기록. 같은 맵을 다시 열면 불러올지 묻는다).
+출력 이름을 바꿔 시나리오별로 저장한다.
+
+| 출력 이름 | 박스 배치 (예, 중심 좌표 m) |
+| --- | --- |
+| `pipe_obs` | 좌우 번갈아: (4.0, 0.35), (7.0, 0.85), (10.0, 0.35) |
+| `pipe_obs_row` | 연달아: (5.0, 0.35), (6.0, 0.85) — 1 m 간격 |
+| `pipe_obs_wall` | **벽에 붙임**: (6.0, 0.20) — 박스가 아래 벽에 닿게 (2-3의 2번) |
 
 ### 4-2. A: 우리 core 함수로 달려 보기
 
 `~/sim/sim_check.py` 로 저장한다. 파라미터는 **실차와 같은 `safe.yaml`** 에서 읽는다. 그래서 시뮬에서 맞춘 값을 그대로 실차에 쓸 수 있다.
 
 ```python
-"""f1tenth_gym 에서 우리 core 함수(follow_gap, follow_walls)를 ROS 없이 돌려 본다.
-    python3 sim_check.py gap --render      # 화면을 보며
-    python3 sim_check.py wall              # 화면 없이 결과만
+"""f1sim_ms(gym)에서 우리 core 함수(follow_gap, follow_walls)를 ROS 없이 돌려 본다.
+    python3 sim_check.py gap --render                      # 화면을 보며
+    python3 sim_check.py wall --map maps/pipe_obs_wall     # 화면 없이 결과만
 """
 import argparse, pathlib, sys
 import gym, numpy as np, yaml
-from f110_gym.envs.base_classes import Integrator
+from f110_gym.envs import Integrator
 
 REPO = pathlib.Path.home() / '2026AUTOLAB_team2'
 sys.path += [str(REPO / 'src/perception'), str(REPO / 'src/control')]
@@ -250,7 +289,7 @@ from control.core.wall import PID, WallParams, follow_walls  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument('ctrl', choices=['gap', 'wall'])
-ap.add_argument('--map', default='maps/pipe_boxes')
+ap.add_argument('--map', default='maps/pipe_obs', help='확장자 없이')
 ap.add_argument('--start', type=float, nargs=3, default=[2.0, 0.6, 0.0], metavar=('X', 'Y', 'THETA'))
 ap.add_argument('--laps', type=int, default=3)
 ap.add_argument('--render', action='store_true')
@@ -269,8 +308,8 @@ else:
     pid = PID(wp.kp, wp.ki, wp.kd, wp.i_limit)
     control = lambda r, a, dt: follow_walls(r, a, pid, dt, wp)
 
-env = gym.make('f110_gym:f110-v0', map=args.map, map_ext='.png', num_agents=1,
-               timestep=0.01, integrator=Integrator.RK4)
+env = gym.make('f110_gym:f110-v0', map=str(pathlib.Path(args.map).resolve()), map_ext='.png',
+               num_agents=1, timestep=0.01, integrator=Integrator.RK4)
 obs, _, done, _ = env.reset(np.array([args.start]))
 CTRL_EVERY = 5                       # 0.01 s × 5 = 20 Hz, TEA 스캔 주기와 같다
 steer = speed = 0.0
@@ -294,39 +333,36 @@ sys.exit(2)
 
 ```bash
 cd ~/sim
-python3 sim_check.py gap --render              # 창이 뜨고 차가 달린다. 결과가 터미널에 나온다
+python3 sim_check.py gap --render                         # 창이 뜨고 차가 달린다. 결과가 터미널에 나온다
+python3 sim_check.py gap --map maps/pipe_obs_wall         # 다른 시나리오
 python3 sim_check.py wall --render
 ```
 
-- 함수를 아직 구현하지 않았으면 `NotImplementedError: ... 라이다 담당 구현 필요` 로 바로 멈춘다. 정상이다.
+- 함수를 아직 구현하지 않았으면 `NotImplementedError: preprocess: 라이다 담당 구현 필요` 로 바로 멈춘다. 정상이다 (11/19 여기까지 확인).
+- `--start` 는 4-1에서 찍은 시작 포즈와 맞춘다. 랩은 시작 지점을 다시 지날 때 센다.
 - Ubuntu 화면 녹화(`Print` 키 → 녹화 버튼)로 **Proposal용 영상**을 남긴다.
 - 시뮬 LiDAR는 270°, 1080빔, 노이즈가 없다. TEA는 300°, 노이즈와 드롭아웃이 있다. **시뮬 통과 = 실차 통과가 아니다** (AILAB 3주차 Sim-to-Real).
 
 ### 4-3. B: ROS로 전체 스택 돌리기
 
-`mode_manager` 의 모드 전환과 AEB까지 보려면 ROS 시뮬레이터 `f1tenth_gym_ros` 를 쓴다.
-시뮬레이터가 `/scan` 을 내고 `/drive` 를 받으므로 우리 노드를 그대로 붙일 수 있다.
+`mode_manager` 의 모드 전환과 AEB까지 보려면 ROS 브리지를 쓴다. 시뮬레이터가 `/scan` (40 Hz)을 내고 `/drive` 를 받으므로 우리 노드를 그대로 붙일 수 있다.
+f1sim_ms 의 `obstacle_sim_launch.py` 는 **맵과 시작 위치를 launch 인자로 받는다.** `sim.yaml` 을 고치거나 다시 빌드할 필요가 없다.
 
-**① 맵 바꾸기**: `~/f1tenth_ws/src/f1tenth_gym_ros/config/sim.yaml` 에서
-
-```yaml
-    map_path: '/home/<사용자이름>/sim/maps/pipe_boxes'   # 확장자 없이
-    map_img_ext: '.png'
-    sx: 2.0          # 시작 위치 (make_pipe_map.py 출력 참고)
-    sy: 0.6
-    stheta: 0.0
-```
-
-**② 터미널 1: 시뮬레이터**
+**① 터미널 1: 시뮬레이터** (둘 중 하나)
 
 ```bash
+# (가) 장애물 생성기에서 `적용 & 실행` 버튼 — 4-1 ②의 GUI를 export ROS_DOMAIN_ID=2 한 터미널에서 띄웠으면 이걸로 끝. 로그: /tmp/obstacle_sim_launch.log
+
+# (나) 직접 실행
 export ROS_DOMAIN_ID=2                                   # 우리 노드와 같은 번호여야 서로 보인다
 source /opt/ros/humble/setup.bash
-cd ~/f1tenth_ws && colcon build && source install/setup.bash   # sim.yaml 을 고쳤으면 다시 빌드
-ros2 launch f1tenth_gym_ros gym_bridge_launch.py         # rviz 창이 뜬다
+source ~/f1sim_ms/install/setup.bash
+ros2 launch f1tenth_gym_ros obstacle_sim_launch.py \
+    map_path:=$HOME/sim/maps/pipe_obs map_img_ext:=.png \
+    sx:=2.0 sy:=0.6 stheta:=0.0                          # rviz 창이 뜬다. 화면 없이: rviz:=false
 ```
 
-**③ 터미널 2: 우리 스택** (`force_mode` 로 제어기 하나만 시험할 수 있다. AEB는 항상 켜져 있다)
+**② 터미널 2: 우리 스택** (`force_mode` 로 제어기 하나만 시험할 수 있다. AEB는 항상 켜져 있다)
 
 ```bash
 export ROS_DOMAIN_ID=2
@@ -336,21 +372,24 @@ source install/setup.bash                                # zsh는 setup.zsh
 ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP     # GAP | WALL | AUTO
 ```
 
-**④ 터미널 3: 확인**
+**③ 터미널 3: 확인**
 
 ```bash
 export ROS_DOMAIN_ID=2
 cd ~/2026AUTOLAB_team2
 source install/setup.bash
 ros2 topic echo /mode                                    # 지금 모드
-ros2 topic hz /scan_filtered                             # 스캔이 오는지
+ros2 topic hz /scan_filtered                             # 스캔이 오는지 (약 40 Hz)
 ```
 
+- 차를 처음 자리로 되돌리려면 rviz의 **2D Pose Estimate** 로 클릭·드래그한다 (`/initialpose`).
+- 박스 배치를 바꾸려면 GUI에서 고치고 `적용 & 실행` 을 다시 누른다. 떠 있던 시뮬레이터를 끄고 새 맵으로 다시 띄운다. 터미널 2는 그대로 둔다.
+
 > [!WARNING]
-> - **이 레포와 `f1tenth_gym_ros` 를 실제로 연결해 본 적은 아직 없다.** 처음 연결하는 사람이 막힌 곳을 [FULLSTACK.md](../FULLSTACK.md) 6절에 적어 준다.
-> - `profile:=sim` 은 `src/bringup/config/sim.yaml` 을 덮어쓴다. 지금 값은 Levine 복도(폭 약 2 m)용이다. 우리 맵(폭 1.2 m)을 쓰면 `wall_follow.half_width`, `max_wall_dist` 를 맵에 맞게 고친다.
-> - 기본 맵 `levine` 은 폭 약 2 m 복도라 우리 트랙과 다르다. 위 4-1에서 만든 맵을 쓴다.
-> - `launch 터미널의 STOP: ...` 로그가 차가 멈춘 이유다 (`no scan` 이면 도메인, `NotImplementedError` 면 미구현 함수).
+> - **11/19 확인한 것**: 시뮬레이터 → `/scan` → `scan_filter` → `/scan_filtered` (40 Hz) → `gap_follow` 까지 연결된다. gap 함수가 stub이라 `gap_follow` 가 `NotImplementedError` 로 죽고, `mode_manager` 가 `STOP: no command from GAP` 을 찍으며 `/drive` 에 0을 낸다. **구현 후 실제로 달리는 것은 아직 못 봤다.** 막힌 곳을 [FULLSTACK.md](../FULLSTACK.md) 6절에 적어 준다.
+> - `profile:=sim` 은 `src/bringup/config/sim.yaml` 을 덮어쓴다. 지금 값은 Levine 복도(폭 약 2 m)용이다. 우리 맵(폭 1.2 m)을 쓰면 `wall_follow.half_width`, `max_wall_dist`, `mode_manager.wall_max_dist` 를 맵에 맞게 고친다.
+> - launch 터미널의 `STOP: ...` 로그가 차가 멈춘 이유다 (`no scan` 이면 도메인, `no command from GAP/WALL` 이면 그 노드가 죽었다 → 위로 올려 `NotImplementedError` 나 다른 에러를 찾는다).
+> - 브리지는 키보드 조종용 `/cmd_vel` 도 받는다. `teleop_twist_keyboard` 를 같이 켜 두면 우리 `/drive` 와 섞이니 시험할 때는 끈다.
 
 ---
 
@@ -374,7 +413,8 @@ ros2 topic hz /scan_filtered                             # 스캔이 오는지
 
 - [ ] 1절 파이프라인과 각 함수 docstring 읽기
 - [ ] `gap.py` 5개 함수 구현, `test_gap.py` failed 0
-- [ ] `~/sim` 에 맵 3종 이상 (박스 좌우 번갈아 / 연달아 / 벽에 붙임)
+- [ ] `~/f1sim_ms` 설치 (4-0), `import f110_gym` 경로 확인
+- [ ] 장애물 생성기로 `~/sim/maps` 에 맵 3종 이상 (박스 좌우 번갈아 / 연달아 / 벽에 붙임)
 - [ ] `sim_check.py gap` 3바퀴 무충돌, 랩타임 ____ s
 - [ ] `cluster_scan`, `find_obstacles` 구현, `test_scan_utils.py` failed 0
 - [ ] 실차 bag 스캔에서 코너 벽을 장애물로 오인하지 않음 (판정 그림 저장)

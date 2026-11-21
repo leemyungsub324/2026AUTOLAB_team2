@@ -115,31 +115,13 @@ python3 scripts/scan_report.py bags/lap1         # LiDAR 주파수, 유효 각�
 
 ## 6. 차 없이 시험하기 (개발 PC)
 
-시뮬레이터는 LiDAR만 있어서 벽 추종, gap, AEB를 볼 수 있고 카메라 구간은 볼 수 없다. 방법은 두 가지다. 자세한 절차와 파이프 트랙·박스 맵을 만드는 스크립트는 [TODO/week12_LIDAR.md](TODO/week12_LIDAR.md) 4절에 있다.
+시뮬레이터 [f1sim_ms](https://github.com/leemyungsub324/f1sim_ms) 로 우리 노드를 그대로 띄워 볼 수 있다. LiDAR만 있어서 벽 추종, gap, AEB를 볼 수 있고 카메라 구간은 볼 수 없다.
 
-| | A. `f1tenth_gym` 만 (ROS 없음) | B. `f1tenth_gym_ros` + 우리 launch |
+| | A. gym만 (ROS 없음) | B. 시뮬레이터 + 우리 launch |
 | --- | --- | --- |
 | 시험하는 것 | core 함수 (`follow_gap`, `follow_walls`). `safe.yaml` 값을 그대로 읽는다 | 노드, 토픽, 모드 전환, AEB까지 전체 |
-| 상태 | 개발 PC에서 맵·루프 동작 확인 | **이 레포와 실제로 연결해 본 적은 아직 없다** |
-
-알아 둘 것
-- 개발 PC의 `~/f1tenth_gym/.../dynamic_models.py` 는 ECAD 실습 값(기어비 50, 바퀴 반지름 0.01 m)이라 시뮬 최고 속도가 약 0.77 m/s로 묶여 있다.
-- `profile:=sim` 이 덮어쓰는 `src/bringup/config/sim.yaml` 은 Levine 복도(폭 약 2 m)용이다. 우리 트랙 맵(폭 1.2 m)을 쓰면 `wall_follow.half_width`, `max_wall_dist` 를 맵에 맞춘다.
-
-B 방법:
-
-```bash
-# 터미널 1: 시뮬레이터 (f1tenth_gym_ros 의 config/sim.yaml 에서 map_path 를 쓸 맵으로 바꾼 뒤)
-export ROS_DOMAIN_ID=2
-source ~/f1tenth_ws/install/setup.bash           # 시뮬레이터 워크스페이스
-ros2 launch f1tenth_gym_ros gym_bridge_launch.py
-
-# 터미널 2: 우리 노드
-export ROS_DOMAIN_ID=2
-./scripts/build.sh --packages-up-to bringup
-source install/setup.bash                        # zsh는 setup.zsh
-ros2 launch bringup stack.launch.py profile:=sim force_mode:=WALL
-```
+| 절차 | [TODO/week12_LIDAR.md](TODO/week12_LIDAR.md) 4절 (맵·장애물 만들기 포함) | **[SIM_STACK.md](SIM_STACK.md)** |
+| 상태 | 11/19 맵·루프 동작 확인 | 11/19 `/scan` → 우리 노드 → `/drive` 연결 확인. 실제 주행은 함수 구현 후 |
 
 ## 문제 해결
 
