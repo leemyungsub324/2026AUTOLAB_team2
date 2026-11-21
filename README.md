@@ -101,13 +101,13 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 
 | 패키지 | 하는 일 |
 | --- | --- |
-| `bringup` | launch 파일과 파라미터 (`config/`) |
-| `msgs` | `LaneState` 메시지 |
-| `perception` | 스캔 정규화, 카메라 → BEV, 차선 검출, waypoint 모델 추론 |
-| `control` | wall, gap, lane 제어기 |
-| `mode_manager` | 모드 선택과 AEB. 차로 나가는 명령은 여기서만 나온다 |
-| `tools/motor_sim` | 모터(kV)·기어비별 v_max, a_max, 랩타임 비교표. ROS 없이 돈다 |
-| `training` | waypoint 모델 학습 절차 (ROS 패키지 아님) |
+| [`bringup`](src/bringup/README.md) | launch 파일과 파라미터 (`config/`) |
+| [`msgs`](src/msgs/README.md) | `LaneState` 메시지 |
+| [`perception`](src/perception/README.md) | 스캔 정규화, 카메라 → BEV, 차선 검출, waypoint 모델 추론 |
+| [`control`](src/control/README.md) | wall, gap, lane 제어기 |
+| [`mode_manager`](src/mode_manager/README.md) | 모드 선택과 AEB. 차로 나가는 명령은 여기서만 나온다 |
+| [`tools/motor_sim`](tools/motor_sim/README.md) | 모터(kV)·기어비별 v_max, a_max, 랩타임 비교표. ROS 없이 돈다 |
+| [`training`](training/README.md) | waypoint 모델 학습 절차 (ROS 패키지 아님) |
 | `TODO` | 담당별 이번 주 할 일과 작업 환경 설명서 (코드 아님) |
 | `external` | 외부 드라이버. `dependencies.repos` 로 받고 수정하지 않는다 (커밋 안 함) |
 
