@@ -12,7 +12,7 @@ gap_follow:
 lane_follow:
   ros__parameters:
     speed: 1.2
-    lookahead_m: 1.25         # 빠를수록 멀리 본다
+    lookahead_m: 1.75         # 빠를수록 멀리 본다. safe 보다 0.25 m 멀리
 
 mode_manager:
   ros__parameters:

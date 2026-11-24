@@ -10,7 +10,7 @@
 
 | | IRCV 3주차 | 우리 |
 | --- | --- | --- |
-| 모델 출력 | 1.0 m 앞의 한 점 (x, y) | 0.5~2.0 m 의 7점. 출력 14개 = [x1, y1, …, x7, y7] |
+| 모델 출력 | 1.0 m 앞의 한 점 (x, y) | 1.0~2.5 m 의 7점. 출력 14개 = [x1, y1, …, x7, y7] |
 | 모델 입력 | BEV 380 × 300, BGR 0~1 | 같다 |
 | 라벨 | `camsim/real.py` 의 `label_frame` | `perception/core/lane.py` 의 `lane_mask`, `lane_waypoints`. 주행 중 백업 경로와 같은 함수다 |
 | BEV 만들기 | 왜곡 보정 → 640×400 → IPM | `perception/core/camera.py` 의 `bev_maps` 한 번. 같은 그림이 나온다 |
@@ -32,7 +32,7 @@
 ```text
 models/current/
 ├── model.onnx    입력 (1, 3, 380, 300) float32 BGR 0~1, 출력 (1, 14) = waypoint ÷ norm_m
-└── meta.json     {"bev_size": [300, 380], "waypoint_dists_m": [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0], "norm_m": 1.0}
+└── meta.json     {"bev_size": [300, 380], "waypoint_dists_m": [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], "norm_m": 1.0}
 ```
 
 `waypoint_dists_m` 은 `safe.yaml` 의 `lane_detector.waypoint_dists_m` 과 같아야 한다. 다르면 `lane_follow` 가 모델을 쓰지 않고 고전 경로만 쓴다. `models/` 는 커밋하지 않고 공유 드라이브로 주고받는다.

@@ -82,7 +82,7 @@ float32[] x            # m, 후륜축(base_link) 기준 전방. 가까운 점부
 float32[] y            # m, 왼쪽 +. x 와 길이가 같다
 ```
 
-waypoint 의 개수와 거리는 `safe.yaml` 의 `lane_detector.waypoint_dists_m` 이 정한다 (0.5~2.0 m 의 7점).
+waypoint 의 개수와 거리는 `safe.yaml` 의 `lane_detector.waypoint_dists_m` 이 정한다 (1.0~2.5 m 의 7점. 시연 차선 폭 1.5~2.0 m 에서 양쪽 테이프가 1.0~1.3 m 부터 보이기 때문이다. 2026-11-24 에 0.5~2.0 m 에서 바꿨다).
 모델은 같은 거리로 학습해야 하고, 그 값은 모델 폴더의 `meta.json` 에 적힌다.
 
 모델 폴더 (`models/<이름>/`, 커밋하지 않는다)

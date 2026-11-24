@@ -168,7 +168,7 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 1. **데이터**: 우리 트랙에서 rosbag을 취득한다. 출발 전 직선 구간에서 두 테이프가 다 보이게 3초 이상 정지해 둔다.
 2. **전처리**: Bayer 디코딩(`bayer_rggb8` → `COLOR_BayerBG2BGR`), ost.yaml로 왜곡 보정
 3. **IPM**: 차선이 평행해지는 pitch 탐색과 실측 차선 폭으로 높이 추정 → BEV
-4. **자동 라벨링**: HSV 노란색 마스크 → 차선 조각 묶기 → 중심선 → look-ahead 0.5–2.0 m의 waypoint 7점
+4. **자동 라벨링**: HSV 노란색 마스크 → 차선 조각 묶기 → 중심선 → look-ahead 1.0–2.5 m의 waypoint 7점 (11/24: 시연 차선 폭 1.5~2.0 m 예상으로 0.5–2.0 m 에서 옮김)
 5. **학습**: 이미지 → waypoint 회귀 모델. 시뮬 데이터만으로 학습하면 실차 성능이 크게 떨어지므로, **실제 트랙 데이터로 학습**한다. 조명·밝기 augmentation을 쓰고, 비슷한 프레임이 train/val에 섞이지 않게 나눈다.
 6. **배포**: PyTorch → ONNX → TensorRT FP16 (수업 실측에서 FP32 10.9 ms, FP16 3.2 ms였고 정확도는 같았다)
 7. **제어**: waypoint → pure pursuit 조향

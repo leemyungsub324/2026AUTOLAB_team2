@@ -150,7 +150,7 @@ IPM은 카메라 높이와 아래로 숙인 각도(pitch)를 정확히 알아야
 | 파일 | 함수 | 하는 일 |
 | --- | --- | --- |
 | [lane.py](../src/perception/perception/core/lane.py) | `lane_mask` | BEV에서 노란 테이프만 흰색(255)으로. HSV 범위는 `safe.yaml` 의 `hsv_low`, `hsv_high` |
-| [lane.py](../src/perception/perception/core/lane.py) | `lane_waypoints` | 마스크 → 왼쪽/오른쪽 선 → 중심선 → 0.5~2.0 m의 7점 |
+| [lane.py](../src/perception/perception/core/lane.py) | `lane_waypoints` | 마스크 → 왼쪽/오른쪽 선 → 중심선 → 1.0~2.5 m의 7점 |
 | [lane_ctrl.py](../src/control/control/core/lane_ctrl.py) | `pure_pursuit` | waypoint → 조향각 |
 
 ```bash
@@ -196,7 +196,7 @@ dataset/
 ```text
 models/current/
 ├── model.onnx    입력 (1, 3, 380, 300) float32 BGR 0~1, 출력 (1, 14)
-└── meta.json     {"bev_size": [300, 380], "waypoint_dists_m": [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0], "norm_m": 1.0}
+└── meta.json     {"bev_size": [300, 380], "waypoint_dists_m": [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5], "norm_m": 1.0}
 ```
 
 `waypoint_dists_m` 이 `safe.yaml` 과 다르면 차가 모델을 쓰지 않는다. `models/` 는 git에 올리지 않는다.
