@@ -1,6 +1,6 @@
 # msgs
 
-우리 팀이 직접 정의한 ROS 메시지 패키지다. 노드는 없다. 지금은 `LaneState` 하나뿐이다.
+우리 팀이 직접 정의한 ROS 메시지 패키지다. 노드는 없다. `LaneState`(차선 waypoint), `Trajectory`(글로벌 경로), `TrackStatus`(경로 추종 상태) 세 개다.
 
 다른 패키지가 모두 Python(`ament_python`)인 것과 달리 이 패키지는 CMake(`ament_cmake`)다. ROS 메시지는 빌드할 때 Python·C++ 코드로 생성되어야 하기 때문이다.
 
@@ -9,7 +9,9 @@
 ```text
 msgs/
 ├── msg/
-│   └── LaneState.msg   차선 waypoint 배열
+│   ├── LaneState.msg     차선 waypoint 배열
+│   ├── Trajectory.msg    글로벌 경로 (x, y, s, kappa, v). feat/map-race
+│   └── TrackStatus.msg   경로 추종 상태 (횡오차, 카메라 차이, 경로 막힘). feat/map-race
 ├── CMakeLists.txt      메시지 코드 생성 설정
 └── package.xml
 ```

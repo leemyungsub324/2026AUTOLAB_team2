@@ -28,3 +28,6 @@ training/runs/
 
 # bag 에서 꺼낸 프레임 (training/bag_to_frames.py). 다시 만들 수 있다.
 frames/
+
+# 지도: .yaml, 편집한 .png, raceline.csv 는 커밋한다. Cartographer 상태 파일은 커서 공유 드라이브로 주고받는다.
+maps/**/*.pbstream

@@ -10,11 +10,13 @@ import yaml
 
 from control.core.gap import GapParams
 from control.core.lane_ctrl import LaneCtrlParams
+from control.core.track import TrackParams
 from control.core.wall import WallParams
 from mode_manager.core.manager import ManagerParams
 from perception.core.lane import LaneParams
 from perception.core.model_io import WaypointModelParams
 from perception.core.scan_utils import ScanFilterParams
+from planner.core.quality import GlobalPathParams, LocQualityParams
 
 CONFIG = pathlib.Path(__file__).parents[1] / 'config'
 NODE_PARAMS = {
@@ -25,6 +27,9 @@ NODE_PARAMS = {
     'gap_follow': GapParams,
     'lane_follow': LaneCtrlParams,
     'mode_manager': ManagerParams,
+    'track_follow': TrackParams,
+    'global_path': GlobalPathParams,
+    'loc_quality': LocQualityParams,
 }
 
 
@@ -42,7 +47,7 @@ def test_safe_yaml_matches_the_dataclass_exactly(node, params_cls):
     assert set(load('safe.yaml')[node]['ros__parameters']) == field_names(params_cls)
 
 
-@pytest.mark.parametrize('profile', ['fast.yaml', 'sim.yaml'])
+@pytest.mark.parametrize('profile', ['fast.yaml', 'sim.yaml', 'sim_race.yaml'])
 def test_profiles_only_override_known_parameters(profile):
     for node, section in load(profile).items():
         assert node in NODE_PARAMS, f'{profile}: 모르는 노드 {node}'
@@ -50,7 +55,8 @@ def test_profiles_only_override_known_parameters(profile):
         assert not unknown, f'{profile}: {node} 에 없는 파라미터 {unknown}'
 
 
-@pytest.mark.parametrize('node', ['wall_follow', 'gap_follow', 'lane_follow', 'mode_manager'])
+@pytest.mark.parametrize('node', ['wall_follow', 'gap_follow', 'lane_follow', 'track_follow',
+                                  'mode_manager'])
 @pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
 def test_steering_limit_is_not_wider_in_controllers_than_manager(node, profile):
     safe = load('safe.yaml')
@@ -133,3 +139,18 @@ def test_lookahead_is_one_of_the_waypoint_distances(profile):
     lookahead = section.get(
         'lookahead_m', load('safe.yaml')['lane_follow']['ros__parameters']['lookahead_m'])
     assert dists[0] <= lookahead <= dists[-1]
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml'])
+def test_track_follow_limits(profile):
+    safe = load('safe.yaml')
+    over = load(profile)
+
+    def value(name, key):
+        return over.get(name, {}).get('ros__parameters', {}).get(
+            key, safe[name]['ros__parameters'][key])
+
+    assert value('track_follow', 'min_speed') >= value('mode_manager', 'min_speed')
+    assert len(value('track_follow', 'sector_starts_m')) == len(value('track_follow', 'sector_scales'))
+    assert value('track_follow', 'wheelbase') == value('lane_follow', 'wheelbase')
+    assert value('track_follow', 'lookahead_max_m') == value('lane_follow', 'lookahead_m')

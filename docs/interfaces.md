@@ -47,7 +47,15 @@
 | `/teleop` | ackermann_msgs/AckermannDriveStamped | joy_teleop → ackermann_mux | 기본 |
 | `/ackermann_cmd` | ackermann_msgs/AckermannDriveStamped | ackermann_mux → ackermann_to_vesc | 기본 |
 | `/odom` | nav_msgs/Odometry | vesc_to_odom → mode_manager (AEB 속도) | 기본 |
-| `/mode` | std_msgs/String | mode_manager → 디버깅, rosbag | 기본 |
+| `/mode` | std_msgs/String | mode_manager → 디버깅, rosbag. `GB_TRACK`, `WALL`, `GAP`, `LANE`, `STOP` | 기본 |
+| `/odometry/filtered` | nav_msgs/Odometry | ekf_filter_node (robot_localization) → track_follow. TF odom → base_link 도 낸다 | 기본 |
+| `/map` | nav_msgs/OccupancyGrid | map_server (측위) / cartographer_occupancy_grid_node (매핑) → loc_quality, rviz | transient local |
+| TF `map → odom` | | cartographer_node (매핑·측위) | |
+| `/loc_quality` | std_msgs/Float32 | loc_quality → mode_manager. 0~1, 스캔 점이 지도 벽에 맞는 비율. 측위 없으면 NaN | 기본 |
+| `/global_trajectory` | msgs/Trajectory | global_path → track_follow. map 좌표 레이스라인 | transient local |
+| `/global_path`, `/global_path_speed` | nav_msgs/Path, visualization_msgs/Marker | global_path → rviz (속도 색) | transient local |
+| `/drive_track` | ackermann_msgs/AckermannDriveStamped | track_follow → mode_manager (GB_TRACK) | 기본 |
+| `/track_status` | msgs/TrackStatus | track_follow → mode_manager. 횡오차, 카메라 차이, 경로 막힘 | 기본 |
 
 차선 구간의 흐름은 다음과 같다. 고전 검출이 심판이고 모델은 그 위에 얹는다.
 
@@ -79,6 +87,29 @@ QoS가 맞지 않으면 메시지가 조용히 안 온다.
   (실측, 0.77 MB 30 Hz: best-effort 최대 간격 0.30초, RELIABLE 0.045초)
 
 ## 메시지
+
+`msgs/Trajectory.msg` (글로벌 경로, 닫힌 고리)
+
+```text
+std_msgs/Header header     # frame_id = map
+float32[] x, y             # m
+float32[] s                # m, 호길이
+float32[] kappa            # 1/m, 왼쪽으로 굽으면 +
+float32[] v                # m/s, 속도 프로파일 (구간 배율 전)
+```
+
+`msgs/TrackStatus.msg`
+
+```text
+std_msgs/Header header
+bool    valid              # 위치와 경로가 있어 계산했는가
+uint32  index              # 가장 가까운 경로 점
+float32 s                  # m
+float32 lateral_error      # m, 차가 경로 왼쪽이면 +
+float32 camera_dev         # m, 카메라 차선 중심과 경로의 최대 차이. 차선이 안 보이면 NaN
+bool    path_blocked       # 실제 LiDAR 점이 앞쪽 경로 위에 있다
+```
+
 
 `msgs/LaneState.msg`
 
@@ -153,6 +184,26 @@ follow_gap(ranges, angles, p) -> (steer, speed)              # 위 함수들을 
 select_path(classic, model, params) -> (xs, ys, source) | None
 pure_pursuit(xs, ys, lookahead, wheelbase, max_steer) -> float
 
+# control/core/track.py  (GB_TRACK. 조향은 lane_ctrl.pure_pursuit 을 그대로 쓴다)
+nearest_index(path_xy, pos, hint, window) -> idx
+lookahead(speed, p) -> m
+lateral_error(path_xy, idx, pos) -> m          # 왼쪽 +
+sector_scale(s, starts, scales), target_speed(v_path, s, p)
+path_blocked(scan_xy_car, path_car_ahead, half_width) -> bool
+camera_deviation(lane_xs, lane_ys, path_car_ahead) -> m
+track_command(path_xy, s, total, v_path, pose, speed, hint, p) -> dict
+
+# planner/core/centerline.py, raceline.py, quality.py
+centerline(free, origin, res, start_xy, start_yaw, ds, smooth_window, max_hole_px) -> (xy, half_width)
+raceline(center, half_width, margin, rounds, iterations) -> path
+speed_profile(kappa, ds, v_max, a_lat, a_accel, a_brake) -> v
+plan_track(free, origin, res, start_xy, start_yaw, p) -> dict
+scan_to_map(ranges, angles, laser_pose, range_max), overlap_ratio(points, walls, origin, res)
+
+# mode_manager/core/race.py
+gb_problem(now, quality, quality_t, status, status_t, p) -> 이유 문자열 ('' 이면 GB_TRACK 가능)
+class GlobalSelector: update(problem) -> active
+
 # mode_manager/core/manager.py
 limit_speed(previous, target, min_speed, max_accel, max_decel, dt) -> float
 ```
@@ -179,6 +230,8 @@ limit_speed(previous, target, min_speed, max_accel, max_decel, dt) -> float
 | `lane_model` 노드와 `/lane_bev`, `/lane_waypoints_model` 추가 | 학습 모델을 얹되, 죽어도 고전 경로로 완주하도록 노드를 나눴다. |
 | 모노 카메라 분기 삭제 | 카메라가 컬러(BFS-U3-23S3C-C)로 확정됐다. |
 | `mode_manager` 의 `publish_rate_hz` → `watchdog_rate_hz`, `republish_after_s` | 50 Hz 타이머로 내면 스캔 뒤 평균 10 ms 를 기다린다. 명령이 오면 바로 내고 타이머는 끊김 감시만 한다 (2026-11-26). |
+| `GB_TRACK` 모드, `/loc_quality`, `/global_trajectory`, `/track_status`, `/drive_track` 추가 (feat/map-race) | 지도 위 레이스라인을 따라 빨리 달리고, 측위가 나쁘거나 경로가 막히면 반응형 스택(REACTIVE)으로 넘긴다. `use_global_path: false` 면 예전과 같다. |
+| `msgs/Trajectory`, `msgs/TrackStatus` 추가 (feat/map-race) | nav_msgs/Path 에는 속도가 없다. 상태 네 가지를 토픽 하나로 묶었다. |
 | `mode_manager` 에 `min_speed`, `max_accel`, `max_decel` 추가 | 3300 kV 모터의 가속 한계 안에서 명령하고, 저속에서 모터가 떨지 않게 한다. |
 | `motor_a/b.yaml` → `motor_3300/4100.yaml` | 3300 kV 로 확정됐다. 4100 kV 는 비교용으로 남긴다. |
 | `mount.yaml` 을 판 위치(실측) + 판 위 센서 위치(도면)로 분리 | 도면에서 온 값과 차에서 잴 값을 섞지 않기 위해서다. docs/hardware.md 참고. |

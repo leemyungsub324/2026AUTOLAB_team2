@@ -1,0 +1,18 @@
+# slam_toolbox (대안). Cartographer 와 같은 bag 으로 오프라인 비교할 때 쓴다: mapping.launch.py slam:=slam_toolbox
+slam_toolbox:
+  ros__parameters:
+    odom_frame: odom
+    map_frame: map
+    base_frame: base_link
+    scan_topic: /scan_filtered
+    mode: mapping
+    resolution: 0.05
+    max_laser_range: 12.0
+    minimum_travel_distance: 0.05
+    minimum_travel_heading: 0.05
+    map_update_interval: 1.0
+    transform_publish_period: 0.02
+    do_loop_closing: true
+    loop_search_maximum_distance: 3.0
+    use_scan_matching: true
+    use_scan_barycenter: true

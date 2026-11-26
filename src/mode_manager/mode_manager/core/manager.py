@@ -10,6 +10,7 @@ import numpy as np
 from mode_manager.core.aeb import AebLatch, front_distance, min_ttc, valid_ratio
 from mode_manager.core.fsm import Mode, ModeFSM
 from mode_manager.core.observe import observe
+from mode_manager.core.race import GlobalSelector, gb_problem
 
 AUTO = 'AUTO'
 
@@ -18,7 +19,7 @@ AUTO = 'AUTO'
 class ManagerParams:
     """mode_manager 노드 파라미터. 값은 bringup/config/*.yaml 에 있다."""
 
-    force_mode: str              # AUTO 또는 LANE/WALL/GAP. 고정하면 전환 없이 AEB만 동작
+    force_mode: str              # AUTO 또는 LANE/WALL/GAP/GB_TRACK. 고정하면 전환 없이 AEB만 동작
     initial_mode: str            # AUTO일 때 시작 모드
     odom_topic: str              # 실차 /odom, 시뮬레이터 /ego_racecar/odom
 
@@ -42,6 +43,15 @@ class ManagerParams:
     wall_window_deg: float
     wall_max_dist: float         # m
     wall_min_ratio: float        # 0~1
+
+    # 맵 경로 추종 (feat/map-race, race.py). false 면 예전과 똑같이 REACTIVE 만 쓴다
+    use_global_path: bool
+    n_gb_enter: int              # 조건이 모두 맞는 스캔 수 → GB_TRACK
+    n_gb_exit: int               # 조건이 깨진 스캔 수 → REACTIVE
+    min_loc_quality: float       # /loc_quality 하한 (0~1)
+    max_lateral_error: float     # m, 경로에서 이보다 벗어나면 REACTIVE
+    max_camera_dev: float        # m, 카메라 차선 중심과 경로가 이보다 벌어지면 REACTIVE
+    status_timeout_s: float      # /loc_quality, /track_status 가 이보다 오래되면 나쁜 것으로 본다
 
     # AEB
     ttc_fov_deg: float
@@ -88,6 +98,9 @@ class ModeManager:
         self.fsm = ModeFSM(initial, p.n_obstacle, p.n_clear, p.n_lane, p.n_walls)
         self.aeb = AebLatch(
             p.ttc_engage_s, p.n_aeb_engage, p.aeb_hold_s, p.aeb_clear_dist, p.n_aeb_release)
+        self.race = GlobalSelector(p.n_gb_enter, p.n_gb_exit) if p.use_global_path else None
+        self._quality = (float('nan'), -np.inf)
+        self._status = (None, -np.inf)
         self.fault = None
         self.blind = False
         self._commands = {}
@@ -109,7 +122,20 @@ class ModeManager:
             타이머를 기다리지 않으므로 평균 반 주기(50 Hz면 10 ms)의 지연이 없어진다.
         """
         self._commands[source] = (steer, speed, now)
-        return source == self.fsm.mode
+        return source == self.mode
+
+    @property
+    def mode(self):
+        """지금 명령을 고를 모드. GB_TRACK 이 켜져 있으면 GB_TRACK, 아니면 FSM 의 모드(REACTIVE)."""
+        if self.race is not None and self.race.active and not self.forced:
+            return Mode.GB_TRACK
+        return self.fsm.mode
+
+    def on_loc_quality(self, quality, now):
+        self._quality = (quality, now)
+
+    def on_track_status(self, valid, lateral_error, camera_dev, blocked, now):
+        self._status = ((valid, lateral_error, camera_dev, blocked), now)
 
     def republish_due(self, now):
         """감시 타이머용. 마지막 발행 뒤 republish_after_s 가 지났으면 True.
@@ -149,8 +175,11 @@ class ModeManager:
             self.fault = f'{type(error).__name__}: {error}'
             return
         self.fault = None
-        previous = self.fsm.mode
-        if self.fsm.step(obs) != previous:
+        previous = self.mode
+        self.fsm.step(obs)
+        if self.race is not None:
+            self.race.update(gb_problem(now, *self._quality, *self._status, self.p))
+        if self.mode != previous:
             self._transition_t = now
 
     def output(self, now):
@@ -163,7 +192,7 @@ class ModeManager:
             self._last_speed = 0.0
             return Output(self._last_steer, 0.0, Mode.STOP, reason)
 
-        steer, speed, _ = self._commands[self.fsm.mode]
+        steer, speed, _ = self._commands[self.mode]
         max_steer = np.radians(self.p.max_steer_deg)
         steer = float(np.clip(steer, -max_steer, max_steer))
         if now - self._transition_t < self.p.transition_s:
@@ -173,7 +202,7 @@ class ModeManager:
         self._last_speed = limit_speed(
             self._last_speed, float(np.clip(speed, 0.0, self.p.max_speed)),
             self.p.min_speed, self.p.max_accel, self.p.max_decel, dt)
-        return Output(steer, self._last_speed, self.fsm.mode)
+        return Output(steer, self._last_speed, self.mode)
 
     def _stop_reason(self, now):
         if now - self._scan_t > self.p.scan_timeout_s:
@@ -184,16 +213,16 @@ class ModeManager:
             return 'aeb'
         if self.fault:
             return self.fault
-        command = self._commands.get(self.fsm.mode)
+        command = self._commands.get(self.mode)
         if command is None or now - command[2] > self.p.command_timeout_s:
-            return f'no command from {self.fsm.mode.value}'
+            return f'no command from {self.mode.value}'
         return ''
 
     def _current_speed(self, now):
         """AEB에 쓸 속도. odom이 끊겼으면 선택된 제어기의 명령 속도로 대신한다."""
         if now - self._odom_t <= self.p.odom_timeout_s:
             return self._odom_speed
-        command = self._commands.get(self.fsm.mode)
+        command = self._commands.get(self.mode)
         return command[1] if command else 0.0
 
 

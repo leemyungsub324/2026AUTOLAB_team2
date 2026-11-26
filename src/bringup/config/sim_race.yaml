@@ -1,0 +1,15 @@
+# f1sim_ms 의 시연 트랙 시뮬레이터로 맵 기반 주행을 시험하는 프로필. safe.yaml 위에 덮어쓴다.
+# 시뮬레이터가 map → ego_racecar/base_link TF 와 /map 을 직접 낸다 (Cartographer 없음).
+
+track_follow:
+  ros__parameters:
+    base_frame: ego_racecar/base_link
+    odom_topic: /ego_racecar/odom
+
+loc_quality:
+  ros__parameters:
+    base_frame: ego_racecar/base_link
+
+mode_manager:
+  ros__parameters:
+    odom_topic: /ego_racecar/odom

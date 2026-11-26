@@ -87,6 +87,38 @@ lane_follow:
     model_timeout_s: 0.2
     max_model_dev_m: 0.15     # 모델과 고전 waypoint 가 이보다 벌어지면 고전을 쓴다
 
+track_follow:
+  ros__parameters:
+    map_frame: map
+    base_frame: base_link
+    odom_topic: /odometry/filtered   # EKF 출력 (state_estimation.launch.py)
+    control_rate_hz: 40.0
+    wheelbase: 0.25           # vesc.yaml 과 같다
+    max_steer_deg: 20.0
+    lookahead_time_s: 1.0     # lookahead = 속도 × 1초, 아래 범위로 자른다
+    lookahead_min_m: 0.8
+    lookahead_max_m: 1.5      # lane_follow.lookahead_m 과 같다. fast 는 1.75
+    search_window: 30         # 0.1 m 간격이면 앞뒤 3 m
+    speed_scale: 0.4          # safe: 경로 속도(최고 2.5)의 40%. 시뮬레이터에서 0.6 이면 오른쪽 위 굽은 곳에서 AEB. 완주를 확인하며 올린다
+    sector_starts_m: [0.0]    # 구간 시작 호길이. 경로를 만든 뒤 rviz 에서 s 를 보고 나눈다
+    sector_scales: [1.0]
+    min_speed: 0.4            # mode_manager.min_speed 이상
+    blocked_half_width_m: 0.25  # 차 반폭 + 0.05. planner margin(0.3)보다 작아야 벽이 안 걸린다
+    blocked_ahead_m: 2.0
+    lane_timeout_s: 0.2
+
+global_path:
+  ros__parameters:
+    raceline_csv: ""          # map_race.launch.py 가 maps/<map>/raceline.csv 로 덮어쓴다
+    frame_id: map
+
+loc_quality:
+  ros__parameters:
+    map_frame: map
+    base_frame: base_link
+    range_max_m: 6.0          # 먼 배경은 세지 않는다
+    tol_m: 0.1                # 벽 칸에서 10 cm 안이면 맞은 것
+
 mode_manager:
   ros__parameters:
     force_mode: AUTO          # launch 인자로 덮어쓴다
@@ -110,6 +142,15 @@ mode_manager:
     wall_window_deg: 40.0
     wall_max_dist: 1.5        # 실측: 트랙 폭보다 조금 넓게
     wall_min_ratio: 0.5
+
+    # 맵 경로 추종 (feat/map-race). race.launch.py 는 false(반응형만), map_race.launch.py 가 true 로 바꾼다
+    use_global_path: false
+    n_gb_enter: 20            # 1초 동안 모두 괜찮으면 GB_TRACK
+    n_gb_exit: 3              # 0.15초 동안 문제가 이어지면 REACTIVE
+    min_loc_quality: 0.5      # 실측: 맵과 스캔이 맞을 때 차선 구간에서도 나오는 값보다 조금 낮게
+    max_lateral_error: 0.3    # m. 1.2 m 트랙에서 planner margin(0.3)을 넘게 벗어나면 벽에 가깝다
+    max_camera_dev: 0.5       # m. 레이스라인은 차선 가운데에서 ±0.3 m 까지 움직인다. 그보다 크게
+    status_timeout_s: 0.25
 
     ttc_fov_deg: 60.0
     ttc_margin: 0.1           # 실측: LiDAR에서 차 앞끝까지. 도면상 판 앞끝까지만 0.03 m 라 그보다 크다

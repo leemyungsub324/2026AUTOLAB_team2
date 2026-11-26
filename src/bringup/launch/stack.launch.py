@@ -42,6 +42,8 @@ def generate_launch_description():
         SetEnvironmentVariable('ROS_DOMAIN_ID', ROS_DOMAIN_ID),
         DeclareLaunchArgument('profile', default_value='safe'),
         DeclareLaunchArgument('force_mode', default_value='AUTO'),
+        DeclareLaunchArgument('use_global_path', default_value='false',
+                              description='true 면 mode_manager 가 GB_TRACK(맵 경로)을 쓴다. map_race.launch.py 가 켠다'),
         # 카메라 드라이버의 실제 토픽은 <노드 이름>/image_raw 다. drivers.launch.py 참고.
         DeclareLaunchArgument('image_topic', default_value='/flir_camera/image_raw'),
         node('perception', 'scan_filter'),
@@ -59,5 +61,7 @@ def generate_launch_description():
         node('control', 'gap_follow'),
         node('control', 'lane_follow'),
         node('mode_manager', 'mode_manager',
-             extra_params=[{'force_mode': LaunchConfiguration('force_mode')}]),
+             extra_params=[{'force_mode': LaunchConfiguration('force_mode'),
+                            'use_global_path': ParameterValue(
+                                LaunchConfiguration('use_global_path'), value_type=bool)}]),
     ])

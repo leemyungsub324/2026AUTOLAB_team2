@@ -14,3 +14,6 @@ laser_on_plate:         # TEA 좌석 중심 (70, 0), 좌석면 3.2 mm + 레이�
 camera_frame: camera    # camera.yaml 의 frame_id
 camera_on_plate:        # 크래들 좌석면 중앙에서 14.5 mm 위(카메라 몸체 29 mm의 절반). 좌석면 6.0° 하향
   {x: 0.036, y: 0.0, z: 0.127, yaw: 0.0, pitch: 0.105, roll: 0.0}
+imu_frame: imu          # VESC 내장 IMU. state_estimation.launch.py 가 imu:=true 일 때만 TF 를 낸다
+imu_on_plate:           # 실측: VESC 가 놓인 위치와 방향. EKF 는 각속도 z 와 가속도 x 만 쓰므로 방향(yaw, 뒤집힘)이 중요하다
+  {x: 0.0, y: 0.0, z: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0}

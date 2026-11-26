@@ -7,6 +7,7 @@ class Mode(str, Enum):
     LANE = 'LANE'
     WALL = 'WALL'
     GAP = 'GAP'
+    GB_TRACK = 'GB_TRACK'   # 맵 경로 추종 (race.py). FSM 규칙에는 없다
     STOP = 'STOP'
 
 

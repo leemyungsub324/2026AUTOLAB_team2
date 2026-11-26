@@ -22,6 +22,7 @@ setup(
             'wall_follow_node = control.wall_follow_node:main',
             'gap_follow_node = control.gap_follow_node:main',
             'lane_follow_node = control.lane_follow_node:main',
+            'track_follow_node = control.track_follow_node:main',
         ],
     },
 )

@@ -1,0 +1,11 @@
+# 오프라인 planner 설정 (plan_raceline). ROS 파라미터가 아니다. a_lat, a_brake 는 tools/motor_sim/vehicle.yaml 에서 읽는다.
+ds: 0.1               # m, 경로 점 간격
+smooth_window: 15     # 중심선 다듬기 (5 cm 지도에서 0.75 m)
+hole_max_m2: 0.5      # 통로 안의 장애물(봉투 0.25 × 0.25 m)은 지우고 경로를 만든다. 피하는 것은 REACTIVE
+margin: 0.30          # m, 벽·테이프에서 남길 거리. 차 반폭 0.2 + 여유 0.1. 1.2 m 트랙이면 옆으로 ±0.3 m 만 움직인다
+rounds: 3
+iterations: 800
+# v_max, a_accel 은 tools/motor_sim/limits.py 의 v_max, a_max 가 구현되면 그 결과로 바꾼다 (지금은 stub).
+# 지금 값은 fast.yaml 의 mode_manager 한계 (max_speed 2.5, max_accel 3.0) 와 같다. 이보다 크게 두면 mode_manager 가 자른다.
+v_max: 2.5
+a_accel: 3.0

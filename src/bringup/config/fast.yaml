@@ -19,3 +19,8 @@ mode_manager:
     max_speed: 2.5
     max_accel: 3.0
     max_decel: 5.0
+
+track_follow:
+  ros__parameters:
+    lookahead_max_m: 1.75     # lane_follow 과 같다
+    speed_scale: 0.7          # 실차에서 safe 로 완주를 확인한 뒤 올린다

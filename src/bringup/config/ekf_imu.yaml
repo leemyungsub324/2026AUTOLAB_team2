@@ -1,0 +1,22 @@
+# robot_localization EKF: VESC odom(속도) + VESC IMU(각속도 z, 가속도 x). ForzaETH state_estimation 과 같은 구성.
+# IMU 토픽 이름과 frame_id 는 차에서 확인한다: ros2 topic list | grep imu,  ros2 topic echo /sensors/imu/raw --once
+ekf_filter_node:
+  ros__parameters:
+    frequency: 50.0
+    two_d_mode: true
+    publish_tf: true
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom
+    odom0: /odom
+    odom0_config: [false, false, false,  false, false, false,
+                   true,  true,  false,  false, false, false,
+                   false, false, false]
+    odom0_differential: false
+    imu0: /sensors/imu/raw
+    imu0_config: [false, false, false,  false, false, false,
+                  false, false, false,  false, false, true,
+                  true,  false, false]
+    imu0_differential: false
+    imu0_remove_gravitational_acceleration: true

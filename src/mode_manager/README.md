@@ -66,6 +66,12 @@ output():
 
 장애물 판단은 perception 의 `cluster_scan`, `find_obstacles` 를 쓴다. 이 두 함수가 stub 이면 판단 중 예외가 나서 `force_mode:=AUTO` 에서는 차가 멈춘다. 그때는 `force_mode` 로 모드를 고정해 시험한다.
 
+### 맵 경로 추종 (`race.py`, feat/map-race)
+
+`use_global_path: true` 이면 위 FSM 위에 GB_TRACK 을 하나 더 얹는다. 측위 품질(`/loc_quality`), 경로 추종 상태
+(`/track_status`) 가 모두 괜찮으면 `/drive_track` 을 쓰고, 하나라도 나빠지면 FSM 의 모드(REACTIVE)로 돌아간다.
+조건과 값은 [docs/map_race.md](../../docs/map_race.md). AEB 는 어느 모드에서든 우선한다.
+
 ### AEB (`aeb.py`)
 
 - 전방 빔의 TTC(충돌까지 남은 시간)가 `ttc_engage_s` 아래로 `n_aeb_engage` 번 연속 떨어지면 작동한다.

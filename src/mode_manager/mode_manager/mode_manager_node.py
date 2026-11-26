@@ -4,11 +4,11 @@ from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import String
+from std_msgs.msg import Float32, String
 
 from mode_manager.core.fsm import Mode
 from mode_manager.core.manager import ManagerParams, ModeManager
-from msgs.msg import LaneState
+from msgs.msg import LaneState, TrackStatus
 from perception.ros_utils import load_params, scan_to_numpy, spin_node
 
 LOG_THROTTLE_S = 1.0
@@ -30,8 +30,12 @@ class ModeManagerNode(Node):
         self.create_subscription(LaserScan, AEB_SCAN_TOPIC, self.on_scan, sensor_qos)
         self.create_subscription(LaneState, '/lane_state', self.on_lane, 10)
         self.create_subscription(Odometry, p.odom_topic, self.on_odom, sensor_qos)
+        # 맵 경로 추종 (use_global_path). 꺼져 있어도 구독은 한다. 값은 race.py 만 쓴다.
+        self.create_subscription(
+            Float32, '/loc_quality', lambda m: self.core.on_loc_quality(m.data, self.now()), 10)
+        self.create_subscription(TrackStatus, '/track_status', self.on_track_status, 10)
         for source, topic in ((Mode.WALL, '/drive_wall'), (Mode.GAP, '/drive_gap'),
-                              (Mode.LANE, '/drive_lane')):
+                              (Mode.LANE, '/drive_lane'), (Mode.GB_TRACK, '/drive_track')):
             self.create_subscription(
                 AckermannDriveStamped, topic,
                 lambda msg, source=source: self.on_command(source, msg), 10)
@@ -46,6 +50,10 @@ class ModeManagerNode(Node):
 
     def on_lane(self, msg):
         self.core.on_lane(msg.valid, self.now())
+
+    def on_track_status(self, msg):
+        self.core.on_track_status(
+            msg.valid, msg.lateral_error, msg.camera_dev, msg.path_blocked, self.now())
 
     def on_odom(self, msg):
         self.core.on_odom(msg.twist.twist.linear.x, self.now())
@@ -69,6 +77,9 @@ class ModeManagerNode(Node):
         if out.reason:
             self.get_logger().warning(
                 f'STOP: {out.reason}', throttle_duration_sec=LOG_THROTTLE_S)
+        elif self.core.race is not None and out.mode != Mode.GB_TRACK:
+            self.get_logger().info(
+                f'REACTIVE: {self.core.race.reason}', throttle_duration_sec=LOG_THROTTLE_S)
 
 
 def main():

@@ -1,0 +1,17 @@
+# robot_localization EKF: VESC odom 만 쓴다 (IMU 가 없거나 품질이 나쁠 때). state_estimation.launch.py imu:=false
+# odom → base_link TF 를 이 노드가 낸다. 그래서 vesc.yaml 의 vesc_to_odom publish_tf 는 false 로 둔다.
+ekf_filter_node:
+  ros__parameters:
+    frequency: 50.0
+    two_d_mode: true
+    publish_tf: true
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom
+    # [x y z, roll pitch yaw, vx vy vz, vroll vpitch vyaw, ax ay az]
+    odom0: /odom
+    odom0_config: [false, false, false,  false, false, false,
+                   true,  true,  false,  false, false, true,
+                   false, false, false]
+    odom0_differential: false

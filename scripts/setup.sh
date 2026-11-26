@@ -48,6 +48,10 @@ if [ "$(uname -m)" = aarch64 ]; then
   sudo apt-get install -y ros-humble-spinnaker-camera-driver
 fi
 
+# 맵 기반 주행 (feat/map-race): 매핑, 측위, EKF, 지도 서버. 차와 노트북 모두 (bag 으로 오프라인 매핑)
+sudo apt-get install -y ros-humble-cartographer-ros ros-humble-slam-toolbox \
+  ros-humble-robot-localization ros-humble-nav2-map-server ros-humble-nav2-lifecycle-manager
+
 if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
   sudo rosdep init  # 이 PC에서 rosdep을 처음 쓸 때 한 번만 필요하다
 fi

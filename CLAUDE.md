@@ -23,10 +23,12 @@
 - bringup: launch, config/safe.yaml, config/fast.yaml, mount.yaml(센서 위치) → static TF
 - msgs: LaneState.msg (waypoint 배열)
 - perception: scan_filter, lane_detector(영상 → BEV → 고전 waypoint), lane_model(BEV → 모델 waypoint)
-- control: wall_follow, gap_follow, lane_follow(경로 선택 + pure pursuit)
-- mode_manager: LANE/WALL/GAP/STOP 선택 + AEB, /drive 발행
+- control: wall_follow, gap_follow, lane_follow(경로 선택 + pure pursuit), track_follow(맵 경로 추종)
+- planner: plan_raceline(지도 → raceline.csv, 오프라인), global_path, loc_quality. 맵 기반 주행: docs/map_race.md
+- mode_manager: LANE/WALL/GAP/STOP 선택 + AEB, /drive 발행. use_global_path 면 GB_TRACK ↔ REACTIVE (core/race.py)
 - tools/motor_sim: 모터 상수 → v_max, a_max, 랩타임. training/: 모델 학습 절차. 둘 다 ROS 패키지가 아니다.
 - models/: 학습한 모델. 커밋하지 않는다.
+- maps/<이름>/: 지도(yaml, png), planner 맵, raceline.csv 는 커밋. .pbstream 은 커밋하지 않는다.
 - src/external: vcs import로 받는 외부 드라이버. 절대 수정하지 말 것.
 
 ## 규칙 (반드시 지킬 것)
