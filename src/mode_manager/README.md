@@ -9,7 +9,7 @@
 ```text
 mode_manager/
 ├── mode_manager/
-│   ├── mode_manager_node.py   노드: 구독한 값을 core 에 넘기고, 타이머마다 /drive 발행
+│   ├── mode_manager_node.py   노드: 구독한 값을 core 에 넘기고, 명령이 오면 바로 /drive 발행
 │   └── core/                  알고리즘. 순수 함수, rclpy 없음
 │       ├── manager.py         판단 전체 (ModeManager). 속도·조향 변화율 제한
 │       ├── fsm.py             LANE ↔ WALL ↔ GAP 전환 규칙 (ModeFSM)
@@ -23,14 +23,14 @@ mode_manager/
 
 | 구독 | 쓰는 곳 |
 | --- | --- |
-| `/scan_filtered` | AEB, 모드 판단 |
+| `/scan_filtered` | AEB, 모드 판단. **AEB는 실제 LiDAR인 이 토픽만 본다.** 카메라 테이프로 만든 `/scan_int` 로는 급정거하지 않는다 |
 | `/lane_state` | `valid` 만 본다. LANE 모드 진입 판단 |
 | `/odom` (sim 은 `/ego_racecar/odom`) | AEB 에 쓸 실제 속도 |
 | `/drive_wall`, `/drive_gap`, `/drive_lane` | 각 제어기의 명령. 최신 것만 저장 |
 
 | 발행 | 내용 |
 | --- | --- |
-| `/drive` | 고른 명령. `publish_rate_hz` 주기로 낸다. ackermann_mux 로 간다 |
+| `/drive` | 고른 명령. 선택된 제어기의 명령이 오면 바로 내고, 끊기면 감시 타이머가 `republish_after_s` 마다 STOP 을 낸다. ackermann_mux 로 간다 |
 | `/mode` | 지금 모드 문자열 `LANE`, `WALL`, `GAP`, `STOP` |
 
 ## 파이프라인
@@ -41,8 +41,10 @@ mode_manager/
 /lane_state ─────→ on_lane ── lane_valid 저장
 /odom ───────────→ on_odom ── 속도 저장
 /drive_* ────────→ on_command ── 제어기별 (조향, 속도, 받은 시각) 저장
+                                  지금 모드의 명령이면 바로 output() 발행
+감시 타이머 ──→ 마지막 발행 뒤 republish_after_s 가 지났으면 output() 발행
 
-타이머 ──→ output():
+output():
              멈출 이유가 있나? (스캔 없음, LiDAR 가림, AEB, 예외, 명령 끊김)
                ├ 예 → 속도 0, /mode = STOP
                └ 아니오 → 지금 모드 제어기의 명령

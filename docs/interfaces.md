@@ -65,6 +65,14 @@
 `lane_detector` 코드에서는 `/image_raw` 를 구독하고, launch가 `/flir_camera/image_raw` 로 연결한다.
 시뮬레이터나 다른 카메라는 `image_topic:=` 인자로 바꾼다.
 
+**AEB는 실제 LiDAR(`/scan_filtered`)만 본다.** 카메라 테이프를 벽으로 바꾼 가상 스캔으로는 급정거하지 않는다.
+테이프는 넘어가도 차가 부서지지 않지만, 테이프 앞에서 급정거하면 완주를 못 한다. `mode_manager` 는 이 토픽을
+코드에 고정해 두고(`AEB_SCAN_TOPIC`), `test_publish_on_command.py` 가 검사한다.
+
+`mode_manager` 는 선택된 제어기의 명령이 도착하면 바로 `/drive` 를 낸다. 감시 타이머(`watchdog_rate_hz`)는
+마지막 발행 뒤 `republish_after_s` 가 지나면 다시 내서, 명령이 끊겼을 때도 STOP 이 계속 나가게 한다.
+스캔에서 명령까지의 지연은 `scripts/latency_report.py` 로 잰다.
+
 QoS가 맞지 않으면 메시지가 조용히 안 온다.
 - 스캔은 드라이버가 best-effort로 내므로 구독도 `qos_profile_sensor_data` 를 쓴다.
 - 이미지는 RELIABLE이다. 큰 메시지를 best-effort로 받으면 프레임이 뭉텅이로 빠진다.
@@ -170,6 +178,7 @@ limit_speed(previous, target, min_speed, max_accel, max_decel, dt) -> float
 | 차선 오차(`lateral_error`, `heading_error`) → waypoint (`x[]`, `y[]`) | 미션 계획서(11/15)가 IRCV 3주차의 IPM → waypoint → pure pursuit 를 쓰기로 했다. 이미지 픽셀 폭으로 거리를 환산하던 방식은 카메라가 숙여져 있으면 맞지 않는다. |
 | `lane_model` 노드와 `/lane_bev`, `/lane_waypoints_model` 추가 | 학습 모델을 얹되, 죽어도 고전 경로로 완주하도록 노드를 나눴다. |
 | 모노 카메라 분기 삭제 | 카메라가 컬러(BFS-U3-23S3C-C)로 확정됐다. |
+| `mode_manager` 의 `publish_rate_hz` → `watchdog_rate_hz`, `republish_after_s` | 50 Hz 타이머로 내면 스캔 뒤 평균 10 ms 를 기다린다. 명령이 오면 바로 내고 타이머는 끊김 감시만 한다 (2026-11-26). |
 | `mode_manager` 에 `min_speed`, `max_accel`, `max_decel` 추가 | 3300 kV 모터의 가속 한계 안에서 명령하고, 저속에서 모터가 떨지 않게 한다. |
 | `motor_a/b.yaml` → `motor_3300/4100.yaml` | 3300 kV 로 확정됐다. 4100 kV 는 비교용으로 남긴다. |
 | `mount.yaml` 을 판 위치(실측) + 판 위 센서 위치(도면)로 분리 | 도면에서 온 값과 차에서 잴 값을 섞지 않기 위해서다. docs/hardware.md 참고. |

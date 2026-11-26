@@ -54,8 +54,9 @@ class ManagerParams:
     n_aeb_release: int
     min_valid_ratio: float       # 유효 빔이 이 비율 미만이면 LiDAR 이상으로 보고 멈춘다
 
-    # 출력
-    publish_rate_hz: float
+    # 출력. 선택된 제어기의 명령이 오면 바로 낸다. 타이머는 끊김 감시용이다.
+    watchdog_rate_hz: float      # 감시 타이머 주기
+    republish_after_s: float     # 마지막 발행 뒤 이만큼 지나면 타이머가 다시 낸다 (mux 타임아웃보다 짧게)
     scan_timeout_s: float
     command_timeout_s: float
     lane_timeout_s: float
@@ -101,8 +102,21 @@ class ModeManager:
         self._last_speed = 0.0
 
     def on_command(self, source, steer, speed, now):
-        """제어기(Mode.WALL, GAP, LANE)의 명령을 저장한다."""
+        """제어기(Mode.WALL, GAP, LANE)의 명령을 저장한다.
+
+        Returns:
+            bool: 지금 선택된 제어기의 명령이면 True. 노드는 이때 바로 output() 을 발행한다.
+            타이머를 기다리지 않으므로 평균 반 주기(50 Hz면 10 ms)의 지연이 없어진다.
+        """
         self._commands[source] = (steer, speed, now)
+        return source == self.fsm.mode
+
+    def republish_due(self, now):
+        """감시 타이머용. 마지막 발행 뒤 republish_after_s 가 지났으면 True.
+
+        제어기 명령이 끊겨도 STOP 이 계속 나가야 ackermann_mux 가 /drive 를 살아 있는 입력으로 본다.
+        """
+        return self._last_output_t is None or now - self._last_output_t >= self.p.republish_after_s
 
     def on_lane(self, valid, now):
         self._lane_valid = valid
@@ -140,7 +154,7 @@ class ModeManager:
             self._transition_t = now
 
     def output(self, now):
-        """지금 내보낼 명령을 계산한다. 타이머에서 일정 주기로 부른다."""
+        """지금 내보낼 명령을 계산한다. 명령이 도착했을 때와 감시 타이머에서 부른다."""
         dt = 0.0 if self._last_output_t is None else now - self._last_output_t
         self._last_output_t = now
 

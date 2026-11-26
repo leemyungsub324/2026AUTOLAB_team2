@@ -120,7 +120,9 @@ mode_manager:
     n_aeb_release: 5
     min_valid_ratio: 0.05
 
-    publish_rate_hz: 50.0     # ackermann_mux 타임아웃(0.2초)보다 훨씬 자주
+    # 선택된 제어기의 명령이 오면 바로 /drive 로 낸다. 타이머는 명령이 끊겼을 때 STOP 을 내는 감시용이다.
+    watchdog_rate_hz: 50.0
+    republish_after_s: 0.1    # 스캔 두 주기. 한 주기(0.05)면 명령 사이마다 한 번 더 낸다. mux 타임아웃(0.2초)보다 짧게
     scan_timeout_s: 0.25
     command_timeout_s: 0.25
     lane_timeout_s: 0.25

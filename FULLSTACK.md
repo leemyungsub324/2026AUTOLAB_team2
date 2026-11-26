@@ -111,6 +111,8 @@ launch를 띄운 채로 다른 터미널에서 실행하고, `Ctrl-C` 로 끝낸
 ./scripts/record_bag.sh all lap1                 # bags/lap1 에 저장. 프리셋 camera | lidar | motor | all
 python3 scripts/extract_samples.py bags/lap1     # 테스트용 샘플을 data/samples/ 로 추출
 python3 scripts/scan_report.py bags/lap1         # LiDAR 주파수, 유효 각도 범위, 구간별 유효 비율
+python3 scripts/latency_report.py bags/lap1      # 스캔이 찍힌 뒤 /ackermann_cmd 까지의 지연 (ms)
+python3 scripts/latency_report.py --live         # 위와 같은 것을 실시간으로. 차(Jetson)에서 돌린다
 ```
 
 ## 6. 차 없이 시험하기 (개발 PC)

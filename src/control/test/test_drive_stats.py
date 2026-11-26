@@ -4,8 +4,8 @@ import pathlib
 import numpy as np
 import pytest
 
-from control.core.drive_stats import (odom_sign, resample, response_lag, stall_events,
-                                      tracking_ratio)
+from control.core.drive_stats import (latency_summary, odom_sign, resample, response_lag,
+                                      scan_to_cmd_latency, stall_events, tracking_ratio)
 
 SAMPLE = pathlib.Path(__file__).parents[3] / 'data' / 'samples' / '1124_2058' / 'drive.npz'
 DT = 0.02
@@ -75,3 +75,38 @@ class TestBag1124_2058:
     def test_odom_follows_within_half_a_second(self):
         grid, c, o = on_grid(self.cmd, self.odom)
         assert response_lag(grid, c, -o) < 0.5
+
+
+class TestScanToCmdLatency:
+    """scan_to_cmd_latency: 1124 bag 에는 /scan 이 없어서 합성 시계열로 본다."""
+
+    def test_pairs_each_scan_with_the_first_command_after_it(self):
+        scans = np.arange(0.0, 1.0, 0.05)          # 20 Hz
+        cmds = scans + 0.012                        # 스캔마다 12 ms 뒤 명령
+        lat = scan_to_cmd_latency(scans, cmds)
+        assert lat == pytest.approx(np.full(scans.size, 0.012))
+
+    def test_repeated_commands_do_not_inflate_the_latency(self):
+        # 감시 타이머가 같은 명령을 다시 내도 스캔 하나에 하나만 센다.
+        lat = scan_to_cmd_latency([0.0], [0.01, 0.06, 0.11])
+        assert lat.tolist() == pytest.approx([0.01])
+
+    def test_scan_without_a_command_before_the_next_scan_is_dropped(self):
+        lat = scan_to_cmd_latency([0.0, 0.05, 0.10], [0.11])
+        assert lat.tolist() == pytest.approx([0.01])
+
+    def test_no_data(self):
+        assert scan_to_cmd_latency([], [1.0]).size == 0
+        assert scan_to_cmd_latency([1.0], []).size == 0
+
+    def test_fifty_hz_timer_adds_half_a_period_on_average(self):
+        # 예전 방식: 20 Hz 스캔, 50 Hz 타이머. 처리 시간이 0이어도 평균 약 10 ms 늦다.
+        scans = np.arange(0.0, 10.0, 0.05) + 0.003
+        timer = np.arange(0.0, 10.0, 0.02)
+        mean = latency_summary(scan_to_cmd_latency(scans, timer))['mean']
+        assert mean == pytest.approx(0.010, abs=0.003)
+
+    def test_summary(self):
+        s = latency_summary([0.01, 0.02, 0.03])
+        assert s['n'] == 3 and s['mean'] == pytest.approx(0.02) and s['max'] == pytest.approx(0.03)
+        assert latency_summary([])['n'] == 0

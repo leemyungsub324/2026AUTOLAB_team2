@@ -75,3 +75,44 @@ def stall_events(grid, cmd_v, odom_v, min_cmd=0.1, still=0.05, min_dur_s=0.3):
                                float(np.mean(cmd_v[start:i]))))
             start = None
     return events
+
+
+def scan_to_cmd_latency(scan_stamps, cmd_times, max_latency_s=0.5):
+    """스캔마다 "찍힌 뒤 몇 초 만에 첫 명령이 나왔나" 를 구한다.
+
+    scan_stamps 는 /scan 의 header.stamp, cmd_times 는 /ackermann_cmd 를 받은 시각이다.
+    두 시각은 같은 시계여야 한다 (차에서 녹화하거나, 차에서 실시간으로 잰다).
+
+    스캔마다 그 뒤에 처음 나온 명령과 짝을 짓는다. 명령마다 최근 스캔을 찾으면 안 된다.
+    감시 타이머가 같은 명령을 다시 낸 것까지 세서 지연이 부풀려진다.
+    다음 스캔이 오기 전에 명령이 없거나 차이가 max_latency_s 보다 크면(스캔만 있고
+    자율주행 명령이 없는 구간) 버린다.
+
+    Args:
+        scan_stamps: (N,) 초. 정렬돼 있지 않아도 된다.
+        cmd_times: (M,) 초. 정렬돼 있지 않아도 된다.
+        max_latency_s: 이보다 큰 값은 짝이 아닌 것으로 본다
+
+    Returns:
+        (K,) 초, K <= N. 각 스캔의 지연
+    """
+    scans = np.sort(np.asarray(scan_stamps, dtype=float))
+    cmds = np.sort(np.asarray(cmd_times, dtype=float))
+    if scans.size == 0 or cmds.size == 0:
+        return np.empty(0)
+    idx = np.searchsorted(cmds, scans, side='left')
+    has_cmd = idx < cmds.size
+    first = cmds[np.minimum(idx, cmds.size - 1)]
+    next_scan = np.append(scans[1:], np.inf)
+    ok = has_cmd & (first < next_scan) & (first - scans <= max_latency_s)
+    return first[ok] - scans[ok]
+
+
+def latency_summary(lat):
+    """지연 배열을 요약한다. 비어 있으면 n=0 과 nan."""
+    lat = np.asarray(lat, dtype=float)
+    if lat.size == 0:
+        return {'n': 0, 'mean': np.nan, 'p50': np.nan, 'p95': np.nan, 'max': np.nan}
+    return {'n': int(lat.size), 'mean': float(lat.mean()),
+            'p50': float(np.percentile(lat, 50)), 'p95': float(np.percentile(lat, 95)),
+            'max': float(lat.max())}

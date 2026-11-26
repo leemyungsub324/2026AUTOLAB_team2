@@ -12,6 +12,7 @@ from msgs.msg import LaneState
 from perception.ros_utils import load_params, scan_to_numpy, spin_node
 
 LOG_THROTTLE_S = 1.0
+AEB_SCAN_TOPIC = '/scan_filtered'
 
 
 class ModeManagerNode(Node):
@@ -24,17 +25,17 @@ class ModeManagerNode(Node):
         self.mode_pub = self.create_publisher(String, '/mode', 10)
 
         sensor_qos = qos_profile_sensor_data
-        self.create_subscription(LaserScan, '/scan_filtered', self.on_scan, sensor_qos)
+        # AEB와 장애물 판단은 실제 LiDAR만 본다. 일부러 파라미터로 만들지 않았다.
+        # 카메라 테이프가 섞인 /scan_int 로 바꾸면 테이프 앞에서 급정거한다 (docs/interfaces.md).
+        self.create_subscription(LaserScan, AEB_SCAN_TOPIC, self.on_scan, sensor_qos)
         self.create_subscription(LaneState, '/lane_state', self.on_lane, 10)
         self.create_subscription(Odometry, p.odom_topic, self.on_odom, sensor_qos)
         for source, topic in ((Mode.WALL, '/drive_wall'), (Mode.GAP, '/drive_gap'),
                               (Mode.LANE, '/drive_lane')):
             self.create_subscription(
                 AckermannDriveStamped, topic,
-                lambda msg, source=source: self.core.on_command(
-                    source, msg.drive.steering_angle, msg.drive.speed, self.now()),
-                10)
-        self.create_timer(1.0 / p.publish_rate_hz, self.on_timer)
+                lambda msg, source=source: self.on_command(source, msg), 10)
+        self.create_timer(1.0 / p.watchdog_rate_hz, self.on_timer)
 
     def now(self):
         return self.get_clock().now().nanoseconds * 1e-9
@@ -49,7 +50,15 @@ class ModeManagerNode(Node):
     def on_odom(self, msg):
         self.core.on_odom(msg.twist.twist.linear.x, self.now())
 
+    def on_command(self, source, msg):
+        if self.core.on_command(source, msg.drive.steering_angle, msg.drive.speed, self.now()):
+            self.publish()  # 선택된 제어기의 명령은 기다리지 않고 바로 보낸다
+
     def on_timer(self):
+        if self.core.republish_due(self.now()):
+            self.publish()  # 명령이 끊겼을 때도 STOP 을 계속 보낸다
+
+    def publish(self):
         out = self.core.output(self.now())
         drive = AckermannDriveStamped()
         drive.header.stamp = self.get_clock().now().to_msg()
