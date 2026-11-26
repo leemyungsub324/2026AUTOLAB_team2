@@ -23,6 +23,7 @@ class ManagerParams:
     odom_topic: str              # 실차 /odom, 시뮬레이터 /ego_racecar/odom
 
     # 전환에 필요한 연속 프레임 수
+    use_wall: bool               # false: GAP 하나로 달린다 (WALL 안 씀). true: WALL 기본 + 장애물 때 GAP
     n_obstacle: int              # WALL → GAP
     n_clear: int                 # GAP → WALL
     n_grid_lost: int             # /scan_int 가 끊긴 스캔 수 → LANE (백업)
@@ -80,7 +81,10 @@ class ModeManager:
         self.p = p
         self.forced = p.force_mode != AUTO
         initial = Mode(p.force_mode if self.forced else p.initial_mode)
-        self.fsm = ModeFSM(initial, p.n_obstacle, p.n_clear, p.n_grid_lost, p.n_grid_back)
+        if not self.forced and not p.use_wall and initial == Mode.WALL:
+            initial = Mode.GAP   # GAP 단일 체제. force_mode:=WALL 로 시험할 때는 그대로 둔다
+        self.fsm = ModeFSM(initial, p.n_obstacle, p.n_clear, p.n_grid_lost, p.n_grid_back,
+                           p.use_wall)
         self.aeb = AebLatch(
             p.ttc_engage_s, p.n_aeb_engage, p.aeb_hold_s, p.aeb_clear_dist, p.n_aeb_release)
         self.fault = None

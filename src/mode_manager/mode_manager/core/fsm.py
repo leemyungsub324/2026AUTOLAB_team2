@@ -1,7 +1,9 @@
 """주행 모드 전환 규칙 (feat/reactive). rclpy import 금지.
 
-전 구간을 /scan_int(LiDAR + 카메라 테이프) 위의 WALL 로 달리고, 장애물이 있을 때만 GAP 으로 간다.
-LANE 은 local_grid 가 죽어서 /scan_int 가 끊겼을 때만 쓰는 백업이다.
+use_wall: false (기본, 11/26 결정): 전 구간을 /scan_int(LiDAR + 카메라 테이프) 위의 GAP 하나로 달린다.
+    시뮬레이터에서 WALL 은 급한 굽은 곳과 90° 테이프 코너를 넘지 못했고, GAP 은 통과했다.
+use_wall: true: 예전처럼 WALL 로 달리다 장애물이 있을 때만 GAP.
+어느 쪽이든 LANE 은 local_grid 가 죽어서 /scan_int 가 끊겼을 때만 쓰는 백업이다.
 """
 from dataclasses import dataclass
 from enum import Enum
@@ -32,8 +34,15 @@ class ModeFSM:
     (WALL, GAP 둘 다 /scan_int 로 달리므로 명령이 끊긴다).
     """
 
-    def __init__(self, initial, n_obstacle, n_clear, n_grid_lost, n_grid_back):
+    def __init__(self, initial, n_obstacle, n_clear, n_grid_lost, n_grid_back, use_wall=True):
         self.mode = initial
+        if not use_wall:
+            self._rules = {
+                Mode.GAP: [(Mode.LANE, n_grid_lost, lambda o: not o.grid_alive)],
+                Mode.LANE: [(Mode.GAP, n_grid_back, lambda o: o.grid_alive)],
+            }
+            self._counts = {}
+            return
         self._rules = {
             Mode.WALL: [
                 (Mode.LANE, n_grid_lost, lambda o: not o.grid_alive),

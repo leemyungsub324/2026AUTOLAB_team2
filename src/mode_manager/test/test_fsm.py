@@ -93,3 +93,20 @@ def test_full_lap_order():
     assert feed(fsm, obs(alongside=True), N) == Mode.GAP
     assert feed(fsm, obs(), N) == Mode.WALL
     assert feed(fsm, obs(), N * 10) == Mode.WALL
+
+
+class TestGapOnly:
+    """use_wall=False: GAP 하나로 달리고, /scan_int 가 끊기면 LANE 백업."""
+
+    def fsm(self, initial=Mode.GAP):
+        return ModeFSM(initial, N, N, N, N, use_wall=False)
+
+    def test_never_goes_to_wall(self):
+        fsm = self.fsm()
+        assert feed(fsm, obs(ahead=True), N * 5) == Mode.GAP
+        assert feed(fsm, obs(), N * 5) == Mode.GAP
+
+    def test_lane_backup_and_back(self):
+        fsm = self.fsm()
+        assert feed(fsm, obs(grid=False), N) == Mode.LANE
+        assert feed(fsm, obs(grid=True), N) == Mode.GAP

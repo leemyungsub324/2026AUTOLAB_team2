@@ -24,7 +24,8 @@ NO_RAMP = {'min_speed': 0.0, 'max_accel': np.inf, 'max_decel': np.inf}
 
 
 def manager_with(**overrides):
-    return ModeManager(make_params(**{**NO_RAMP, **overrides}))
+    # 이 파일은 WALL ↔ GAP 전환을 본다. GAP 단일 체제는 test_fsm.py 의 TestGapOnly
+    return ModeManager(make_params(**{**NO_RAMP, 'use_wall': True, **overrides}))
 
 
 def forced(mode='WALL', **overrides):
@@ -302,3 +303,12 @@ def test_limit_speed():
     assert limit_speed(1.0, 2.0, 0.3, 2.0, 4.0, 0.1) == pytest.approx(1.2)
     assert limit_speed(1.0, 0.4, 0.3, 2.0, 4.0, 0.1) == pytest.approx(0.6)
     assert limit_speed(1.0, 1.05, 0.3, 2.0, 4.0, 0.1) == pytest.approx(1.05)
+
+
+class TestGapOnlyManager:
+
+    def test_auto_starts_in_gap(self):
+        assert ModeManager(make_params(use_wall=False, initial_mode='WALL')).fsm.mode == Mode.GAP
+
+    def test_forced_wall_is_kept_for_testing(self):
+        assert ModeManager(make_params(use_wall=False, force_mode='WALL')).fsm.mode == Mode.WALL

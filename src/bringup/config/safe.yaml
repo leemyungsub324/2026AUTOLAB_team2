@@ -130,7 +130,10 @@ lane_follow:
 mode_manager:
   ros__parameters:
     force_mode: AUTO          # launch 인자로 덮어쓴다
-    initial_mode: WALL        # 차선 구간에서 출발해도 WALL. 테이프가 /scan_int 의 벽이 된다
+    initial_mode: WALL        # use_wall: false 면 GAP 으로 바뀐다. 테이프가 /scan_int 의 벽이 된다
+    # 11/26 결정: GAP 하나로 달린다. 시뮬레이터에서 WALL 은 급한 굽은 곳과 90° 테이프 코너를 넘지 못했다.
+    # WALL 을 다시 쓰려면 true (WALL 기본, 장애물 때 GAP).
+    use_wall: false
     odom_topic: /odom
 
     n_obstacle: 3             # 20 Hz 스캔 기준 0.15초

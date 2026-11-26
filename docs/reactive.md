@@ -12,8 +12,8 @@ LiDAR 구간처럼 달린다. 차선 구간(1/4)을 따로 달리지 않으므�
 
 | 모드 | 언제 | 무엇으로 |
 | --- | --- | --- |
-| WALL | 기본. 차선 구간 포함 | `/scan_int` |
-| GAP | 실제 LiDAR 에 장애물이 보일 때 | `/scan_int` |
+| GAP | 기본. 차선 구간과 장애물 포함 전 구간 (`use_wall: false`, 11/26 결정) | `/scan_int` |
+| WALL | `use_wall: true` 일 때만. WALL 기본 + 장애물 때 GAP | `/scan_int` |
 | LANE | `/scan_int` 가 `grid_timeout_s` 넘게 끊겼을 때 (local_grid 가 죽음) | `/lane_state` |
 | STOP | AEB, 스캔 끊김, 예외 | AEB 는 `/scan_filtered` 만 본다. 테이프 앞에서는 급정거하지 않는다 |
 
@@ -116,7 +116,7 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 | 1 | `/odom` 부호 고치기. 고치면 `odom_reversed` 를 false 로 두고 bag 재생도 false | 컨트롤 (week13 1절) |
 | 2 | `cam_height_m`, `cam_pitch_deg` 를 추정값(0.221 m, 6.45°)으로 바꾸기. 지금 값이면 테이프가 실제보다 약 20% 가깝게 나온다 (1.2 m 차선이 0.96 m) | 카메라 |
 | 3 | wall, gap, cluster 함수 구현 | 라이다 |
-| 4 | `follow_walls` 코너 판단: 양쪽 벽이 다 없고 앞이 막히면(차선 구간 입구) 지금은 직진한다. 시뮬레이터에서 90° 테이프 코너를 넘어갔다. GAP 이 같은 곳을 통과했으니 차선 구간은 GAP 을 기본으로 쓰는 것도 후보다 | 라이다 + 총괄 |
+| 4 | GAP 단일 체제로 정했다 (11/26). 시뮬레이터에서 GAP 은 안쪽 코너 바로 옆의 장애물(왼쪽 위)에서 한 번 막혔다. `bubble_radius`, `disparity_threshold`, `half_width` 튜닝 | 라이다 |
 | 5 | HSV 를 FLIR bag 으로 다시 맞추기. A형 안내판·주황 콘이 찍힌 bag 이 필요하다 | 카메라 |
 | 6 | `/scan` 이 든 bag (all 프리셋) 으로 `tape_replay` 다시 보기 | 총괄 |
 

@@ -64,7 +64,8 @@ output():
 | WALL, GAP | LANE (백업) | `/scan_int` 가 `grid_timeout_s` 넘게 안 옴 (local_grid 가 죽음) | `n_grid_lost` |
 | LANE | WALL | `/scan_int` 가 다시 옴 | `n_grid_back` |
 
-차선 구간도 WALL 이다. local_grid 가 카메라 테이프를 `/scan_int` 의 벽으로 바꿔 주기 때문이다 (feat/reactive).
+`use_wall: false` (기본, 11/26 결정) 이면 WALL 을 쓰지 않는다. GAP 하나로 전 구간을 달리고, `/scan_int` 가 끊기면 LANE 백업, 돌아오면 GAP 이다.
+`force_mode:=WALL` 로 고정해서 시험하는 것은 그대로 된다. local_grid 가 카메라 테이프를 `/scan_int` 의 벽으로 바꿔 주므로 차선 구간도 GAP 으로 달린다.
 
 장애물 판단은 perception 의 `cluster_scan`, `find_obstacles` 를 쓴다. 이 두 함수가 stub 이면 판단 중 예외가 나서 `force_mode:=AUTO` 에서는 차가 멈춘다. 그때는 `force_mode` 로 모드를 고정해 시험한다.
 
