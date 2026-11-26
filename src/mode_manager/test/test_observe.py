@@ -2,46 +2,15 @@
 import numpy as np
 import pytest
 
-from mode_manager.core.observe import obstacle_alongside, observe, side_wall_visible
+from mode_manager.core.observe import obstacle_alongside, observe
 from mode_manager_test_params import make_params
 from perception.core.scan_utils import Cluster
-from perception.core.synth import beam_angles, box, corridor, raycast, to_car_frame
+from perception.core.synth import beam_angles, box, corridor, raycast
 
 
 def cluster(x, y, length):
     points = np.array([[x, y]])
     return Cluster(0, 0, points, length)
-
-
-class TestSideWallVisible:
-    ARGS = dict(window_deg=40.0, max_dist=1.5, min_ratio=0.5)
-
-    def visible(self, segments, side):
-        angles = beam_angles()
-        return side_wall_visible(raycast(angles, segments), angles, side, **self.ARGS)
-
-    def test_corridor_has_both_walls(self):
-        assert self.visible(corridor(2.0), 'left')
-        assert self.visible(corridor(2.0), 'right')
-
-    def test_open_space_has_no_walls(self):
-        far = corridor(10.0)
-        assert not self.visible(far, 'left')
-        assert not self.visible(far, 'right')
-
-    def test_only_the_near_side(self):
-        segments = to_car_frame(corridor(4.0), y=1.5)  # 왼쪽 0.5 m, 오른쪽 3.5 m
-        assert self.visible(segments, 'left')
-        assert not self.visible(segments, 'right')
-
-    def test_nan_only_means_no_wall(self):
-        angles = beam_angles()
-        ranges = np.full(angles.size, np.nan)
-        assert not side_wall_visible(ranges, angles, 'left', **self.ARGS)
-
-    def test_fov_without_side_beams(self):
-        angles = np.radians(np.arange(-30.0, 30.0))
-        assert not side_wall_visible(np.ones(angles.size), angles, 'left', **self.ARGS)
 
 
 class TestObstacleAlongside:
@@ -66,13 +35,12 @@ class TestObstacleAlongside:
 class TestObserve:
     """cluster_scan, find_obstacles 를 쓰는 통합 테스트."""
 
-    def observe(self, segments, lane_valid=False):
+    def observe(self, segments, grid_alive=True):
         angles = beam_angles()
-        return observe(raycast(angles, segments), angles, lane_valid, make_params())
+        return observe(raycast(angles, segments), angles, grid_alive, make_params())
 
     def test_empty_corridor(self):
-        obs = self.observe(corridor(2.0))
-        assert obs.left_wall and obs.right_wall
+        obs = self.observe(corridor(1.2))
         assert not obs.obstacle_ahead and not obs.obstacle_alongside
 
     def test_box_ahead(self):
@@ -90,5 +58,5 @@ class TestObserve:
         assert not obs.obstacle_ahead
         assert not obs.obstacle_alongside
 
-    def test_lane_valid_is_passed_through(self):
-        assert self.observe(corridor(2.0), lane_valid=True).lane_valid
+    def test_grid_alive_is_passed_through(self):
+        assert not self.observe(corridor(1.2), grid_alive=False).grid_alive

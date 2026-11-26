@@ -13,8 +13,8 @@ ANGLES = beam_angles()
 CLEAR_SCAN = raycast(ANGLES, corridor(2.0))
 BLOCKED_SCAN = raycast(ANGLES, np.vstack([corridor(2.0), box(0.4, 0.0, 0.3, 0.3)]))
 DEAD_SCAN = np.full(ANGLES.size, np.nan)
-CLEAR_OBS = Observation(False, False, True, True, False)
-OBSTACLE_OBS = Observation(True, False, True, True, False)
+CLEAR_OBS = Observation(False, False, True)
+OBSTACLE_OBS = Observation(True, False, True)
 
 OBSERVE = 'mode_manager.core.manager.observe'
 
@@ -210,14 +210,23 @@ class TestModeTransitionsInManager:
             manager.on_scan(CLEAR_SCAN, ANGLES, 0.05)
             assert manager.output(0.05).mode == Mode.GAP
 
-    def test_stale_lane_state_counts_as_invalid(self):
-        manager = manager_with(lane_timeout_s=0.25)
-        manager.on_lane(True, 0.0)
+    def test_stale_scan_int_counts_as_dead_grid(self):
+        manager = manager_with(grid_timeout_s=0.25)
+        manager.on_grid(0.0)
         with mock.patch(OBSERVE, return_value=CLEAR_OBS) as observe:
             manager.on_scan(CLEAR_SCAN, ANGLES, 0.1)
             assert observe.call_args.args[2] is True
             manager.on_scan(CLEAR_SCAN, ANGLES, 1.0)
             assert observe.call_args.args[2] is False
+
+    def test_dead_grid_switches_to_the_lane_backup(self):
+        manager = manager_with(n_grid_lost=2)
+        manager.on_command(Mode.LANE, 0.1, 0.5, 0.1)
+        manager.on_scan(CLEAR_SCAN, ANGLES, 0.0)     # /scan_int 가 한 번도 안 왔다
+        with mock.patch(OBSERVE, return_value=Observation(False, False, False)):
+            manager.on_scan(CLEAR_SCAN, ANGLES, 0.05)
+            manager.on_scan(CLEAR_SCAN, ANGLES, 0.1)
+        assert manager.output(0.1).mode == Mode.LANE
 
     def test_steering_rate_is_limited_only_right_after_a_transition(self):
         manager = manager_with(

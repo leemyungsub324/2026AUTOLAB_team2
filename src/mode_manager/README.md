@@ -12,7 +12,7 @@ mode_manager/
 │   ├── mode_manager_node.py   노드: 구독한 값을 core 에 넘기고, 명령이 오면 바로 /drive 발행
 │   └── core/                  알고리즘. 순수 함수, rclpy 없음
 │       ├── manager.py         판단 전체 (ModeManager). 속도·조향 변화율 제한
-│       ├── fsm.py             LANE ↔ WALL ↔ GAP 전환 규칙 (ModeFSM)
+│       ├── fsm.py             WALL ↔ GAP, /scan_int 끊기면 LANE (ModeFSM)
 │       ├── observe.py         스캔 → 판단 재료 (Observation)
 │       └── aeb.py             TTC 기반 긴급 제동 (AebLatch)
 └── test/
@@ -24,7 +24,7 @@ mode_manager/
 | 구독 | 쓰는 곳 |
 | --- | --- |
 | `/scan_filtered` | AEB, 모드 판단. **AEB는 실제 LiDAR인 이 토픽만 본다.** 카메라 테이프로 만든 `/scan_int` 로는 급정거하지 않는다 |
-| `/lane_state` | `valid` 만 본다. LANE 모드 진입 판단 |
+| `/scan_int` | 내용은 안 보고 도착 시각만 본다. 끊기면 LANE 백업 |
 | `/odom` (sim 은 `/ego_racecar/odom`) | AEB 에 쓸 실제 속도 |
 | `/drive_wall`, `/drive_gap`, `/drive_lane` | 각 제어기의 명령. 최신 것만 저장 |
 
@@ -38,7 +38,7 @@ mode_manager/
 ```text
 /scan_filtered ──→ on_scan ──┬─ aeb.py: 유효 빔 비율, 최소 TTC → AEB 작동/해제
                              └─ observe.py → Observation → fsm.py: 모드 전환
-/lane_state ─────→ on_lane ── lane_valid 저장
+/scan_int ───────→ on_grid ── 도착 시각 저장 (grid_alive)
 /odom ───────────→ on_odom ── 속도 저장
 /drive_* ────────→ on_command ── 제어기별 (조향, 속도, 받은 시각) 저장
                                   지금 모드의 명령이면 바로 output() 발행
@@ -59,10 +59,12 @@ output():
 
 | 지금 | 다음 | 조건 | 프레임 수 |
 | --- | --- | --- | --- |
-| WALL | GAP | 전방 통로에 장애물 | `n_obstacle` |
-| WALL | LANE | 차선이 보이고 양쪽 벽이 없음 | `n_lane` |
+| WALL | GAP | 전방 통로에 장애물 (실제 LiDAR) | `n_obstacle` |
 | GAP | WALL | 전방에도 옆에도 장애물이 없음 | `n_clear` |
-| LANE | WALL | 양쪽 벽이 보임 | `n_walls` |
+| WALL, GAP | LANE (백업) | `/scan_int` 가 `grid_timeout_s` 넘게 안 옴 (local_grid 가 죽음) | `n_grid_lost` |
+| LANE | WALL | `/scan_int` 가 다시 옴 | `n_grid_back` |
+
+차선 구간도 WALL 이다. local_grid 가 카메라 테이프를 `/scan_int` 의 벽으로 바꿔 주기 때문이다 (feat/reactive).
 
 장애물 판단은 perception 의 `cluster_scan`, `find_obstacles` 를 쓴다. 이 두 함수가 stub 이면 판단 중 예외가 나서 `force_mode:=AUTO` 에서는 차가 멈춘다. 그때는 `force_mode` 로 모드를 고정해 시험한다.
 

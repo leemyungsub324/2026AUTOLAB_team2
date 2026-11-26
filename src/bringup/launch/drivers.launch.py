@@ -10,6 +10,7 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from bringup.domain import ROS_DOMAIN_ID
+from bringup.launch_utils import static_tf
 from bringup.mount import load_mount, sensor_pose
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable
@@ -18,15 +19,6 @@ from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
-
-
-def static_tf(name, child_frame, pose):
-    args = []
-    for key, value in pose.items():
-        args += [f'--{key}', str(value)]
-    args += ['--frame-id', 'base_link', '--child-frame-id', child_frame]
-    return Node(package='tf2_ros', executable='static_transform_publisher', name=name,
-                arguments=args)
 
 
 def generate_launch_description():

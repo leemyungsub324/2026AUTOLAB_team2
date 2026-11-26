@@ -1,4 +1,8 @@
-"""주행 모드 전환 규칙 (docs/mission_plan.md 3절). rclpy import 금지."""
+"""주행 모드 전환 규칙 (feat/reactive). rclpy import 금지.
+
+전 구간을 /scan_int(LiDAR + 카메라 테이프) 위의 WALL 로 달리고, 장애물이 있을 때만 GAP 으로 간다.
+LANE 은 local_grid 가 죽어서 /scan_int 가 끊겼을 때만 쓰는 백업이다.
+"""
 from dataclasses import dataclass
 from enum import Enum
 
@@ -12,37 +16,37 @@ class Mode(str, Enum):
 
 @dataclass(frozen=True)
 class Observation:
-    """스캔 한 장과 차선 상태에서 얻은 판단 재료."""
+    """스캔 한 장에서 얻은 판단 재료."""
 
-    obstacle_ahead: bool      # 전방 통로 안에 장애물이 있다
+    obstacle_ahead: bool      # 전방 통로 안에 장애물이 있다 (실제 LiDAR)
     obstacle_alongside: bool  # 장애물이 아직 차 옆에 있다
-    left_wall: bool
-    right_wall: bool
-    lane_valid: bool
+    grid_alive: bool          # /scan_int 가 제때 오고 있다
 
 
 class ModeFSM:
-    """LANE, WALL, GAP 사이의 전환. STOP(AEB)은 여기가 아니라 manager.py 에서 처리한다.
+    """WALL, GAP, LANE 사이의 전환. STOP(AEB)은 여기가 아니라 manager.py 에서 처리한다.
 
     모든 전환은 같은 조건이 N프레임 연속일 때만 일어난다. 조건이 한 번이라도 깨지면
     그 전환의 카운터는 0으로 돌아간다. 그래서 경계에서 모드가 깜빡이지 않는다.
+    규칙은 위에서부터 본다. /scan_int 가 끊기면 장애물보다 먼저 LANE 으로 간다
+    (WALL, GAP 둘 다 /scan_int 로 달리므로 명령이 끊긴다).
     """
 
-    def __init__(self, initial, n_obstacle, n_clear, n_lane, n_walls):
+    def __init__(self, initial, n_obstacle, n_clear, n_grid_lost, n_grid_back):
         self.mode = initial
         self._rules = {
             Mode.WALL: [
+                (Mode.LANE, n_grid_lost, lambda o: not o.grid_alive),
                 (Mode.GAP, n_obstacle, lambda o: o.obstacle_ahead),
-                (Mode.LANE, n_lane,
-                 lambda o: o.lane_valid and not o.left_wall and not o.right_wall),
             ],
-            # 옆의 박스가 벽 거리를 왜곡하므로, 완전히 지나간 뒤에야 WALL로 돌아간다.
+            # 옆의 장애물이 벽 거리를 왜곡하므로, 완전히 지나간 뒤에야 WALL로 돌아간다.
             Mode.GAP: [
+                (Mode.LANE, n_grid_lost, lambda o: not o.grid_alive),
                 (Mode.WALL, n_clear,
                  lambda o: not o.obstacle_ahead and not o.obstacle_alongside),
             ],
             Mode.LANE: [
-                (Mode.WALL, n_walls, lambda o: o.left_wall and o.right_wall),
+                (Mode.WALL, n_grid_back, lambda o: o.grid_alive),
             ],
         }
         self._counts = {}

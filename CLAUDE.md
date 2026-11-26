@@ -22,9 +22,10 @@
 ## 구조
 - bringup: launch, config/safe.yaml, config/fast.yaml, mount.yaml(센서 위치) → static TF
 - msgs: LaneState.msg (waypoint 배열)
-- perception: scan_filter, lane_detector(영상 → BEV → 고전 waypoint), lane_model(BEV → 모델 waypoint)
+- perception: scan_filter, lane_detector(영상 → BEV → 고전 waypoint, 테이프 벽 점), lane_model(BEV → 모델 waypoint)
+- local_grid: LiDAR + 테이프 점 → 360° 가상 스캔 /scan_int (WALL, GAP 이 본다. AEB 는 /scan_filtered 만)
 - control: wall_follow, gap_follow, lane_follow(경로 선택 + pure pursuit)
-- mode_manager: LANE/WALL/GAP/STOP 선택 + AEB, /drive 발행
+- mode_manager: WALL/GAP/STOP 선택 + AEB, /drive 발행. LANE 은 /scan_int 가 끊겼을 때의 백업
 - tools/motor_sim: 모터 상수 → v_max, a_max, 랩타임. training/: 모델 학습 절차. 둘 다 ROS 패키지가 아니다.
 - models/: 학습한 모델. 커밋하지 않는다.
 - src/external: vcs import로 받는 외부 드라이버. 절대 수정하지 말 것.

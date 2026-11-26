@@ -1,0 +1,11 @@
+# f1sim_ms 의 시연 트랙 시뮬레이터 프로필 (autolab_sim_launch.py). safe.yaml 위에 바꿀 값만 덮어쓴다.
+# 이 시뮬레이터는 TEA 를 흉내 낸 300° LiDAR(후륜축에서 0.27 m)와 가상 카메라(safe.yaml 과 같은 K, 높이, pitch)를 낸다.
+# 그래서 scan_filter, lane_detector 는 safe.yaml 그대로다. 실행: SIM_STACK.md 의 "시연 트랙" 절.
+
+local_grid:
+  ros__parameters:
+    odom_topic: /ego_racecar/odom
+
+mode_manager:
+  ros__parameters:
+    odom_topic: /ego_racecar/odom

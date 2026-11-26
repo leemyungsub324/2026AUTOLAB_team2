@@ -16,5 +16,4 @@ wall_follow:
 mode_manager:
   ros__parameters:
     odom_topic: /ego_racecar/odom
-    wall_max_dist: 3.0
     alongside_half_width: 1.2

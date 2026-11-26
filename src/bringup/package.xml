@@ -13,6 +13,7 @@
   <exec_depend>perception</exec_depend>
   <exec_depend>control</exec_depend>
   <exec_depend>mode_manager</exec_depend>
+  <exec_depend>local_grid</exec_depend>
   <!-- 드라이버(ydlidar_ros2_driver, spinnaker_camera_driver, vesc, ackermann_mux, joy_teleop)는
        여기 적지 않는다. 개발 PC에서 드라이버 없이 stack.launch.py 만 돌릴 수 있게 하기 위해서다. -->
   <exec_depend>joy</exec_depend>

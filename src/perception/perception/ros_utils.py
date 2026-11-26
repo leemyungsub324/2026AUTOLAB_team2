@@ -3,6 +3,13 @@ from dataclasses import fields
 
 import numpy as np
 import rclpy
+from sensor_msgs.msg import PointField
+from sensor_msgs_py import point_cloud2
+from std_msgs.msg import Header
+
+# /tape_points 의 필드. blob 은 core/tape.py 의 덩어리 번호다 (local_grid 가 덩어리 단위로 거른다).
+TAPE_FIELDS = [PointField(name=n, offset=4 * i, datatype=PointField.FLOAT32, count=1)
+               for i, n in enumerate(('x', 'y', 'z', 'blob'))]
 
 
 def spin_node(node_cls):
@@ -34,3 +41,18 @@ def scan_to_numpy(msg):
     ranges = np.asarray(msg.ranges, dtype=float)
     angles = msg.angle_min + np.arange(ranges.size) * msg.angle_increment
     return ranges, angles
+
+
+def points_to_cloud(points, blob_ids, stamp, frame_id):
+    """(N, 2) 지면 점과 덩어리 번호 → PointCloud2 (z = 0)."""
+    points = np.asarray(points, dtype=np.float32).reshape(-1, 2)
+    rows = np.column_stack([points, np.zeros(len(points), np.float32),
+                            np.asarray(blob_ids, dtype=np.float32)])
+    return point_cloud2.create_cloud(Header(stamp=stamp, frame_id=frame_id), TAPE_FIELDS, rows)
+
+
+def cloud_to_points(msg):
+    """/tape_points → ((N, 2) 점, (N,) 덩어리 번호)."""
+    data = point_cloud2.read_points_numpy(msg, field_names=('x', 'y', 'blob'))
+    data = np.asarray(data, dtype=float).reshape(-1, 3)
+    return data[:, :2], data[:, 2].astype(int)

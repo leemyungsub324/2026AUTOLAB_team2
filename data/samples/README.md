@@ -20,4 +20,11 @@ ros2 bag play bags/lap1 --topics /scan /flir_camera/image_raw /odom
 
 기본값은 `/scan_filtered` 를 저장하므로 스캔은 REP-103 좌표이고 무효 빔은 NaN이다.
 
-아직 실제 트랙 데이터가 없어서 지금 테스트는 `perception/core/synth.py` 의 가짜 스캔을 쓴다.
+스캔 테스트는 아직 `perception/core/synth.py` 의 가짜 스캔을 쓴다 (11/24 bag 에 `/scan` 이 없다).
+
+| 폴더 | 내용 | 쓰는 테스트 |
+| --- | --- | --- |
+| `1124_2058/drive.npz` | 명령 속도와 odom (34초) | `test_drive_stats.py` |
+| `1124_bev/*.png` | 11/24 bag 의 BEV 4장 (380 × 300, 1 cm/px). 밝은 바닥, 어두운 바닥, 반사광, 테이프 없음 | `test_tape.py` |
+
+`1124_bev` 는 `~/2026AUTOLAB_bags/output/<bag>/bev/` 에서 골라 복사했다. 이 BEV 는 추정 카메라 값(pitch 6.45°, 높이 0.221 m)으로 만들어져서 두 테이프 간격이 1.2~1.3 m 로 나온다.

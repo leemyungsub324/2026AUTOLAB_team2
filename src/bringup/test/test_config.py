@@ -11,15 +11,19 @@ import yaml
 from control.core.gap import GapParams
 from control.core.lane_ctrl import LaneCtrlParams
 from control.core.wall import WallParams
+from local_grid.core.grid import LocalGridParams
 from mode_manager.core.manager import ManagerParams
 from perception.core.lane import LaneParams
 from perception.core.model_io import WaypointModelParams
 from perception.core.scan_utils import ScanFilterParams
+from perception.core.tape import TapeParams
 
 CONFIG = pathlib.Path(__file__).parents[1] / 'config'
+# 노드 하나가 파라미터 묶음을 여러 개 읽을 수 있다 (lane_detector = 차선 + 테이프).
 NODE_PARAMS = {
     'scan_filter': ScanFilterParams,
-    'lane_detector': LaneParams,
+    'lane_detector': (LaneParams, TapeParams),
+    'local_grid': LocalGridParams,
     'lane_model': WaypointModelParams,
     'wall_follow': WallParams,
     'gap_follow': GapParams,
@@ -34,7 +38,8 @@ def load(name):
 
 
 def field_names(params_cls):
-    return {f.name for f in fields(params_cls)}
+    classes = params_cls if isinstance(params_cls, tuple) else (params_cls,)
+    return {f.name for cls in classes for f in fields(cls)}
 
 
 @pytest.mark.parametrize('node, params_cls', NODE_PARAMS.items())
@@ -42,7 +47,7 @@ def test_safe_yaml_matches_the_dataclass_exactly(node, params_cls):
     assert set(load('safe.yaml')[node]['ros__parameters']) == field_names(params_cls)
 
 
-@pytest.mark.parametrize('profile', ['fast.yaml', 'sim.yaml'])
+@pytest.mark.parametrize('profile', ['fast.yaml', 'sim.yaml', 'autolab.yaml'])
 def test_profiles_only_override_known_parameters(profile):
     for node, section in load(profile).items():
         assert node in NODE_PARAMS, f'{profile}: 모르는 노드 {node}'

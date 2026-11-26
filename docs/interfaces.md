@@ -37,10 +37,13 @@
 | 토픽 | 타입 | 발행 → 구독 | QoS |
 | --- | --- | --- | --- |
 | `/scan` | sensor_msgs/LaserScan | ydlidar_ros2_driver → scan_filter | best-effort |
-| `/scan_filtered` | sensor_msgs/LaserScan | scan_filter → wall_follow, gap_follow, mode_manager | best-effort |
+| `/scan_filtered` | sensor_msgs/LaserScan | scan_filter → local_grid, mode_manager(AEB, 장애물) | best-effort |
+| `/tape_points` | sensor_msgs/PointCloud2 (x, y, z=0, blob) | lane_detector → local_grid. base_link, 영상 stamp. 테이프 없어도 매 프레임 | 기본 |
+| `/scan_int` | sensor_msgs/LaserScan | local_grid → wall_follow, gap_follow (launch remap). 360°, `/scan_filtered` 와 같은 frame·각도 간격, 무효 NaN | best-effort |
+| `/local_grid` | nav_msgs/OccupancyGrid | local_grid → rviz. base_link 중심 6 m, 5 cm. 테이프 100, LiDAR 50. 구독자 있을 때만 | 기본 |
 | `/flir_camera/image_raw` | sensor_msgs/Image | spinnaker_camera_driver → lane_detector | RELIABLE |
 | `/lane_bev` | sensor_msgs/Image (bgr8) | lane_detector → lane_model, rviz | RELIABLE |
-| `/lane_state` | msgs/LaneState | lane_detector(고전 검출) → lane_follow, mode_manager | 기본 |
+| `/lane_state` | msgs/LaneState | lane_detector(고전 검출) → lane_follow | 기본 |
 | `/lane_waypoints_model` | msgs/LaneState | lane_model(학습 모델) → lane_follow | 기본 |
 | `/drive_wall`, `/drive_gap`, `/drive_lane` | ackermann_msgs/AckermannDriveStamped | 각 제어기 → mode_manager | 기본 |
 | `/drive` | ackermann_msgs/AckermannDriveStamped | mode_manager → ackermann_mux | 기본 |
@@ -57,7 +60,7 @@
 ```
 
 - `lane_detector` 가 왜곡 보정과 IPM을 한 번에 해서 BEV를 만든다. IPM은 여기서만 한다.
-- `mode_manager` 는 `/lane_state.valid` (고전 검출)만 보고 LANE 모드 진입을 판단한다.
+- `feat/reactive` 에서 LANE 은 백업이다. `mode_manager` 는 `/scan_int` 가 `grid_timeout_s` 넘게 끊기면 LANE 으로 간다. 차선 구간도 평소에는 테이프를 벽으로 바꾼 `/scan_int` 위의 WALL 로 달린다.
 - `lane_follow` 는 모델 출력이 신선하고 고전 waypoint 와 `max_model_dev_m` 이내로 맞을 때만 모델을 따른다.
   `lane_model` 이 없거나 죽으면 고전 경로로 달린다. 고전이 차선을 못 찾으면 모델만으로는 달리지 않는다.
 - `/lane_bev` 는 구독자가 있을 때만 발행한다.
@@ -128,6 +131,23 @@ lane_waypoints(mask, params) -> (xs, ys, valid, num_lines)
 bev_to_input(bev) -> (1, 3, H, W) float32
 output_to_waypoints(output, dists_m, norm_m, max_dist_ratio) -> (xs, ys, valid)
 
+# perception/core/tape.py  (테이프 → 벽 점. lane.py 와 별개)
+yellow_mask(bev, low, high, open_px) -> mask
+label_tape_blobs(mask, min_area_px, max_width_px) -> labels   # 두꺼운 덩어리(서 있는 물체) 제거
+blob_points(labels, x_range, y_range, res, step_m) -> (points, blob_ids)
+tape_points(bev, x_range, y_range, res, p) -> (points, blob_ids)
+
+# local_grid/core/grid.py
+to_world(points, pose), to_car(points, pose), unmirror_pose(pose)
+class OdomHistory: add(t, pose), at(t) -> (pose, travel)
+class StampAligner: capture_time(stamp, arrival) -> t                # 카메라 시계 차이 제거
+class PointMemory: add(world_xy, kind, t, travel), forget(...)
+drop_lidar_backed(tape_xy, blob_ids, lidar_xy, radius) -> keep
+polar_ranges(points, origin, angle_min, angle_inc, n, cell, range_max) -> ranges
+to_angle_grid(ranges, angles, angle_min, angle_inc, n) -> ranges
+merge_scan(lidar_now, lidar_memory, tape) -> ranges
+class LocalGrid: add_odom, add_lidar, add_tape, scan(...) -> ranges, grid(now)
+
 # perception/core/scan_stats.py
 valid_span_deg(ranges, angles) -> (min_deg, max_deg)
 sector_stats(ranges, angles, sector_deg) -> list[dict]
@@ -179,6 +199,9 @@ limit_speed(previous, target, min_speed, max_accel, max_decel, dt) -> float
 | `lane_model` 노드와 `/lane_bev`, `/lane_waypoints_model` 추가 | 학습 모델을 얹되, 죽어도 고전 경로로 완주하도록 노드를 나눴다. |
 | 모노 카메라 분기 삭제 | 카메라가 컬러(BFS-U3-23S3C-C)로 확정됐다. |
 | `mode_manager` 의 `publish_rate_hz` → `watchdog_rate_hz`, `republish_after_s` | 50 Hz 타이머로 내면 스캔 뒤 평균 10 ms 를 기다린다. 명령이 오면 바로 내고 타이머는 끊김 감시만 한다 (2026-11-26). |
+| `/scan_int`, `/tape_points`, `/local_grid` 추가, WALL·GAP 이 `/scan_int` 를 본다 (feat/reactive) | 차선 구간 1/4 을 따로 달리지 않고, 테이프를 벽으로 바꿔 전 구간을 wall follow 하나로 달린다. 모드 전환 경계가 없어진다. |
+| mode_manager: 옆 벽 판정(`wall_*`)과 `/lane_state` 구독 삭제, `n_lane`/`n_walls` → `n_grid_lost`/`n_grid_back` (feat/reactive) | LANE 진입 조건이 "벽 없음 + 차선 보임" 에서 "`/scan_int` 끊김" 으로 바뀌었다. |
+| `lane_width_m` 1.75 → 1.2, `waypoint_dists_m` 그대로 (feat/reactive) | 시연 차선 폭 1.2 m 확정 (11/26). 1.2 m 에서 양쪽 테이프가 0.88 m 부터 보여 1.0 m 시작이 그대로 맞다. 그래서 모델을 다시 학습하지 않아도 된다. |
 | `mode_manager` 에 `min_speed`, `max_accel`, `max_decel` 추가 | 3300 kV 모터의 가속 한계 안에서 명령하고, 저속에서 모터가 떨지 않게 한다. |
 | `motor_a/b.yaml` → `motor_3300/4100.yaml` | 3300 kV 로 확정됐다. 4100 kV 는 비교용으로 남긴다. |
 | `mount.yaml` 을 판 위치(실측) + 판 위 센서 위치(도면)로 분리 | 도면에서 온 값과 차에서 잴 값을 섞지 않기 위해서다. docs/hardware.md 참고. |

@@ -25,8 +25,8 @@ class ManagerParams:
     # 전환에 필요한 연속 프레임 수
     n_obstacle: int              # WALL → GAP
     n_clear: int                 # GAP → WALL
-    n_lane: int                  # WALL → LANE
-    n_walls: int                 # LANE → WALL
+    n_grid_lost: int             # /scan_int 가 끊긴 스캔 수 → LANE (백업)
+    n_grid_back: int             # /scan_int 가 돌아온 스캔 수 → WALL
 
     # 장애물 판정
     break_dist: float            # m
@@ -37,11 +37,6 @@ class ManagerParams:
     alongside_x_behind: float    # m, 음수. 차 뒤쪽 어디까지 볼지
     alongside_x_ahead: float     # m
     alongside_half_width: float  # m
-
-    # 벽 판정
-    wall_window_deg: float
-    wall_max_dist: float         # m
-    wall_min_ratio: float        # 0~1
 
     # AEB
     ttc_fov_deg: float
@@ -59,7 +54,7 @@ class ManagerParams:
     republish_after_s: float     # 마지막 발행 뒤 이만큼 지나면 타이머가 다시 낸다 (mux 타임아웃보다 짧게)
     scan_timeout_s: float
     command_timeout_s: float
-    lane_timeout_s: float
+    grid_timeout_s: float        # /scan_int 가 이보다 오래 안 오면 local_grid 가 죽은 것으로 본다
     odom_timeout_s: float
     max_speed: float             # m/s, 어떤 제어기든 이 값을 넘지 못한다
     min_speed: float             # m/s, 0이 아닌 명령의 하한. 모터가 이보다 느리게는 고르게 못 돈다
@@ -85,14 +80,13 @@ class ModeManager:
         self.p = p
         self.forced = p.force_mode != AUTO
         initial = Mode(p.force_mode if self.forced else p.initial_mode)
-        self.fsm = ModeFSM(initial, p.n_obstacle, p.n_clear, p.n_lane, p.n_walls)
+        self.fsm = ModeFSM(initial, p.n_obstacle, p.n_clear, p.n_grid_lost, p.n_grid_back)
         self.aeb = AebLatch(
             p.ttc_engage_s, p.n_aeb_engage, p.aeb_hold_s, p.aeb_clear_dist, p.n_aeb_release)
         self.fault = None
         self.blind = False
         self._commands = {}
-        self._lane_valid = False
-        self._lane_t = -np.inf
+        self._grid_t = -np.inf
         self._odom_speed = 0.0
         self._odom_t = -np.inf
         self._scan_t = -np.inf
@@ -118,9 +112,9 @@ class ModeManager:
         """
         return self._last_output_t is None or now - self._last_output_t >= self.p.republish_after_s
 
-    def on_lane(self, valid, now):
-        self._lane_valid = valid
-        self._lane_t = now
+    def on_grid(self, now):
+        """/scan_int 가 도착했다. 내용은 보지 않는다. AEB와 장애물 판단은 실제 LiDAR 로만 한다."""
+        self._grid_t = now
 
     def on_odom(self, speed, now):
         self._odom_speed = speed
@@ -142,9 +136,9 @@ class ModeManager:
 
         if self.forced:
             return
-        lane_valid = self._lane_valid and now - self._lane_t <= p.lane_timeout_s
+        grid_alive = now - self._grid_t <= p.grid_timeout_s
         try:
-            obs = observe(ranges, angles, lane_valid, p)
+            obs = observe(ranges, angles, grid_alive, p)
         except Exception as error:  # stub이나 버그. 차를 세우고 이유를 남긴다.
             self.fault = f'{type(error).__name__}: {error}'
             return

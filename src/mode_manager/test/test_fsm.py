@@ -1,4 +1,4 @@
-"""모드 전환 규칙 테스트 (docs/mission_plan.md 3절)."""
+"""모드 전환 규칙 테스트 (feat/reactive: WALL ↔ GAP, /scan_int 가 끊기면 LANE 백업)."""
 import pytest
 
 from mode_manager.core.fsm import Mode, ModeFSM, Observation
@@ -7,11 +7,11 @@ N = 3
 
 
 def make_fsm(initial):
-    return ModeFSM(initial, n_obstacle=N, n_clear=N, n_lane=N, n_walls=N)
+    return ModeFSM(initial, n_obstacle=N, n_clear=N, n_grid_lost=N, n_grid_back=N)
 
 
-def obs(ahead=False, alongside=False, left=True, right=True, lane=False):
-    return Observation(ahead, alongside, left, right, lane)
+def obs(ahead=False, alongside=False, grid=True):
+    return Observation(ahead, alongside, grid)
 
 
 def feed(fsm, observation, times):
@@ -50,36 +50,31 @@ class TestGapToWall:
         assert feed(fsm, obs(ahead=True), N * 5) == Mode.GAP
 
 
-class TestWallToLane:
+class TestLaneIsOnlyABackup:
 
-    def test_needs_both_walls_gone_and_lane_visible(self):
+    def test_wall_mode_never_goes_to_lane_while_grid_is_alive(self):
+        # 차선 구간도 WALL 로 달린다. 테이프가 /scan_int 의 벽이다.
         fsm = make_fsm(Mode.WALL)
-        assert feed(fsm, obs(left=False, right=False, lane=True), N) == Mode.LANE
+        assert feed(fsm, obs(), N * 5) == Mode.WALL
 
-    @pytest.mark.parametrize('observation', [
-        obs(left=False, right=True, lane=True),   # 한쪽 벽은 아직 있음
-        obs(left=True, right=False, lane=True),
-        obs(left=False, right=False, lane=False),  # 차선을 못 찾음
-    ])
-    def test_stays_in_wall_otherwise(self, observation):
+    @pytest.mark.parametrize('start', [Mode.WALL, Mode.GAP])
+    def test_grid_lost_goes_to_lane(self, start):
+        fsm = make_fsm(start)
+        assert feed(fsm, obs(grid=False), N - 1) == start
+        assert fsm.step(obs(grid=False)) == Mode.LANE
+
+    def test_grid_lost_wins_over_an_obstacle(self):
         fsm = make_fsm(Mode.WALL)
-        assert feed(fsm, observation, N * 5) == Mode.WALL
+        assert feed(fsm, obs(ahead=True, grid=False), N) == Mode.LANE
 
-
-class TestLaneToWall:
-
-    def test_needs_both_walls(self):
+    def test_back_to_wall_when_grid_returns(self):
         fsm = make_fsm(Mode.LANE)
-        assert feed(fsm, obs(left=True, right=True, lane=True), N) == Mode.WALL
-
-    def test_one_wall_is_not_enough(self):
-        fsm = make_fsm(Mode.LANE)
-        assert feed(fsm, obs(left=True, right=False, lane=True), N * 5) == Mode.LANE
+        assert feed(fsm, obs(grid=True), N) == Mode.WALL
 
     def test_lane_mode_ignores_obstacles(self):
-        # 카메라 구간에는 GAP으로 가지 않는다. 위험하면 AEB가 멈춘다.
+        # 백업 중에는 GAP 으로 가지 않는다 (GAP 도 /scan_int 를 쓴다). 위험하면 AEB가 멈춘다.
         fsm = make_fsm(Mode.LANE)
-        assert feed(fsm, obs(ahead=True, left=False, right=False, lane=True), N * 5) == Mode.LANE
+        assert feed(fsm, obs(ahead=True, grid=False), N * 5) == Mode.LANE
 
 
 def test_counter_resets_after_a_transition():
@@ -92,10 +87,9 @@ def test_counter_resets_after_a_transition():
 
 
 def test_full_lap_order():
-    """한 바퀴: WALL → GAP → WALL → LANE → WALL."""
+    """한 바퀴: WALL → GAP → WALL. 차선 구간도 WALL 이다."""
     fsm = make_fsm(Mode.WALL)
     assert feed(fsm, obs(ahead=True), N) == Mode.GAP
     assert feed(fsm, obs(alongside=True), N) == Mode.GAP
     assert feed(fsm, obs(), N) == Mode.WALL
-    assert feed(fsm, obs(left=False, right=False, lane=True), N) == Mode.LANE
-    assert feed(fsm, obs(left=True, right=True, lane=True), N) == Mode.WALL
+    assert feed(fsm, obs(), N * 10) == Mode.WALL

@@ -93,17 +93,21 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 ## 구조
 
 ```text
-/scan → scan_filter → /scan_filtered ─┬→ wall_follow → /drive_wall ┐
-                                      ├→ gap_follow  → /drive_gap  ┼→ mode_manager → /drive → ackermann_mux → VESC
-/flir_camera/image_raw → lane_detector → /lane_state → lane_follow → /drive_lane ┘
-                              └ /lane_bev → lane_model → /lane_waypoints_model ↗   (use_model:=true 일 때)
+/scan → scan_filter → /scan_filtered ─┬──────────────────────────────→ mode_manager (AEB, 장애물 판단)
+                                      └→ local_grid → /scan_int ─┬→ wall_follow → /drive_wall ┐
+/flir_camera/image_raw → lane_detector ─ /tape_points ─↗         └→ gap_follow  → /drive_gap  ┼→ mode_manager → /drive → ackermann_mux → VESC
+                              └ /lane_state → lane_follow → /drive_lane (백업: /scan_int 가 끊겼을 때) ┘
 ```
+
+전 구간을 `/scan_int`(LiDAR + 카메라 테이프를 합친 360° 가상 스캔) 위의 wall follow 로 달린다.
+자세한 실행 순서와 파라미터는 [docs/reactive.md](docs/reactive.md).
 
 | 패키지 | 하는 일 |
 | --- | --- |
 | [`bringup`](src/bringup/README.md) | launch 파일과 파라미터 (`config/`) |
 | [`msgs`](src/msgs/README.md) | `LaneState` 메시지 |
-| [`perception`](src/perception/README.md) | 스캔 정규화, 카메라 → BEV, 차선 검출, waypoint 모델 추론 |
+| [`perception`](src/perception/README.md) | 스캔 정규화, 카메라 → BEV, 차선 검출, 테이프 벽 점, waypoint 모델 추론 |
+| [`local_grid`](src/local_grid/README.md) | LiDAR 점과 테이프 점을 기억해 360° 가상 스캔 `/scan_int` 를 만든다 |
 | [`control`](src/control/README.md) | wall, gap, lane 제어기 |
 | [`mode_manager`](src/mode_manager/README.md) | 모드 선택과 AEB. 차로 나가는 명령은 여기서만 나온다 |
 | [`tools/motor_sim`](tools/motor_sim/README.md) | 모터(kV)·기어비별 v_max, a_max, 랩타임 비교표. ROS 없이 돈다 |

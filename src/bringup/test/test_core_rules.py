@@ -7,10 +7,10 @@ import pytest
 
 SRC = pathlib.Path(__file__).parents[2]
 CORE_FILES = sorted(
-    path for package in ('perception', 'control', 'mode_manager')
+    path for package in ('perception', 'control', 'mode_manager', 'local_grid')
     for path in (SRC / package / package / 'core').glob('*.py'))
 # 같은 레포의 core 는 서로 가져다 써도 된다.
-ALLOWED_PROJECT = ('perception.core', 'control.core', 'mode_manager.core')
+ALLOWED_PROJECT = ('perception.core', 'control.core', 'mode_manager.core', 'local_grid.core')
 ALLOWED_THIRD_PARTY = {'numpy', 'cv2'}
 
 

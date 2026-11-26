@@ -43,6 +43,26 @@ ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP
 | 속도 측정 (AEB용) | `/odom` (VESC) | `/ego_racecar/odom` (`config/sim.yaml` 이 바꿔 준다) |
 | 파라미터 | `safe.yaml` + `fast.yaml` | `safe.yaml` + `sim.yaml` |
 
+## 시연 트랙 시뮬레이터 (가상 카메라 포함)
+
+f1sim_ms 의 `autolab_sim_launch.py` 는 시연 트랙(덕트, 테이프, 장애물)과 가상 카메라를 낸다. 카메라 구간까지 시험할 수 있다.
+
+```bash
+# 터미널 1
+export ROS_DOMAIN_ID=2
+source /opt/ros/humble/setup.bash && source ~/f1sim_ms/install/setup.bash
+ros2 launch f1tenth_gym_ros autolab_sim_launch.py
+```
+
+```bash
+# 터미널 2. mount_tf:=true 는 시뮬레이터에 없는 base_link → laser, camera TF 를 낸다 (local_grid 가 필요하다)
+export ROS_DOMAIN_ID=2
+cd ~/2026AUTOLAB_team2 && source install/setup.bash
+ros2 launch bringup stack.launch.py profile:=autolab mount_tf:=true
+```
+
+자세한 것은 [docs/reactive.md](docs/reactive.md).
+
 ## ROS 도메인
 
 시뮬레이터도 `ROS_DOMAIN_ID=2` 여야 우리 노드와 서로 보인다.

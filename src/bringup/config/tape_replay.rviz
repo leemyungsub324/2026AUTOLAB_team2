@@ -1,0 +1,103 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid (1 m)
+      Enabled: true
+      Cell Size: 1
+      Plane Cell Count: 10
+      Reference Frame: base_link
+      Value: true
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+      Show Names: true
+      Value: true
+    - Class: rviz_default_plugins/Map
+      Name: local_grid (tape 100 / LiDAR 50)
+      Enabled: true
+      Topic:
+        Value: /local_grid
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
+        History Policy: Keep Last
+      Color Scheme: costmap
+      Alpha: 0.6
+      Value: true
+    - Class: rviz_default_plugins/LaserScan
+      Name: scan_int (red)
+      Enabled: true
+      Topic:
+        Value: /scan_int
+        Depth: 5
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        History Policy: Keep Last
+      Color Transformer: FlatColor
+      Color: 255; 0; 0
+      Size (m): 0.04
+      Style: Flat Squares
+      Value: true
+    - Class: rviz_default_plugins/LaserScan
+      Name: scan_filtered (white)
+      Enabled: true
+      Topic:
+        Value: /scan_filtered
+        Depth: 5
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        History Policy: Keep Last
+      Color Transformer: FlatColor
+      Color: 255; 255; 255
+      Size (m): 0.02
+      Style: Flat Squares
+      Value: true
+    - Class: rviz_default_plugins/PointCloud2
+      Name: tape_points (yellow)
+      Enabled: true
+      Topic:
+        Value: /tape_points
+        Depth: 5
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
+        History Policy: Keep Last
+      Color Transformer: FlatColor
+      Color: 255; 220; 0
+      Size (m): 0.03
+      Style: Flat Squares
+      Value: true
+    - Class: rviz_default_plugins/Image
+      Name: lane_bev
+      Enabled: true
+      Topic:
+        Value: /lane_bev
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
+        History Policy: Keep Last
+      Value: true
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: base_link
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Current View
+      Scale: 100
+      X: 1
+      Y: 0
+      Angle: 1.5708
+      Target Frame: base_link
+Window Geometry:
+  Height: 900
+  Width: 1400

@@ -29,12 +29,23 @@ lane_detector:
     hsv_low: [20, 80, 80]     # 현장 사진으로 튜닝
     hsv_high: [35, 255, 255]  # 현장 사진으로 튜닝
     min_pixels: 200
-    lane_width_m: 1.75        # 임시: 시연 차선 폭 예상 1.5~2.0 m 의 가운데. 좌우 테이프 중심 사이를 실측해 고친다
+    lane_width_m: 1.2         # 시연 트랙 차선 폭 1.2 m (11/26 확인). 좌우 테이프 중심 사이를 실측해 고친다
     # 1.0~2.5 m 의 7점. 1124_2123 으로 추정한 카메라 값(pitch 6.45°, 높이 0.221 m)에서 지면은 0.61 m 부터,
     # 양쪽 테이프는 폭 1.5 m 차선에서 1.04 m, 2.0 m 차선에서 1.32 m 부터 보인다 (0.3 m 치우치면 1.36~1.63 m).
+    # 폭 1.2 m 차선(11/26 확정)에서는 0.88 m 부터 (0.3 m 치우치면 1.2 m) 보이므로 1.0 m 시작이 그대로 맞다.
+    # 그래서 바꾸지 않았다. 바꾸면 모델을 다시 학습해야 한다.
     # 보이기 전의 점은 중심선을 차 쪽으로 늘려서 구한다. 2.5 m 에서도 가로 1 px 가 0.9 cm 라 충분하다.
     # 점 개수 7 은 그대로다 (모델 출력 14). 바꾸면 모델을 다시 학습한다.
     waypoint_dists_m: [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]
+    # 테이프 → 벽 점 (core/tape.py, local_grid 가 쓴다). 차선 waypoint 와 별개다.
+    # HSV 는 폰 사진에서 잰 시작값이다. 11/24 FLIR BEV 4장(data/samples/1124_bev)에서 밝은·어두운 바닥 모두
+    # 테이프를 잡는 것을 확인했다. 새 rosbag 으로 다시 맞춘다. 맞출 때는 test_tape.py 가 통과해야 한다.
+    tape_hsv_low: [18, 55, 90]
+    tape_hsv_high: [40, 255, 255]
+    tape_open_px: 3
+    tape_min_area_px: 100     # 11/24 테이프 없는 장면의 잡음 덩어리가 최대 89 px
+    tape_max_width_m: 0.25    # 11/24 테이프는 먼 쪽이 번져 최대 0.18 m. A형 안내판은 이보다 훨씬 넓게 번진다
+    tape_point_step_m: 0.05   # local_grid 해상도와 같게
 
 lane_model:
   ros__parameters:
@@ -43,13 +54,40 @@ lane_model:
     trt_fp16: true
     max_dist_ratio: 2.0
 
+local_grid:
+  ros__parameters:
+    odom_topic: /odom
+    # 11/24 bag 은 앞으로 가는데 /odom 속도가 − 였다 (week13_CONTROL 발견 A). 그대로 쓰면 지나간 테이프가
+    # 차 앞쪽으로 밀려 간다. 부호를 고치기 전 bag 을 재생할 때만 true (tape_replay.launch.py 가 넣는다).
+    odom_reversed: false
+    size_m: 6.0
+    res_m: 0.05
+    # 본 지 max_age_s 가 지났거나 그 뒤로 max_travel_m 넘게 달렸으면 지운다.
+    # 카메라가 테이프를 처음 보는 곳이 약 1.2 m 앞이라, 그 점이 LiDAR 옆(90°)에 오려면 약 0.95 m 를 가야 한다.
+    # 처음 제안한 1 s / 1 m 로는 11/24 bag(0.4 m/s)에서 옆에 오기 전에 지워졌다. 그래서 3 s / 2 m.
+    # 차가 서 있으면 시간만 지나도 지워진다. odom 오차는 달린 거리에 비례하므로 거리 한도가 더 중요하다.
+    max_age_s: 3.0
+    max_travel_m: 2.0
+    lidar_memory: true          # 뒤 60° 사각과 드롭아웃을 최근 LiDAR 점으로 채운다
+    tape_lidar_radius_m: 0.1
+    range_min: 0.1              # LiDAR 바로 옆의 기억 점은 버린다. 점 하나가 넓은 각도를 1 cm 벽으로 덮는다
+    range_max: 25.0             # scan_filter 의 range_max 와 같게
+    odom_max_speed_mps: 10.0    # 이보다 빠르게 뛰면 odom 리셋으로 보고 기억을 비운다. 차는 3 m/s 를 넘지 않는다
+    odom_history_s: 1.0
+    # 11/24 bag 카메라 stamp 가 2.477 s 이르게 일정했다. 최근 5초의 (도착 − stamp) 최솟값을 시계 차이로 뺀다
+    camera_offset_window_s: 5.0
+    lidar_timeout_s: 0.25
+    fallback_rate_hz: 20.0
+    fallback_angle_inc_deg: 0.24
+    output_frame: laser         # mount.yaml 의 laser_frame, scan_filter 의 output_frame 과 같게
+
 wall_follow:
   ros__parameters:
     theta_deg: 50.0
     lookahead: 0.5
     beam_window_deg: 3.0
-    max_wall_dist: 1.5        # 실측: 트랙 폭보다 조금 넓게
-    half_width: 0.6           # 실측: 트랙 폭의 절반
+    max_wall_dist: 1.5        # 트랙 폭 1.2 m 보다 조금 넓게
+    half_width: 0.6           # 트랙 폭 1.2 m 의 절반
     corner_front_dist: 2.0    # 실측: 트랙 폭 + 최소 회전 반경 + 여유
     kp: 1.0
     ki: 0.0
@@ -64,9 +102,11 @@ gap_follow:
     fov_deg: 180.0
     max_range: 3.0
     window: 3                 # 키우면 경계가 번진다. disparity_threshold 도 같이 낮춘다
-    bubble_radius: 0.3
+    # 폭 1.2 m 트랙: 한쪽 여유가 0.4 m 뿐이다. 버블이 크면 가까운 벽(0.4~0.6 m) 쪽 빔을 넓게 지워
+    # 장애물 옆 틈까지 닫는다. 0.3 m 버블은 0.45 m 앞 벽에서 ±42° 를 지운다. 0.2 m 면 ±26°.
+    bubble_radius: 0.2
     disparity_threshold: 0.2  # window=3 이면 약 0.6 m 이상의 점프를 경계로 잡는다
-    half_width: 0.2           # 실측: 차 반폭 + 여유
+    half_width: 0.25          # 차 반폭 0.2 + 여유 0.05. 이보다 크면 1.2 m 트랙의 장애물 옆 틈(0.4~0.5 m)이 사라진다
     depth_ratio: 0.9
     front_half_deg: 10.0
     min_speed: 0.4
@@ -90,26 +130,22 @@ lane_follow:
 mode_manager:
   ros__parameters:
     force_mode: AUTO          # launch 인자로 덮어쓴다
-    initial_mode: WALL        # 출발 위치가 차선 구간이면 LANE
+    initial_mode: WALL        # 차선 구간에서 출발해도 WALL. 테이프가 /scan_int 의 벽이 된다
     odom_topic: /odom
 
     n_obstacle: 3             # 20 Hz 스캔 기준 0.15초
     n_clear: 5
-    n_lane: 5
-    n_walls: 5
+    n_grid_lost: 3            # /scan_int 가 끊긴 채 스캔 3장(0.15초) → LANE 백업
+    n_grid_back: 10           # 돌아온 뒤 0.5초 안정되면 WALL
 
     break_dist: 0.1
     break_ratio: 0.05
-    corridor_width: 0.6       # 실측: 차폭 + 여유
+    corridor_width: 0.7       # 차폭 0.4 + 양쪽 0.15. 1.2 m 트랙의 벽(±0.6)은 들어오지 않는다
     d_obs: 2.0
     max_obstacle_len: 0.8     # 장애물 크기가 공지되면 수정
     alongside_x_behind: -0.3
     alongside_x_ahead: 0.5
-    alongside_half_width: 0.8 # 실측: 트랙 폭의 절반보다 조금 넓게
-
-    wall_window_deg: 40.0
-    wall_max_dist: 1.5        # 실측: 트랙 폭보다 조금 넓게
-    wall_min_ratio: 0.5
+    alongside_half_width: 0.65 # 트랙 폭 1.2 m 의 절반 + 0.05
 
     ttc_fov_deg: 60.0
     ttc_margin: 0.1           # 실측: LiDAR에서 차 앞끝까지. 도면상 판 앞끝까지만 0.03 m 라 그보다 크다
@@ -126,7 +162,7 @@ mode_manager:
     republish_after_s: 0.1    # 스캔 두 주기. 한 주기(0.05)면 명령 사이마다 한 번 더 낸다. mux 타임아웃(0.2초)보다 짧게
     scan_timeout_s: 0.25
     command_timeout_s: 0.25
-    lane_timeout_s: 0.25
+    grid_timeout_s: 0.25
     odom_timeout_s: 0.25
     max_speed: 1.5
     min_speed: 0.3            # 실측: 3300 kV 모터가 고르게 도는 가장 느린 속도
