@@ -1,0 +1,17 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-22.04          # 차량과 같은 Ubuntu 22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"   # ROS 2 Humble 의 파이썬 버전
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python3 -m pytest -q
