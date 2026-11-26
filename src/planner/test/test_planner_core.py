@@ -6,7 +6,8 @@ import pytest
 from planner.core.centerline import (centerline, order_loop, prune_spurs, px_to_world, skeleton,
                                      world_to_px)
 from planner.core.quality import overlap_ratio, scan_to_map, wall_mask
-from planner.core.raceline import arc_length, curvature, lap_time, raceline, speed_profile
+from planner.core.raceline import (arc_length, clearance_at, curvature, lap_time, limit_curvature,
+                                   raceline, speed_profile)
 
 RES = 0.05
 ORIGIN = (-5.0, -5.0)
@@ -103,6 +104,28 @@ class TestRaceline:
         path = raceline(center, hw, margin=0.25, rounds=3, iterations=800)
         assert np.abs(curvature(path)).max() < np.abs(curvature(center)).max()
         assert np.sum(curvature(path) ** 2) < 0.8 * np.sum(curvature(center) ** 2)
+
+    def test_kappa_cap_flattens_square_corners(self):
+        # 폭 1.2 m 의 네모 고리 통로 (차선 구간의 90° 코너). 중심선은 직각으로 꺾인다.
+        # 상한 1.16 1/m (반경 0.86 m) 을 벽 여유 0.25 m 를 지키며 맞춘다.
+        rows, cols = np.mgrid[0:SIZE, 0:SIZE]
+        xy = px_to_world(rows.ravel(), cols.ravel(), ORIGIN, RES, SIZE).reshape(SIZE, SIZE, 2)
+        inf_norm = np.maximum(np.abs(xy[..., 0]), np.abs(xy[..., 1]))
+        free = (inf_norm > 1.4) & (inf_norm < 2.6)
+        dist = cv2.distanceTransform(free.astype(np.uint8), cv2.DIST_L2, 5) * RES
+        t = np.linspace(-2.0, 2.0, 41)[:-1]
+        square = np.vstack([np.c_[np.full(40, 2.0), t], np.c_[-t, np.full(40, 2.0)],
+                            np.c_[np.full(40, -2.0), -t], np.c_[t, np.full(40, -2.0)]])
+        assert np.abs(curvature(square)).max() > 3.0
+        out = limit_curvature(square, dist, ORIGIN, RES, 1.16, 0.25, 0.1, 400)
+        assert np.abs(curvature(out)).max() <= 1.16
+        assert clearance_at(out, dist, ORIGIN, RES).min() >= 0.25 - RES
+
+    def test_kappa_cap_on_the_stadium_is_a_no_op_when_already_below(self):
+        center, hw = centerline(stadium_map(), ORIGIN, RES, (0.0, 2.0), np.pi, 0.1, 9)
+        dist = np.full((SIZE, SIZE), 10.0)
+        out = limit_curvature(center, dist, ORIGIN, RES, 10.0, 0.25, 0.1, 50)
+        assert len(out) == pytest.approx(len(center), abs=2)
 
     def test_zero_width_keeps_the_centerline(self):
         center, hw = centerline(ring_map(), ORIGIN, RES, (2.6, 0.0), np.pi / 2, 0.1, 9)

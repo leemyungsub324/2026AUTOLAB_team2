@@ -54,6 +54,10 @@ def main():
     print(f'저장: {out}  점 {len(plan["x"])}개, 한 바퀴 {plan["length"]:.1f} m, '
           f'예상 {plan["lap_time"]:.1f} s, 속도 {plan["v"].min():.2f}~{plan["v"].max():.2f} m/s, '
           f'통로 반폭 최소 {plan["half_width"].min():.2f} m')
+    print(f'곡률 최대 {np.abs(plan["kappa"]).max():.2f} 1/m (상한 {plan["kappa_max"]:.2f})')
+    if plan['over_kappa']:
+        print(f'경고: {plan["over_kappa"]}개 점이 곡률 상한을 넘는다. 그 코너를 planner 맵에서 깎아 그리거나 '
+              'margin 을 줄인다. 미리보기 PNG 에서 위치를 본다')
 
 
 if __name__ == '__main__':

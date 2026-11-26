@@ -159,6 +159,8 @@ ros2 launch bringup map_race.launch.py sim:=true profile:=sim_race raceline:=/tm
 | planner.yaml | `margin` | 0.30 | 벽·테이프에서 남길 거리. 1.2 m 트랙이면 경로가 옆으로 ±0.3 m 만 움직인다 |
 | | `v_max`, `a_accel` | 2.5, 3.0 | fast.yaml 의 mode_manager 한계와 같다. motor_sim 의 `v_max`, `a_max` 가 구현되면 그 값으로 |
 | | `hole_max_m2` | 0.5 | 통로 안의 이보다 작은 섬(장애물)은 무시한다 |
+| | `max_steer_deg`, `wheelbase`, `kappa_safety` | 20, 0.25, 0.8 | 곡률 상한 = tan 20° / 0.25 × 0.8 = 1.16 1/m (반경 0.86 m) |
+| | `min_clearance` | 0.35 | 곡률을 펼 때 벽에서 지킬 최소 거리. 0.25 면 안쪽 모서리에 너무 붙었다 |
 | vehicle.yaml | `a_lat`, `a_brake` | 4.0, 5.0 | 곡률 속도 한계와 감속 (motor_sim 과 같은 파일) |
 | safe.yaml `track_follow` | `speed_scale` | 0.4 (fast 0.7) | 경로 속도에 곱한다. 시뮬레이터에서 0.6 이면 오른쪽 위 굽은 곳에서 AEB |
 | | `lookahead_*` | 1.0 s × 속도, 0.8~1.5 m (fast 1.75) | |
@@ -172,10 +174,12 @@ ros2 launch bringup map_race.launch.py sim:=true profile:=sim_race raceline:=/tm
 
 | 시험 | 결과 |
 | --- | --- |
-| pytest | 342 passed. 중심선(링, 경기장, 장애물 섬), 최소 곡률, 속도 프로파일, 측위 품질, 경로 추종, GB 선택 |
+| pytest | 344 passed. 중심선(링, 경기장, 장애물 섬), 최소 곡률, 속도 프로파일, 측위 품질, 경로 추종, GB 선택 |
 | planner on 시연 트랙 시뮬레이터 지도 (테이프 그림) | 한 바퀴 25.0 m, 예상 10.7 s (2.5 m/s 상한), 통로 반폭 최소 0.38 m |
 | 시뮬레이터 AUTO, speed_scale 0.4 | **110 초에 3.7 바퀴** (약 30 s/바퀴), AEB 없음. GB_TRACK 2/3, 장애물마다 REACTIVE(GAP)로 넘어갔다가 복귀 |
 | 시뮬레이터 GB_TRACK 고정 | 장애물 앞에서 AEB 로 섬 (맞는 동작: 경로는 장애물을 무시한다) |
+| 곡률 상한 넣은 planner (시뮬레이터 지도) | 상한 없을 때 최대 3.8 1/m (차선 구간 90° 코너) → 1.20 1/m. 한 바퀴 25 m, 코너 최저 속도 1.0 → 1.9 m/s |
+| 곡률 상한 경로로 시뮬레이터 AUTO | 0.46 바퀴에서 섬 (두 번 같은 자리). 왼쪽 위 코너를 1 m/s 로 도는 중 **AEB 오작동**: TTC 를 직선으로 재서 정면 0.75 m 의 바깥 벽을 충돌로 본다. 멈춘 뒤 앞이 0.6 m 넘게 비지 않아 풀리지 않는다. 경로를 벗어나지는 않았다 (횡오차 −0.03 m, 벽 여유 0.25 m 이상) |
 
 시뮬레이터 주행은 `pure_pursuit` (카메라 담당) 와 wall·gap·cluster 함수(라이다 담당)를 scratchpad 의 참조 구현으로 채워서 봤다.
 그 구현은 커밋하지 않았다. Cartographer, EKF, slam_toolbox 는 아직 띄워 보지 못했다 (설치 전, `/scan` 이 든 bag 없음).
@@ -189,8 +193,8 @@ ros2 launch bringup map_race.launch.py sim:=true profile:=sim_race raceline:=/tm
 | 3 | `all` 프리셋으로 트랙 두세 바퀴 bag 뜨기 (`/scan`, `/odom`, `/sensors/imu*` 포함) | 총괄 |
 | 4 | 3의 bag 으로 오프라인 매핑: Cartographer 와 slam_toolbox 의 루프 닫힘 비교 | 총괄 |
 | 5 | 3의 bag 으로 측위: 차선 구간에서 `/loc_quality` 값 보고 `min_loc_quality` 정하기 | 총괄 |
-| 6 | 차선 구간 90° 코너: 레이스라인 곡률이 최대 3.8 1/m 까지 나왔다 (조향 20° 의 한계 1.46). planner 에 곡률 상한을 넣거나 코너를 45° 로 깎아 그리기 | 총괄 |
-| 7 | 시뮬레이터 speed_scale 0.6 에서 AEB: `ttc_engage_s` 와 굽은 곳 속도(sector) 함께 튜닝 | 하드웨어·컨트롤 |
+| 6 | ~~레이스라인 곡률 상한~~ (11/26 완료: `limit_curvature`). plan_raceline 이 상한을 넘는 점 수를 경고한다 | 총괄 |
+| 7 | **AEB 가 굽은 곳에서 잘못 선다** (위 시험). 조향 방향으로 휘어진 경로를 따라 TTC 재기, 또는 굽은 곳 속도(sector) 낮추기. 멈춘 뒤 풀리는 조건(`aeb_clear_dist`)도 1.2 m 트랙에 맞추기 | 총괄 + 하드웨어·컨트롤 |
 | 8 | `tools/motor_sim` 의 `v_max`, `a_max` 가 구현되면 planner.yaml 에 반영 | 하드웨어·컨트롤 |
 | 9 | feat/reactive merge (REACTIVE 가 /scan_int 를 쓰게) | 총괄 |
 

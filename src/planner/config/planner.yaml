@@ -4,6 +4,12 @@ smooth_window: 15     # 중심선 다듬기 (5 cm 지도에서 0.75 m)
 hole_max_m2: 0.5      # 통로 안의 장애물(봉투 0.25 × 0.25 m)은 지우고 경로를 만든다. 피하는 것은 REACTIVE
 margin: 0.30          # m, 벽·테이프에서 남길 거리. 차 반폭 0.2 + 여유 0.1. 1.2 m 트랙이면 옆으로 ±0.3 m 만 움직인다
 rounds: 3
+# 곡률 상한 = tan(20°) / 0.25 × 0.8 = 1.16 1/m (반경 0.86 m). 차가 조향 한계로 돌 수 없는 곡선을 줄인다.
+wheelbase: 0.25       # vesc.yaml 과 같다
+max_steer_deg: 20.0   # mode_manager.max_steer_deg 와 같다
+kappa_safety: 0.8
+kappa_iterations: 400
+min_clearance: 0.35    # 곡률을 펼 때 지킬 최소 거리. 0.25 면 안쪽 덕트 모서리에 너무 붙었다 (시뮬레이터, 11/26)
 iterations: 800
 # v_max, a_accel 은 tools/motor_sim/limits.py 의 v_max, a_max 가 구현되면 그 결과로 바꾼다 (지금은 stub).
 # 지금 값은 fast.yaml 의 mode_manager 한계 (max_speed 2.5, max_accel 3.0) 와 같다. 이보다 크게 두면 mode_manager 가 자른다.
