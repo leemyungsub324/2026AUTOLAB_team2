@@ -18,8 +18,9 @@ lane_detector:
     calib_file: ""            # launch가 bringup/config/ost.yaml 의 절대 경로로 덮어쓴다
     # 카메라 위치. 시작값은 도면(mount.yaml)에서 왔다. 트랙 rosbag 으로 pitch 와 높이를 추정하면
     # 그 값으로 바꾼다. mount.yaml 과 크게 다르면 test_mount.py 가 알려 준다 (마운트가 움직였다는 뜻).
-    cam_height_m: 0.177       # plate.z 0.05 + 판 위 0.127
-    cam_pitch_deg: 6.0        # 크래들 좌석면의 기울기
+    # 2026-11-26: bag 1124_2123 추정값(6.45°, 0.221 m)으로 바꿨다. 높이는 줄자 실측 22 cm 와 맞다.
+    cam_height_m: 0.221       # bag 추정. 도면으로는 plate.z 0.094 + 판 위 0.127
+    cam_pitch_deg: 6.45       # bag 추정. 크래들 좌석면은 6.0
     cam_x_m: 0.236            # plate.x 0.20 + 판 위 0.036
     # BEV 규격은 IRCV 3주차 모델 입력과 같다: 380 x 300 px, 1 cm/px
     bev_x_range_m: [0.2, 4.0]
