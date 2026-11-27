@@ -65,7 +65,11 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
                                                          ackermann_mux(조이스틱 우선) → VESC(3300 kV)
 ```
 
-**모드 전환**
+> [!NOTE]
+> **11/26 변경 (`feat/reactive`)**: 아래 구조와 모드 전환은 11/15 계획이다. 지금은 카메라 테이프를 LiDAR 와 합친 360° 가상 스캔 `/scan_int` (local_grid) 위의 **GAP 하나로 전 구간**을 달린다 (`use_wall: false`).
+> 시뮬레이터에서 WALL 은 급한 굽은 곳과 90° 테이프 코너를 넘지 못했다. LANE 은 `/scan_int` 가 끊겼을 때만 쓰는 백업이고, AEB 는 실제 LiDAR 만 본다. 지금 구조는 [reactive.md](reactive.md).
+
+**모드 전환 (11/15 계획)**
 - WALL → GAP: 스캔 클러스터링으로 판정한 장애물이 전방 d_obs 이내에 N프레임 연속 보일 때
 - GAP → WALL: 장애물이 차 옆을 완전히 통과한 뒤 N프레임
 - WALL → LANE: 양쪽 파이프가 사라지고 노란 차선이 검출될 때

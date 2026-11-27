@@ -180,10 +180,15 @@ crop_fov(±90°) → preprocess → safety_bubble → disparity_extend → find_
 
 ### 4-0. 설치 (처음 한 번)
 
+> [!IMPORTANT]
+> **11/26 갱신: 설치와 ROS 실행(4-0, 4-3)은 [SIM_STACK.md](../SIM_STACK.md) 가 최신이다.** f1sim_ms 가 numpy 2 를 요구하게 바뀌어 아래 `"numpy<2"` 방법은 더 이상 맞지 않는다.
+> numpy 2 는 `pip3 install --user` 로 `~/.local` 에만 깔고, 우리 launch 앞에 `PYTHONNOUSERSITE=1` 을 붙인다. zsh 는 `setup.zsh` 를 source 한다.
+> 지금 주행은 GAP 하나로 전 구간 (`use_wall: false`)이라 할 일 순서는 [1126_LIDAR.md](1126_LIDAR.md) 를 따른다.
+
 ```bash
 cd ~ && git clone https://github.com/leemyungsub324/f1sim_ms.git       # ~/f1sim_ms 에 받는다
 cd ~/f1sim_ms
-pip3 install "gym==0.19.0" "pyglet<1.5" pyopengl transforms3d "numpy<2" # 파이썬 의존성 (이미 있으면 그냥 넘어간다)
+pip3 install --user "gym==0.19.0" "pyglet<1.5" pyopengl transforms3d "numpy>=2,<3" "opencv-python-headless>=4.10"  # 시뮬레이터용, ~/.local 에만 (11/26 갱신)
 sudo apt install -y python3-tk ros-humble-nav2-map-server ros-humble-nav2-lifecycle-manager \
      ros-humble-ackermann-msgs ros-humble-xacro ros-humble-robot-state-publisher  # 브리지·장애물 생성기에 필요
 python3 setup.py build_ext --inplace                                    # C++ 시뮬 코어 컴파일 (gym/f110_gym/_cpp_backend*.so 생성)
@@ -387,7 +392,7 @@ ros2 topic hz /scan_filtered                             # 스캔이 오는지 (
 
 > [!WARNING]
 > - **11/19 확인한 것**: 시뮬레이터 → `/scan` → `scan_filter` → `/scan_filtered` (40 Hz) → `gap_follow` 까지 연결된다. gap 함수가 stub이라 `gap_follow` 가 `NotImplementedError` 로 죽고, `mode_manager` 가 `STOP: no command from GAP` 을 찍으며 `/drive` 에 0을 낸다. **구현 후 실제로 달리는 것은 아직 못 봤다.** 막힌 곳을 [FULLSTACK.md](../FULLSTACK.md) 6절에 적어 준다.
-> - `profile:=sim` 은 `src/bringup/config/sim.yaml` 을 덮어쓴다. 지금 값은 Levine 복도(폭 약 2 m)용이다. 우리 맵(폭 1.2 m)을 쓰면 `wall_follow.half_width`, `max_wall_dist`, `mode_manager.wall_max_dist` 를 맵에 맞게 고친다.
+> - `profile:=sim` 은 `src/bringup/config/sim.yaml` 을 덮어쓴다. 지금 값은 Levine 복도(폭 약 2 m)용이다. 우리 맵(폭 1.2 m)을 쓰면 `wall_follow.half_width`, `max_wall_dist` 를 맵에 맞게 고친다. (`mode_manager.wall_max_dist` 는 11/26 에 없어졌다.)
 > - launch 터미널의 `STOP: ...` 로그가 차가 멈춘 이유다 (`no scan` 이면 도메인, `no command from GAP/WALL` 이면 그 노드가 죽었다 → 위로 올려 `NotImplementedError` 나 다른 에러를 찾는다).
 > - 브리지는 키보드 조종용 `/cmd_vel` 도 받는다. `teleop_twist_keyboard` 를 같이 켜 두면 우리 `/drive` 와 섞이니 시험할 때는 끈다.
 
@@ -404,7 +409,7 @@ ros2 topic hz /scan_filtered                             # 스캔이 오는지 (
    python3 scripts/scan_report.py bags/pipe_1              # TEA 주파수, 유효 각도, 잡음
    ```
 2. bag을 재생하며 `/mode` 가 박스 앞에서 GAP으로, 지나서 WALL로 바뀌는지 본다 (차를 움직이지 않고 판정만 검증).
-3. 실측값으로 `safe.yaml` 을 고친다: 통로 폭 → `half_width`, `max_wall_dist`, `wall_max_dist` / 박스 크기 → `max_obstacle_len` / 차폭 → `corridor_width`, gap `half_width`
+3. 실측값으로 `safe.yaml` 을 고친다: 통로 폭 → `half_width`, `max_wall_dist`, `alongside_half_width` / 박스 크기 → `max_obstacle_len` / 차폭 → `corridor_width`, gap `half_width`
 4. 바퀴를 띄우고 → 바닥에서 저속(0.4 m/s) → 속도 올리기. 차 옆에 사람이 RB(데드맨)를 잡는다.
 
 ---

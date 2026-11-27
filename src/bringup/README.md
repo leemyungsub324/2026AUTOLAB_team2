@@ -9,7 +9,8 @@ bringup/
 ├── launch/
 │   ├── race.launch.py      실차 전체 = drivers + stack
 │   ├── drivers.launch.py   센서·VESC·조이스틱 드라이버와 static TF
-│   └── stack.launch.py     우리 노드 (perception, control, mode_manager)
+│   ├── stack.launch.py     우리 노드 (perception, local_grid, control, mode_manager)
+│   └── tape_replay.launch.py  bag 재생 + lane_detector + local_grid + rviz. 테이프 → /scan_int 확인용
 ├── config/                 파라미터. 아래 표 참고
 ├── bringup/
 │   ├── domain.py           ROS_DOMAIN_ID = '2'. launch 가 읽는다
@@ -21,24 +22,26 @@ bringup/
 
 ```text
 race.launch.py ─┬─ drivers.launch.py ── TEA, 카메라, VESC 3개 노드, ackermann_mux, joy, joy_teleop, static TF 2개
-                └─ stack.launch.py ──── scan_filter, lane_detector, (lane_model), wall_follow, gap_follow, lane_follow, mode_manager
+                └─ stack.launch.py ──── scan_filter, lane_detector, (lane_model), local_grid, wall_follow, gap_follow, lane_follow, mode_manager
+                                        (mount_tf:=true 면 static TF 2개. 시뮬레이터용)
 ```
 
 | 언제 | 무엇을 띄우나 |
 | --- | --- |
 | 실차 자율주행 | `race.launch.py` |
 | 수동 주행으로 rosbag 수집 | `drivers.launch.py` 만 |
-| 시뮬레이터, rosbag 재생으로 우리 노드 시험 | `stack.launch.py` 만 |
+| 시뮬레이터, rosbag 재생으로 우리 노드 시험 | `stack.launch.py` 만 ([SIM_STACK.md](../../SIM_STACK.md)) |
+| bag 으로 카메라 테이프 → `/scan_int` 만 확인 | `tape_replay.launch.py` ([docs/reactive.md](../../docs/reactive.md) 1절) |
 
 ```bash
 export ROS_DOMAIN_ID=2                                                     # 2조 도메인
 source install/setup.bash                                                  # 빌드한 패키지 불러오기
 ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907   # 실차 전체
 ros2 launch bringup drivers.launch.py camera_serial:=25320907              # 드라이버만
-ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP           # 우리 노드만 (시뮬레이터)
+PYTHONNOUSERSITE=1 ros2 launch bringup stack.launch.py profile:=autolab mount_tf:=true   # 우리 노드만 (시연 트랙 시뮬레이터)
 ```
 
-launch 인자(`profile`, `force_mode`, `use_model`, `model_dir`, `motor`, `use_camera`, `camera_serial`, `image_topic`)의 뜻은 [루트 README](../../README.md#빌드와-실행)에 표로 있다. 두 launch 파일 모두 터미널 설정과 상관없이 노드를 도메인 2로 띄운다.
+launch 인자(`profile`, `force_mode`, `mount_tf`, `use_model`, `model_dir`, `motor`, `use_camera`, `camera_serial`, `image_topic`)의 뜻은 [루트 README](../../README.md#빌드와-실행)에 표로 있다. 두 launch 파일 모두 터미널 설정과 상관없이 노드를 도메인 2로 띄운다.
 
 ## 파라미터가 노드에 들어가는 방식
 
@@ -46,7 +49,7 @@ launch 인자(`profile`, `force_mode`, `use_model`, `model_dir`, `motor`, `use_c
 
 ```text
 config/safe.yaml  (모든 값의 기본)
-   + config/<profile>.yaml  (fast 또는 sim. 바꿀 값만 적혀 있다)
+   + config/<profile>.yaml  (fast, sim, autolab. 바꿀 값만 적혀 있다)
    = 노드 파라미터
 ```
 
@@ -58,7 +61,9 @@ config/safe.yaml  (모든 값의 기본)
 | --- | --- | --- |
 | `safe.yaml` | 우리 노드 전부 | 기본 파라미터. 안전한 속도 |
 | `fast.yaml` | 우리 노드 | 속도형 프로필. safe 위에 덮어쓴다 |
-| `sim.yaml` | 우리 노드 | f1tenth_gym_ros 용. LiDAR 270°, odom 토픽 등 |
+| `sim.yaml` | 우리 노드 | f1sim_ms 파이프 맵·Levine 용. LiDAR 270°, odom 토픽 등 |
+| `autolab.yaml` | 우리 노드 | f1sim_ms 시연 트랙 시뮬레이터 용. odom 토픽만 바꾼다 (LiDAR, 카메라는 실차와 같게 흉내 낸다) |
+| `tape_replay.rviz` | rviz | `tape_replay.launch.py` 화면 (테이프 점, local_grid, /scan_int) |
 | `mount.yaml` | launch (`mount.py`) | 센서 장착 위치. ROS 파라미터가 아니고 static TF를 만드는 데 쓴다 |
 | `ost.yaml` | lane_detector | 카메라 내부 파라미터 (체커보드 보정 결과) |
 | `tea.yaml` | ydlidar 드라이버 | LiDAR IP, 회전 속도 등 |

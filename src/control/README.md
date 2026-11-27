@@ -4,9 +4,11 @@
 
 | 제어기 | 쓰는 구간 | 입력 | 출력 |
 | --- | --- | --- | --- |
-| `wall_follow` | 양쪽에 벽(파이프)이 있는 LiDAR 구간 | `/scan_filtered` | `/drive_wall` |
-| `gap_follow` | 장애물(박스)이 있는 구간 | `/scan_filtered` | `/drive_gap` |
-| `lane_follow` | 노란 테이프 차선 구간 | `/lane_state`, `/lane_waypoints_model` | `/drive_lane` |
+| `gap_follow` | **기본. 전 구간** (차선 구간, 장애물 포함) | `/scan_int` | `/drive_gap` |
+| `wall_follow` | `use_wall: true` 일 때만. 장애물 없는 곳 | `/scan_int` | `/drive_wall` |
+| `lane_follow` | 백업. `/scan_int` 가 끊겼을 때 (local_grid 가 죽음) | `/lane_state`, `/lane_waypoints_model` | `/drive_lane` |
+
+`/scan_int` 는 local_grid 가 LiDAR 와 카메라 테이프 점을 합친 360° 가상 스캔이다. 노드 코드는 `/scan_filtered` 를 구독하고, `stack.launch.py` 가 `/scan_int` 로 바꿔 연결한다 (remap). 그래서 노드 하나를 `ros2 run` 으로 띄우면 실제 LiDAR 만 본다.
 
 출력은 모두 `ackermann_msgs/AckermannDriveStamped` 이고, 조향각은 왼쪽 + (rad), 속도는 m/s 다.
 
@@ -15,8 +17,8 @@
 ```text
 control/
 ├── control/
-│   ├── wall_follow_node.py    노드: /scan_filtered → /drive_wall
-│   ├── gap_follow_node.py     노드: /scan_filtered → /drive_gap
+│   ├── wall_follow_node.py    노드: /scan_filtered (launch 가 /scan_int 로 remap) → /drive_wall
+│   ├── gap_follow_node.py     노드: /scan_filtered (launch 가 /scan_int 로 remap) → /drive_gap
 │   ├── lane_follow_node.py    노드: /lane_state, /lane_waypoints_model → /drive_lane
 │   ├── ros_utils.py           make_drive(): (조향, 속도) → 구동 메시지
 │   └── core/                  알고리즘. 순수 함수, rclpy 없음
@@ -29,7 +31,7 @@ control/
 ## 파이프라인
 
 ```text
-/scan_filtered ─┬→ wall_follow ─→ /drive_wall ─┐
+/scan_int ──────┬→ wall_follow ─→ /drive_wall ─┐
                 └→ gap_follow  ─→ /drive_gap  ─┼→ mode_manager → /drive
 /lane_state ───────┬→ lane_follow ─→ /drive_lane ┘
 /lane_waypoints_model ┘
@@ -71,7 +73,7 @@ control/
 ```bash
 export ROS_DOMAIN_ID=2                                             # 2조 도메인
 source install/setup.bash                                          # 빌드한 패키지 불러오기
-ros2 launch bringup stack.launch.py profile:=sim force_mode:=WALL  # wall_follow 명령만 /drive 로
+PYTHONNOUSERSITE=1 ros2 launch bringup stack.launch.py profile:=sim force_mode:=WALL  # wall_follow 명령만 /drive 로 (시뮬레이터, SIM_STACK.md)
 ros2 topic echo /drive_gap                                         # 다른 터미널: gap_follow 의 명령 보기
 ```
 
@@ -79,8 +81,8 @@ ros2 topic echo /drive_gap                                         # 다른 터�
 
 | 담당 | 함수 | 테스트 |
 | --- | --- | --- |
-| 라이다 | `wall.wall_distance`, `wall.center_error`, `wall.PID` | `test_wall.py` |
-| 라이다 | `gap.preprocess`, `safety_bubble`, `disparity_extend`, `find_max_gap`, `best_point` | `test_gap.py` |
+| 라이다 | `gap.preprocess`, `safety_bubble`, `disparity_extend`, `find_max_gap`, `best_point` (먼저) | `test_gap.py` |
+| 라이다 | `wall.wall_distance`, `wall.center_error`, `wall.PID` (`use_wall: true` 일 때) | `test_wall.py` |
 | 카메라 | `lane_ctrl.pure_pursuit` | `test_lane_ctrl.py` |
 | 하드웨어·컨트롤 | `wall.speed_from_steer`, `gap.speed_from_front` | `test_wall.py`, `test_gap.py` |
 

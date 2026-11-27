@@ -1,7 +1,7 @@
 # local_grid
 
 LiDAR 점(`/scan_filtered`)과 카메라 테이프 점(`/tape_points`)을 기억했다가, 360° 가상 스캔 `/scan_int` 로 낸다.
-wall_follow 와 gap_follow 가 이것을 본다. 카메라 테이프가 LiDAR 벽처럼 보이므로 차선 구간도 wall follow 로 달린다.
+gap_follow 와 wall_follow 가 이것을 본다. 카메라 테이프가 LiDAR 벽처럼 보이므로 차선 구간도 gap follow 로 달린다 (`use_wall: false`, 11/26 결정).
 **AEB 는 이 토픽을 보지 않는다** (mode_manager 는 `/scan_filtered` 만 본다).
 
 ## 폴더 구성

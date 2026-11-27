@@ -54,16 +54,18 @@ f1sim_ms 의 `autolab_sim_launch.py` 가 시연 트랙과 가상 카메라를 �
 ```bash
 # 터미널 1: 시뮬레이터
 export ROS_DOMAIN_ID=2
-source /opt/ros/humble/setup.bash && source ~/f1sim_ms/install/setup.bash
+source /opt/ros/humble/setup.$(basename $SHELL) && source ~/f1sim_ms/install/setup.$(basename $SHELL)   # bash 는 .bash, zsh 는 .zsh
 ros2 launch f1tenth_gym_ros autolab_sim_launch.py
 ```
 
 ```bash
-# 터미널 2: 우리 노드. mount_tf:=true 는 시뮬레이터에 없는 base_link → laser TF 를 낸다
+# 터미널 2: 우리 노드. mount_tf:=true 는 시뮬레이터에 없는 base_link → laser, camera TF 를 낸다
 export ROS_DOMAIN_ID=2
-cd ~/2026AUTOLAB_team2 && source install/setup.bash
-ros2 launch bringup stack.launch.py profile:=autolab mount_tf:=true
+cd ~/2026AUTOLAB_team2 && source install/setup.$(basename $SHELL)
+PYTHONNOUSERSITE=1 ros2 launch bringup stack.launch.py profile:=autolab mount_tf:=true   # 우리 노드는 시스템 numpy 1 로
 ```
+
+설치, numpy 2 와 `PYTHONNOUSERSITE=1` 이 필요한 이유, 문제 해결은 [SIM_STACK.md](../SIM_STACK.md).
 
 ### 3. 차
 

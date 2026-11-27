@@ -1,6 +1,6 @@
 # mode_manager
 
-지금 어느 구간인지(LANE, WALL, GAP) 판단해서 그 제어기의 명령을 `/drive` 로 내보내는 패키지다. 위험하면 멈춘다(STOP, AEB). **차로 나가는 자율주행 명령은 이 노드에서만 나온다.**
+어느 제어기(GAP, WALL, LANE)의 명령을 쓸지 골라 `/drive` 로 내보내는 패키지다. 기본은 GAP 하나로 전 구간이고 (`use_wall: false`), LANE 은 `/scan_int` 가 끊겼을 때의 백업이다. 위험하면 멈춘다(STOP, AEB). **차로 나가는 자율주행 명령은 이 노드에서만 나온다.**
 
 원칙: 판단할 수 없으면 멈춘다. 스캔이 끊기거나, 고른 제어기의 명령이 끊기거나, 판단 코드에서 예외가 나면(아직 stub인 함수 포함) 속도 0을 낸다.
 
@@ -83,7 +83,7 @@ output():
 ```bash
 export ROS_DOMAIN_ID=2                                             # 2조 도메인
 source install/setup.bash                                          # 빌드한 패키지 불러오기
-ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO  # 모드 자동 전환
+PYTHONNOUSERSITE=1 ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO  # 모드 자동 전환 (시뮬레이터, SIM_STACK.md)
 ros2 topic echo /mode                                              # 다른 터미널: 지금 모드 보기
 ```
 

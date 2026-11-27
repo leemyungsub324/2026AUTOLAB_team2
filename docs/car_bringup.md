@@ -128,7 +128,7 @@ python3 scripts/scan_report.py bags/lap1          # LiDAR 점검표 (2절)
 
 ## 6. 트랙 실측 → safe.yaml
 
-- [ ] 파이프 구간 폭 ____ m → `half_width`, `max_wall_dist`, `wall_max_dist`, `alongside_half_width`
+- [ ] 파이프 구간 폭 ____ m → `half_width`, `max_wall_dist`, `alongside_half_width`
 - [ ] 차폭 ____ m → `corridor_width`, gap의 `half_width`, `aeb_clear_half_width`
 - [ ] LiDAR에서 차 앞끝까지 ____ m → `ttc_margin` (도면상 판 앞끝까지만 0.03 m)
 - [ ] 최소 회전 반경 ____ m → `corner_front_dist` (트랙 폭 + 회전 반경 + 여유)

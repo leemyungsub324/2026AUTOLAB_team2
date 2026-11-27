@@ -18,7 +18,9 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 | `race.launch.py` 가 띄우는 것 | 노드 |
 | --- | --- |
 | 드라이버 (`drivers.launch.py`) | TEA, 카메라, VESC 3개, ackermann_mux, 조이스틱 2개, static TF 2개 |
-| 우리 노드 (`stack.launch.py`) | scan_filter, lane_detector, wall_follow, gap_follow, lane_follow, mode_manager, (`use_model:=true` 면) lane_model |
+| 우리 노드 (`stack.launch.py`) | scan_filter, lane_detector, local_grid, wall_follow, gap_follow, lane_follow, mode_manager, (`use_model:=true` 면) lane_model |
+
+주행 방식: 카메라 테이프와 LiDAR 를 합친 `/scan_int` 위의 GAP 하나로 전 구간을 달린다 (`use_wall: false`, 11/26 결정). LANE 은 `/scan_int` 가 끊겼을 때의 백업이다. 자세한 것은 [docs/reactive.md](docs/reactive.md).
 
 ## ROS 도메인
 
@@ -50,8 +52,8 @@ cd ~/2026AUTOLAB_team2
 
 1. 배터리를 연결하고 조이스틱을 켠다. **첫 구동은 바퀴를 띄운 상태**로 한다.
 2. 위의 [한눈에 보기](#한눈에-보기) 명령으로 띄운다.
-3. 다른 터미널에서 [상태를 확인](#3-상태-확인)한다. RB를 누르기 전에는 `/mode` 가 `WALL` 이어도 차는 서 있는 것이 정상이다.
-4. 차를 트랙에 놓는다. 출발 위치가 차선 구간이면 `safe.yaml` 의 `initial_mode` 를 `LANE` 으로 바꾼 뒤 다시 띄운다.
+3. 다른 터미널에서 [상태를 확인](#3-상태-확인)한다. RB를 누르기 전에는 `/mode` 가 `GAP` 이어도 차는 서 있는 것이 정상이다.
+4. 차를 트랙에 놓는다. 차선 구간에서 출발해도 그대로 둔다. 테이프가 `/scan_int` 의 벽이 되어 GAP 으로 달린다.
 5. 차 옆에 사람을 두고 RB를 누른다. 위험하면 손을 뗀다.
 6. 끝나면 RB를 놓고 launch 터미널에서 `Ctrl-C` 를 누른다.
 
@@ -72,6 +74,7 @@ export ROS_DOMAIN_ID=2
 source install/setup.bash                 # zsh는 setup.zsh
 ros2 topic echo /mode --field data        # WALL, GAP, LANE, STOP
 ros2 topic hz /scan_filtered              # 약 20 Hz
+ros2 topic hz /scan_int                   # local_grid 의 가상 스캔. 끊기면 LANE 백업
 ros2 topic hz /flir_camera/image_raw      # 약 40 Hz
 ros2 topic echo /lane_state --once        # 차선 인식 결과 (고전 검출의 waypoint)
 ros2 topic hz /lane_waypoints_model       # use_model:=true 일 때 모델 출력
@@ -87,7 +90,7 @@ ros2 topic echo /drive --field drive      # mode_manager 가 내는 명령
 | gap만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=GAP` | `gap.py` |
 | 차선만 (고전 검출) | `ros2 launch bringup race.launch.py camera_serial:=25320907 force_mode:=LANE` | `lane.py`, `lane_ctrl.py` |
 | 차선만 (모델 포함) | 위 명령에 `use_model:=true` | 위와 같고, `models/current` 에 모델 |
-| 전체 | `ros2 launch bringup race.launch.py camera_serial:=25320907` | 위 전부와 `cluster_scan`, `find_obstacles` |
+| 전체 (GAP 으로 전 구간) | `ros2 launch bringup race.launch.py camera_serial:=25320907` | `gap.py`, `speed_from_front`, `cluster_scan`, `find_obstacles`. LANE 백업까지 쓰려면 `lane.py`, `lane_ctrl.py` |
 
 어느 구성이든 AEB는 동작한다. 팀원 함수가 비어 있으면 차는 움직이지 않고, 로그에 비어 있는 함수 이름이 나온다.
 
@@ -96,7 +99,7 @@ ros2 topic echo /drive --field drive      # mode_manager 가 내는 명령
 | 인자 | 값 | 기본값 | 뜻 |
 | --- | --- | --- | --- |
 | `profile` | `safe`, `fast` | `safe` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 |
-| `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | `AUTO` | 모드 고정 |
+| `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | `AUTO` | 모드 고정. `AUTO` 는 지금 GAP |
 | `motor` | `3300`, `4100` | `3300` | 모터별 게인 (kV) |
 | `use_model` | `true`, `false` | `false` | waypoint 모델 사용. false 면 고전 검출만으로 달린다 |
 | `model_dir` | 폴더 | `models/current` | `model.onnx`, `meta.json` 위치. 레포 루트 기준 |
@@ -117,13 +120,13 @@ python3 scripts/latency_report.py --live         # 위와 같은 것을 실시�
 
 ## 6. 차 없이 시험하기 (개발 PC)
 
-시뮬레이터 [f1sim_ms](https://github.com/leemyungsub324/f1sim_ms) 로 우리 노드를 그대로 띄워 볼 수 있다. LiDAR만 있어서 벽 추종, gap, AEB를 볼 수 있고 카메라 구간은 볼 수 없다.
+시뮬레이터 [f1sim_ms](https://github.com/leemyungsub324/f1sim_ms) 로 우리 노드를 그대로 띄워 볼 수 있다. 시연 트랙 시뮬레이터(`autolab_sim_launch.py`)는 가상 카메라까지 내서 테이프 → `/scan_int` → GAP 전체를 볼 수 있다. 파이프 맵 시뮬레이터는 LiDAR만 있다.
 
 | | A. gym만 (ROS 없음) | B. 시뮬레이터 + 우리 launch |
 | --- | --- | --- |
 | 시험하는 것 | core 함수 (`follow_gap`, `follow_walls`). `safe.yaml` 값을 그대로 읽는다 | 노드, 토픽, 모드 전환, AEB까지 전체 |
 | 절차 | [TODO/week12_LIDAR.md](TODO/week12_LIDAR.md) 4절 (맵·장애물 만들기 포함) | **[SIM_STACK.md](SIM_STACK.md)** |
-| 상태 | 11/19 맵·루프 동작 확인 | 11/19 `/scan` → 우리 노드 → `/drive` 연결 확인. 실제 주행은 함수 구현 후 |
+| 상태 | 11/19 맵·루프 동작 확인 | 11/26 시연 트랙 시뮬레이터 + 가상 카메라 → `/scan_int` → 우리 노드 연결 확인. 실제 주행은 함수 구현 후 |
 
 ## 문제 해결
 
@@ -138,7 +141,7 @@ launch 터미널의 `STOP:` 로그가 차가 멈춘 이유다.
 | `STOP: lidar blind` | 유효한 빔이 거의 없다 | LiDAR 전원과 가림 확인 |
 | `STOP: aeb` | 앞이 막혀서 멈췄다 | 앞을 치우면 풀린다. 막힌 것이 없으면 `ttc_engage_s` 와 `/odom` 속도 확인 |
 | `STOP: NotImplementedError: ... 구현 필요` | 함수가 아직 비어 있다 | 메시지의 담당자가 구현하거나, `force_mode` 로 다른 제어기를 시험 |
-| `STOP: no command from WALL` | 그 제어기 노드가 죽었거나, 차선을 오래 잃었다 | 로그 위쪽의 오류를 본다. `LANE` 이면 `/lane_state` 확인 |
+| `STOP: no command from GAP` (또는 `WALL`, `LANE`) | 그 제어기 노드가 죽었거나, LANE 백업에서 차선을 오래 잃었다 | 로그 위쪽의 오류를 본다. `LANE` 이면 `/lane_state` 와 local_grid 가 살아 있는지 확인 |
 | `lane_model` 이 시작하자마자 죽는다 | 모델 폴더가 없거나 onnxruntime 이 없다 | `model_dir` 에 `model.onnx`, `meta.json` 확인. 차는 고전 검출로 계속 달린다 |
 | 차선은 보이는데 엉뚱한 쪽으로 꺾는다 | 카메라 위치 값이 실제와 다르다 | rviz 에서 `/lane_bev` 를 본다. 두 테이프가 평행하고 간격이 실측과 같아야 한다. 아니면 `safe.yaml` 의 `cam_pitch_deg`, `cam_height_m` |
 | 출발이 굼뜨거나 저속에서 모터가 떤다 | 가속 제한이 작거나 최저 속도가 낮다 | `safe.yaml` 의 `max_accel`, `min_speed` |

@@ -2,7 +2,7 @@
 
 한양대학교 미래자동차공학과 2026 자동차공학실험 2조. RoboRacer 자율주행.
 
-폐루프 트랙 한 바퀴를 맵 없이 센서에 바로 반응해서 달린다. 카메라 구간은 waypoint 추종(고전 검출 + 학습 모델), LiDAR 구간은 wall follow와 gap follow를 함께 쓴다. 최종 시연은 12/17이다. 전략과 일정은 [미션 계획서](docs/mission_plan.md)에 있다.
+폐루프 트랙 한 바퀴를 맵 없이 센서에 바로 반응해서 달린다. 카메라로 본 노란 테이프를 LiDAR 와 같은 "벽"으로 바꿔 360° 가상 스캔 `/scan_int` 를 만들고, 차선 구간과 장애물 구간을 포함한 전 구간을 그 위의 gap follow 하나로 달린다 (11/26 결정). 차선 waypoint 추종(고전 검출 + 학습 모델)은 `/scan_int` 가 끊겼을 때의 백업이다. 최종 시연은 12/17이다. 전략과 일정은 [미션 계획서](docs/mission_plan.md)에 있다.
 
 ## 팀원: 내 함수 구현하기
 
@@ -25,6 +25,8 @@ python3 -m pytest                                                    # 전체 �
 | 하드웨어·컨트롤 | `tools/motor_sim/limits.py` | `v_max`, `a_max` | `python3 -m pytest tools/motor_sim` |
 | 하드웨어·컨트롤 | `gap.py`, `wall.py` | `speed_from_front`, `speed_from_steer` | 위의 `test_gap.py`, `test_wall.py` |
 
+**지금 주행(GAP 하나로 전 구간)에 꼭 필요한 것**은 `scan_utils.py` 두 함수, `gap.py` 다섯 함수, `speed_from_front` 다. 이것만 채워지면 시뮬레이터에서 차가 움직인다. `wall.py` 와 `speed_from_steer` 는 `use_wall: true` 로 바꿀 때만 쓰고, 카메라 함수는 LANE 백업과 학습 라벨에 쓴다. 담당별 순서는 [TODO/1126_LIDAR.md](TODO/1126_LIDAR.md), [1126_CONTROL.md](TODO/1126_CONTROL.md), [1126_CAMERA.md](TODO/1126_CAMERA.md).
+
 하드웨어·컨트롤 담당은 함수 외에 [mount.yaml](src/bringup/config/mount.yaml), `vesc.yaml`, `motor_3300.yaml` 의 실측값과 `safe.yaml`, `fast.yaml` 의 속도·가속 한계를 맡는다. 치수의 출처는 [하드웨어 문서](docs/hardware.md)에 있다.
 
 구현 방법은 각 함수의 docstring에 있다. `raise NotImplementedError(...)` 줄을 지우고 작성한다. Claude Code를 쓴다면 `/check` 로 테스트 결과를 쉬운 말로 설명받을 수 있다.
@@ -46,6 +48,9 @@ python3 -m pytest                                                    # 전체 �
 | [week12_CAMERA.md](TODO/week12_CAMERA.md) | rosbag 녹화 → BEV·waypoint 라벨 → PyTorch 학습 → 차에서 모델 실행 |
 | [week12_LIDAR.md](TODO/week12_LIDAR.md) | 지금 파이프라인, 벽/장애물 클러스터링, wall·gap 플래닝, f1tenth_gym 시뮬레이터 검증 |
 | [week12_MOTOR_CONTROL.md](TODO/week12_MOTOR_CONTROL.md) | VESC Tool, 서보 센터, ERPM 게인, 조향 한계, 모터 비교표 |
+| [week13_CONTROL.md](TODO/week13_CONTROL.md) | 11/24 bag 분석, odom 부호와 AEB, 모터 스톨, 직진, lookahead |
+| [week13_rosbag.md](TODO/week13_rosbag.md) | 13주차 rosbag 수집 |
+| [1126_LIDAR.md](TODO/1126_LIDAR.md), [1126_CONTROL.md](TODO/1126_CONTROL.md), [1126_CAMERA.md](TODO/1126_CAMERA.md) | 11/26 시뮬레이터 연결 후, 차가 움직이려면 채워야 할 함수 (담당별) |
 | [vscode_ubuntu.md](TODO/vscode_ubuntu.md), [vscode_wsl.md](TODO/vscode_wsl.md) | 노트북 VS Code로 젯슨에 접속하고 비밀번호 없이 git push 하기 |
 
 카메라 담당은 IRCV 3주차 `camsim/real.py`, `camsim/pure_pursuit.py` 가 같은 일을 한다. 좌표 변환은 `perception/core/camera.py` 에 이미 있다.
@@ -64,8 +69,8 @@ export ROS_DOMAIN_ID=2
 ./scripts/build.sh --packages-up-to bringup
 source install/setup.bash      # zsh는 setup.zsh
 
-# 시뮬레이터에서 제어기 하나 시험 (f1tenth_gym_ros도 도메인 2로 띄운 상태)
-ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP
+# 시뮬레이터(f1sim_ms 시연 트랙)에 우리 노드 붙이기. 시뮬레이터를 도메인 2로 먼저 띄운다 (SIM_STACK.md)
+PYTHONNOUSERSITE=1 ros2 launch bringup stack.launch.py profile:=autolab mount_tf:=true
 
 # 차량 풀스택: 드라이버까지 전부
 ./scripts/setup.sh             # 처음 한 번
@@ -74,14 +79,15 @@ source install/setup.bash
 ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 ```
 
-풀스택 구동 절차와 문제 해결은 [FULLSTACK.md](FULLSTACK.md)에 있다. 차를 처음 올릴 때는 [차량 구동 체크리스트](docs/car_bringup.md)를 순서대로 따른다.
+풀스택 구동 절차와 문제 해결은 [FULLSTACK.md](FULLSTACK.md), 시뮬레이터는 [SIM_STACK.md](SIM_STACK.md) 에 있다. 시뮬레이터용 numpy 2 를 `~/.local` 에 깐 개발 PC에서는 우리 launch 앞에 `PYTHONNOUSERSITE=1` 을 붙인다 (이유는 SIM_STACK.md). 차를 처음 올릴 때는 [차량 구동 체크리스트](docs/car_bringup.md)를 순서대로 따른다.
 
 **ROS 도메인**: 2조는 `ROS_DOMAIN_ID=2` 를 쓴다. 같은 네트워크의 다른 팀과 토픽이 섞이지 않게 하기 위해서다. launch와 `record_bag.sh` 는 이 값을 직접 지정하고, `ros2 topic`, rviz, 시뮬레이터는 터미널 값을 따른다. 매번 치기 번거로우면 `echo 'export ROS_DOMAIN_ID=2' >> ~/.bashrc` (zsh는 `~/.zshrc`).
 
 | launch 인자 | 값 | 뜻 |
 | --- | --- | --- |
-| `profile` | `safe`, `fast`, `sim` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 |
-| `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | 모드 고정. 제어기 하나만 시험할 때 쓴다. AEB는 항상 동작한다 |
+| `profile` | `safe`, `fast`, `sim`, `autolab` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다. `sim` 은 f1sim_ms 파이프 맵, `autolab` 은 시연 트랙 시뮬레이터 |
+| `mount_tf` | `true`, `false` | base_link → laser, camera static TF 를 낸다. 시뮬레이터에서 `true`. 실차는 `drivers.launch.py` 가 낸다 (`stack`) |
+| `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | 모드 고정. 제어기 하나만 시험할 때 쓴다. AEB는 항상 동작한다. `AUTO` 는 지금 GAP (`use_wall: false`) |
 | `motor` | `3300`, `4100` | 모터별 게인. 기본값 3300 kV (`race`, `drivers`) |
 | `use_model` | `true`, `false` | waypoint 모델 사용. 기본값 false = 고전 검출만 (`race`, `stack`) |
 | `model_dir` | 폴더 | `model.onnx`, `meta.json` 위치. 기본값 `models/current` |
@@ -99,8 +105,10 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
                               └ /lane_state → lane_follow → /drive_lane (백업: /scan_int 가 끊겼을 때) ┘
 ```
 
-전 구간을 `/scan_int`(LiDAR + 카메라 테이프를 합친 360° 가상 스캔) 위의 wall follow 로 달린다.
-자세한 실행 순서와 파라미터는 [docs/reactive.md](docs/reactive.md).
+전 구간을 `/scan_int`(LiDAR + 카메라 테이프를 합친 360° 가상 스캔) 위의 gap follow 로 달린다 (`safe.yaml` 의 `use_wall: false`, 11/26 결정).
+시뮬레이터에서 wall follow 는 급한 굽은 곳과 90° 테이프 코너를 넘지 못했다. `use_wall: true` 로 바꾸면 예전처럼 WALL 기본 + 장애물 때 GAP 이다.
+LANE 은 local_grid 가 죽어 `/scan_int` 가 끊겼을 때만 쓴다. AEB 는 실제 LiDAR `/scan_filtered` 만 본다.
+자세한 실행 순서와 파라미터는 [docs/reactive.md](docs/reactive.md). bag 으로 테이프 → 벽 변환만 보려면 `tape_replay.launch.py` (같은 문서 1절).
 
 | 패키지 | 하는 일 |
 | --- | --- |

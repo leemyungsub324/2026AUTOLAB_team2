@@ -15,7 +15,8 @@
 - 개발 PC 빌드: ./scripts/build.sh --packages-up-to bringup  (드라이버 제외)
 - 환경: source install/setup.bash  (zsh는 setup.zsh)
 - 실행: ros2 launch bringup race.launch.py profile:=safe   (safe | fast, use_model:=true 면 waypoint 모델 사용)
-- 시뮬레이터: ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP
+- 시뮬레이터: PYTHONNOUSERSITE=1 ros2 launch bringup stack.launch.py profile:=autolab mount_tf:=true  (절차: SIM_STACK.md)
+  시뮬레이터(f1sim_ms)는 ~/.local 의 numpy 2, 우리 노드(cv_bridge)는 시스템 numpy 1 을 쓴다. 우리 launch 에만 PYTHONNOUSERSITE=1 을 붙인다. zsh 는 setup.zsh 를 source 한다.
 - 테스트: python3 -m pytest  (ROS 없이 돌아간다)
 - 모터 비교표: python3 tools/motor_sim/compare.py
 
@@ -23,9 +24,9 @@
 - bringup: launch, config/safe.yaml, config/fast.yaml, mount.yaml(센서 위치) → static TF
 - msgs: LaneState.msg (waypoint 배열)
 - perception: scan_filter, lane_detector(영상 → BEV → 고전 waypoint, 테이프 벽 점), lane_model(BEV → 모델 waypoint)
-- local_grid: LiDAR + 테이프 점 → 360° 가상 스캔 /scan_int (WALL, GAP 이 본다. AEB 는 /scan_filtered 만)
+- local_grid: LiDAR + 테이프 점 → 360° 가상 스캔 /scan_int (GAP, WALL 이 본다. AEB 는 /scan_filtered 만)
 - control: wall_follow, gap_follow, lane_follow(경로 선택 + pure pursuit)
-- mode_manager: WALL/GAP/STOP 선택 + AEB, /drive 발행. LANE 은 /scan_int 가 끊겼을 때의 백업
+- mode_manager: 모드 선택 + AEB, /drive 발행. 기본은 GAP 하나로 전 구간 (use_wall: false, 11/26). LANE 은 /scan_int 가 끊겼을 때의 백업
 - tools/motor_sim: 모터 상수 → v_max, a_max, 랩타임. training/: 모델 학습 절차. 둘 다 ROS 패키지가 아니다.
 - models/: 학습한 모델. 커밋하지 않는다.
 - src/external: vcs import로 받는 외부 드라이버. 절대 수정하지 말 것.
