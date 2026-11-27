@@ -51,7 +51,7 @@ ros2 run rqt_image_view rqt_image_view /flir_camera/image_raw       # 영상 창
 
 ```bash
 cd ~/2026AUTOLAB_team2
-./scripts/record_bag.sh camera lane_1       # 끝낼 때 Ctrl+C 한 번
+./scripts/record_bag.sh all lane_1       # 끝낼 때 Ctrl+C 한 번
 ```
 
 ### 녹화 요령
