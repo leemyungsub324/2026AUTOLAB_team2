@@ -10,6 +10,15 @@
 > **지금 주행(GAP 하나로 전 구간)에는 이 함수들이 없어도 된다.** 테이프를 벽으로 바꾸는 `tape_points` 는 이미 구현되어 있어서, 경고가 나도 `/tape_points` 는 계속 나온다.
 > 이 함수들은 **LANE 백업** (local_grid 가 죽어 `/scan_int` 가 끊겼을 때)과 **학습 라벨**에 쓰인다. 12/3 전에 끝내 둔다.
 
+## 🚗 차가 움직이려면 꼭 필요한 것
+
+| 어디서 | 할 일 | 비고 |
+| --- | --- | --- |
+| 시뮬레이터 | 없음 | `tape_points` 가 이미 구현돼 있다. 아래 차선 함수는 LANE 백업용이다 |
+| 실차 | `ost.yaml` 체커보드 재보정 | 지금 값은 IRCV 예제 값이다. 틀리면 BEV 가 휘어 테이프 벽이 엉뚱한 곳에 찍히고, GAP 이 테이프를 넘거나 피한다 |
+| 실차 | 테이프 HSV 값을 실제 bag 으로 맞추기 | `safe.yaml` 의 `tape_hsv_low`, `tape_hsv_high` (11/24 bag 기준 값이 들어 있다). 맞출 때 `test_tape.py` 가 통과해야 한다. 테이프가 안 잡히면 `/scan_int` 에 테이프 벽이 없어 트랙을 벗어난다 |
+| 실차 | 카메라 높이·pitch 실측 → `mount.yaml` | BEV 거리 정확도. `mount.yaml` 한 곳에서만 고친다 |
+
 | 순서 | 파일 | 함수 | 쓰이는 곳 |
 | --- | --- | --- | --- |
 | 1 | [lane.py](../src/perception/perception/core/lane.py#L35) | `lane_mask` | BEV → 노란 테이프 마스크. 이 경고의 원인 |
@@ -50,6 +59,7 @@ ros2 topic echo /lane_state                                         # valid, num
 - [ ] `pure_pursuit` 테스트 통과
 - [ ] 시뮬레이터 차선 구간에서 `/lane_state` 의 waypoint 가 차선 가운데에 찍힘
 - [ ] 실제 bag(11/24)으로 같은 확인
+- [ ] 실차: `ost.yaml` 재보정, 테이프 HSV 실제 bag 으로 맞춤, `mount.yaml` 카메라 높이·pitch 실측
 ## 테이프 분할 모델: 결정 사항과 남은 결정 (11/27, reactive 브랜치 기준)
 
 reactive 브랜치에서 카메라가 하는 일은 **노란 테이프를 벽 점(`/tape_points`)으로 바꾸는 것**이다.

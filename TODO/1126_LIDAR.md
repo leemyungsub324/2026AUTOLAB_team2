@@ -1,5 +1,16 @@
 # 📡 11/26 라이다 담당 TODO: 시뮬레이터에서 차가 서 있는 이유
 
+> **담당 범위 (11/27)**: LiDAR 입력(`scan_filter`) → 벽·장애물 클러스터링(`cluster_scan`, `find_obstacles`) → 회피 명령(`gap_follow`, 나중에 `wall_follow`).
+> `mode_manager`(모드 판단, AEB)는 통합 담당이 맡는다 ([1126_INTEGRATION.md](1126_INTEGRATION.md)). 클러스터 결과를 `mode_manager` 가 받아 쓴다.
+
+## 🚗 차가 움직이려면 꼭 필요한 것
+
+| 어디서 | 할 일 | 비고 |
+| --- | --- | --- |
+| 시뮬레이터 | gap 함수 5개 (아래 2번) | **이게 없으면 무조건 안 움직인다.** `gap_follow` 노드가 첫 스캔에 죽는다 |
+| 시뮬레이터 | `cluster_scan`, `find_obstacles` (아래 1번) | 지금은 이것도 없으면 STOP. 통합 담당이 GAP 단일 체제에서 클러스터링을 건너뛰기로 하면([1126_INTEGRATION.md](1126_INTEGRATION.md) 1번) 주행에는 필요 없어진다. 그래도 장애물 판단용으로 끝낸다 |
+| 실차 | `scan_filter` 장착 보정 확인 | [safe.yaml](../src/bringup/config/safe.yaml) `scan_filter:` 의 `yaw_offset_deg`, `flip`, `range_min`, `fov_deg` 는 아직 "실측" 표시만 있다. 차 앞 물체가 각도 0, 왼쪽 물체가 + 로 나오는지 rviz 로 본다. 틀리면 GAP 이 반대로 꺾는다 |
+
 > **상황 (11/26)**: 시연 트랙 시뮬레이터와 우리 스택이 연결됐다 ([SIM_STACK.md](../SIM_STACK.md)). 센서 데이터는 다 들어온다.
 > 그런데 차가 안 움직인다. 아래 함수가 아직 비어 있어서 `mode_manager` 가 계속 STOP을 낸다.
 >
@@ -57,4 +68,5 @@ PYTHONNOUSERSITE=1 ros2 launch bringup stack.launch.py profile:=autolab mount_tf
 - [ ] gap 함수 5개 테스트 통과
 - [ ] 시뮬레이터에서 `STOP: NotImplementedError` 없이 GAP 모드로 주행
 - [ ] 시연 트랙 한 바퀴 완주 (rviz 화면 녹화)
+- [ ] 실차: `scan_filter` 각도 0 = 정면, 왼쪽 = + 확인 (rviz)
 - [ ] (나중) wall 함수 4개

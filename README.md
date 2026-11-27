@@ -50,7 +50,7 @@ python3 -m pytest                                                    # 전체 �
 | [week12_MOTOR_CONTROL.md](TODO/week12_MOTOR_CONTROL.md) | VESC Tool, 서보 센터, ERPM 게인, 조향 한계, 모터 비교표 |
 | [week13_CONTROL.md](TODO/week13_CONTROL.md) | 11/24 bag 분석, odom 부호와 AEB, 모터 스톨, 직진, lookahead |
 | [week13_rosbag.md](TODO/week13_rosbag.md) | 13주차 rosbag 수집 |
-| [1126_LIDAR.md](TODO/1126_LIDAR.md), [1126_CONTROL.md](TODO/1126_CONTROL.md), [1126_CAMERA.md](TODO/1126_CAMERA.md) | 11/26 시뮬레이터 연결 후, 차가 움직이려면 채워야 할 함수 (담당별) |
+| [1126_LIDAR.md](TODO/1126_LIDAR.md), [1126_CONTROL.md](TODO/1126_CONTROL.md), [1126_CAMERA.md](TODO/1126_CAMERA.md), [1126_INTEGRATION.md](TODO/1126_INTEGRATION.md) | 11/26 시뮬레이터 연결 후, 차가 움직이려면 채워야 할 함수 (담당별) |
 | [vscode_ubuntu.md](TODO/vscode_ubuntu.md), [vscode_wsl.md](TODO/vscode_wsl.md) | 노트북 VS Code로 젯슨에 접속하고 비밀번호 없이 git push 하기 |
 
 카메라 담당은 IRCV 3주차 `camsim/real.py`, `camsim/pure_pursuit.py` 가 같은 일을 한다. 좌표 변환은 `perception/core/camera.py` 에 이미 있다.
