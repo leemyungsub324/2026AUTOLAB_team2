@@ -80,14 +80,85 @@ python3 scripts/speed_report.py bags/<이름>      # "odom 부호", "/sensors/co
 ### 1-2. 고치기 (컨트롤 담당)
 
 > [!IMPORTANT]
-> **11/24 현재 고치지 않은 상태다.** 레포의 코드와 config는 그대로 두었다. 1-1로 원인을 확인한 뒤 컨트롤 담당이 방법을 골라 고친다.
+> **11/26 config로 고쳤다. 실차 확인은 아직이다 (아래 1-3).**
+> 원인: 설치된 `src/external/f1tenth_system/vesc/vesc_ackermann/src/vesc_to_odom.cpp` 102줄이
+> `v = (-ERPM - offset) / gain` 으로 VESC가 보고한 ERPM의 부호를 뒤집는다. 명령 쪽(`ackermann_to_vesc.cpp`)은 뒤집지 않는다.
+> 그래서 위 표의 첫 줄(+ + −)이다.
 
-`src/external` 의 드라이버는 고치지 않는다 (CLAUDE.md). 방법은 두 가지다.
+고친 방법: `motor_3300.yaml`, `motor_4100.yaml` 에서 **`/vesc_to_odom_node` 에만** 게인과 오프셋을 반대 부호로 준다 (게인 −4614, 오프셋 0).
+명령 쪽은 +4614 그대로라 차가 가는 방향은 바뀌지 않는다. yaw rate(속도 × tan(조향) / 휠베이스)와 적분 위치도 함께 바로잡힌다.
+드라이버 소스와 mode_manager 는 건드리지 않았다.
 
-- **mode_manager에서 뒤집기**: `odom_speed_sign` 같은 파라미터를 두고 `/odom` 속도에 곱한다. `safe.yaml` 에 값을 두고(규칙 3), core 함수를 바꾸면 테스트도 같이 쓴다(규칙 6).
-- **VESC 쪽에서 맞추기**: 모터 방향과 `speed_to_erpm_gain` 부호를 VESC Tool에서 함께 뒤집는다. 명령과 보고가 같이 바뀌는지 바퀴를 띄우고 확인해야 한다.
+> [!WARNING]
+> **게인을 다시 재면(5절) 두 곳을 함께 고친다.** `/**` 의 게인이 G 면 `/vesc_to_odom_node` 는 −G, 오프셋도 반대 부호.
+> 한쪽만 고치면 `test_config.py::test_odom_gain_undoes_the_driver_sign_flip` 가 실패한다.
 
-확인: 다시 녹화해서 `speed_report.py` 의 odom 부호가 `+1` 이고, `test_drive_stats.py` 의 샘플을 새 bag으로 바꾼다 (2-4).
+### 1-3. 실차 확인 체크리스트 (컨트롤 담당, 바퀴를 띄운 상태부터)
+
+모든 터미널에서 먼저:
+
+```bash
+export ROS_DOMAIN_ID=2
+cd ~/2026AUTOLAB_team2
+source install/setup.bash
+```
+
+**0. 게인이 제대로 올라갔는지** (드라이버를 켠 뒤, 차는 멈춘 채)
+
+```bash
+export ROS_DOMAIN_ID=2
+ros2 param get /vesc_to_odom_node speed_to_erpm_gain       # -4614.0 이어야 한다
+ros2 param get /ackermann_to_vesc_node speed_to_erpm_gain  # 4614.0 이어야 한다
+```
+
+- [ ] odom 노드 −4614, 명령 노드 +4614
+
+**1. 바퀴를 띄우고 전진** — 차를 받침대에 올려 바퀴가 바닥에 닿지 않게 한다.
+T3에서 1-1의 `ros2 topic pub ... speed: 0.6` 을 RB를 누른 채 3초, T4에서:
+
+```bash
+export ROS_DOMAIN_ID=2
+ros2 topic echo /odom --field twist.twist.linear.x    # 바퀴가 도는 동안 + 여야 한다
+```
+
+- [ ] 바퀴가 **앞으로** 돈다 (눈으로)
+- [ ] `linear.x` 가 **+** (0.6 근처)
+
+**2. 왼쪽으로 조향하고 전진** (바퀴는 띄운 채)
+
+```bash
+export ROS_DOMAIN_ID=2
+ros2 topic pub -r 20 /drive ackermann_msgs/msg/AckermannDriveStamped "{drive: {speed: 0.6, steering_angle: 0.3}}"
+ros2 topic echo /odom --field twist.twist.angular.z   # 다른 터미널. + 여야 한다 (반시계, REP-103)
+```
+
+- [ ] 앞바퀴가 **왼쪽**으로 꺾인다 (눈으로)
+- [ ] `angular.z` 가 **+**. − 면 서보 게인 부호 문제다 (속도 부호와 별개)
+
+**3. 바닥에서 타일 8칸(4.8 m) 직진** — 출발과 도착에서 odom 위치를 본다.
+
+```bash
+export ROS_DOMAIN_ID=2
+ros2 topic echo --once /odom --field pose.pose.position   # 출발 때 한 번, 도착 때 한 번
+```
+
+- [ ] 도착 x − 출발 x 가 **+**, 약 4.8 m
+- [ ] 크기가 10% 넘게 다르면 5절로 게인 **크기만** 보정 (부호는 그대로, 두 곳 함께)
+
+**4. 정지 장애물 앞에서 저속 접근** — 박스를 세우고 0.3~0.5 m/s 로 다가간다. 손은 RB에서 바로 뗄 수 있게.
+
+```bash
+export ROS_DOMAIN_ID=2
+ros2 topic echo /mode     # 박스 앞에서 STOP 이 나와야 한다
+```
+
+- [ ] 박스에 닿기 전에 선다
+- [ ] `/mode` 가 STOP, 그리고 T1(드라이버·스택 터미널) 로그에 `STOP: aeb` 가 찍힌다
+
+**5. 기록**
+
+- [ ] 1~4 를 녹화한 bag 으로 `python3 scripts/speed_report.py bags/<이름>` → "odom 부호: +1"
+- [ ] 2절 표에 한 줄 추가, `test_drive_stats.py` 의 샘플을 새 bag으로 바꾼다 (2-4)
 
 ---
 

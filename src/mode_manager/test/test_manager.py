@@ -147,6 +147,16 @@ class TestAeb:
             manager.on_scan(CLEAR_SCAN, ANGLES, t)
         assert manager.output(0.1).mode == Mode.WALL
 
+    def test_forward_odom_engages_even_with_zero_command(self):
+        # 11/24 bag 에서는 전진하는데 odom 이 − 라 TTC 가 inf, AEB 가 꺼져 있었다.
+        # 명령 속도는 0 으로 두고 odom(+0.5 m/s, 전진 +) 만으로 서는지 본다.
+        manager = forced()
+        manager.on_command(Mode.WALL, 0.0, 0.0, 0.0)
+        manager.on_odom(0.5, 0.0)
+        manager.on_scan(BLOCKED_SCAN, ANGLES, 0.0)
+        manager.on_scan(BLOCKED_SCAN, ANGLES, 0.05)
+        assert manager.output(0.05).reason == 'aeb'
+
     def test_uses_commanded_speed_when_odom_is_lost(self):
         manager = forced()
         manager.on_command(Mode.WALL, 0.0, 1.5, 0.0)  # odom 없음
