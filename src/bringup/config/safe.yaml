@@ -61,6 +61,10 @@ wall_follow:
 
 gap_follow:
   ros__parameters:
+    steer_mode: angle
+    wheelbase: 0.33
+    lidar_x: 0.27
+    pursuit_max_dist: 1.0
     fov_deg: 180.0
     max_range: 3.0
     window: 3                 # 키우면 경계가 번진다. disparity_threshold 도 같이 낮춘다
