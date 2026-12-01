@@ -64,7 +64,7 @@ ros2 topic hz /flir_camera/image_raw
       우리 `drivers.launch.py` 는 이 파일을 쓰지 않고 `camera.yaml` 만 읽으므로 영향이 없다. 카메라 설정은 `camera.yaml` 에서만 바꾼다.
 - [ ] 해상도가 640×400 인가? 컬러 모델이 비닝을 거부하면 `camera.yaml` 에서 `binning_x/y` 를 지운다 (1920×1200 으로 동작).
       **rosbag 을 뜨기 전에 해상도를 정한다.** 나중에 바꾸면 라벨과 모델을 다시 만들어야 한다.
-- [ ] 양쪽 테이프가 한 화면에 들어오는가? `camera.yaml` 의 `exposure_time` 을 현장 조명에 맞춘다.
+- [ ] 양쪽 테이프가 한 화면에 들어오는가? `camera.yaml` 은 자동 노출(`exposure_auto: "Continuous"`)이다. 흰 바닥이 하얗게 날아가면 `"Off"` 로 바꾸고 `exposure_time` 을 현장 조명에 맞춘다.
 - [ ] 차선 폭(테이프 중심 간격) ____ m → `safe.yaml` 의 `lane_width_m`
 - [ ] 체커보드로 내부 파라미터를 다시 구해 `bringup/config/ost.yaml` 을 바꾼다. 지금은 수업 예제 값이다.
 - [ ] BEV 확인: 곧은 차선 위에 차를 세우고 rviz 로 `/lane_bev` 를 본다. 두 테이프가 평행하고 간격이 실측 폭과 같은가?

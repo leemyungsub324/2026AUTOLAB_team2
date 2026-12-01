@@ -60,11 +60,20 @@ class TestAlwaysStopsWhenItCannotDecide:
         assert out.mode == Mode.STOP and out.speed == 0.0
 
     def test_lidar_blind(self):
-        manager = forced()
-        manager.on_command(Mode.WALL, 0.0, 1.0, 0.0)
-        manager.on_scan(DEAD_SCAN, ANGLES, 0.0)
-        out = manager.output(0.0)
+        manager = forced(n_blind=3)
+        for i in range(3):
+            manager.on_command(Mode.WALL, 0.0, 1.0, i * 0.05)
+            manager.on_scan(DEAD_SCAN, ANGLES, i * 0.05)
+        out = manager.output(0.1)
         assert out.mode == Mode.STOP and out.reason == 'lidar blind'
+
+    def test_short_blind_burst_does_not_stop(self):
+        # 덕트 앞에서는 빔이 한두 프레임 거의 다 빠진다. 그때마다 서면 차가 기어간다(1201_2018).
+        manager = forced(n_blind=3)
+        for i, scan in enumerate([DEAD_SCAN, DEAD_SCAN, CLEAR_SCAN, DEAD_SCAN, DEAD_SCAN]):
+            manager.on_command(Mode.WALL, 0.0, 1.0, i * 0.05)
+            manager.on_scan(scan, ANGLES, i * 0.05)
+            assert manager.output(i * 0.05).mode == Mode.WALL
 
     def test_exception_in_observe_stops_the_car(self):
         # cluster_scan 이 아직 stub이어도 차는 달리지 않고 이유를 남겨야 한다.
@@ -114,6 +123,15 @@ class TestSelectsOneController:
         manager.on_command(Mode.WALL, 1.0, 1.0, 0.0)
         manager.on_scan(CLEAR_SCAN, ANGLES, 0.0)
         assert manager.output(0.0).steer == pytest.approx(np.radians(20.0))
+
+    def test_right_steering_has_its_own_limit(self):
+        # 서보 한계(servo_max) 때문에 오른쪽은 왼쪽보다 덜 꺾인다.
+        manager = forced(max_steer_deg=20.0, max_steer_right_deg=13.0)
+        manager.on_scan(CLEAR_SCAN, ANGLES, 0.0)
+        manager.on_command(Mode.WALL, -1.0, 1.0, 0.0)
+        assert manager.output(0.0).steer == pytest.approx(np.radians(-13.0))
+        manager.on_command(Mode.WALL, 1.0, 1.0, 0.05)
+        assert manager.output(0.05).steer == pytest.approx(np.radians(20.0))
 
     def test_forced_mode_never_needs_clustering(self):
         # 제어기 하나만 시험할 때 다른 팀원의 stub 때문에 막히면 안 된다.
@@ -189,6 +207,23 @@ class TestAeb:
                 manager.on_scan(CLEAR_SCAN, ANGLES, t)
             assert not manager.aeb.active
             assert manager.output(3.0).mode == Mode.GAP
+
+    def test_box_beside_the_straight_path_engages_only_when_steering_toward_it(self):
+        # 왼쪽 앞 박스. 직진이면 경로 밖, 왼쪽으로 꺾고 있으면 경로 위다.
+        side_box = raycast(ANGLES, np.vstack([corridor(2.0), box(0.5, 0.45, 0.2, 0.2)]))
+        results = {}
+        for steer in (0.0, np.radians(20.0)):
+            manager = forced(max_steer_deg=20.0)
+            manager.on_odom(1.5, 0.0)
+            manager.on_command(Mode.WALL, steer, 1.0, 0.0)
+            manager.on_scan(CLEAR_SCAN, ANGLES, 0.0)
+            manager.output(0.0)                      # 이 조향이 AEB 경로의 기준이 된다
+            for t in (0.05, 0.1):
+                manager.on_command(Mode.WALL, steer, 1.0, t)
+                manager.on_scan(side_box, ANGLES, t)
+            results[steer] = manager.output(0.1).reason
+        assert results[0.0] == ''
+        assert results[np.radians(20.0)] == 'aeb'
 
     def test_keeps_steering_while_stopped(self):
         manager = self.braking_manager()
@@ -302,7 +337,8 @@ class TestSpeedLimits:
         manager = self.ready()
         self.drive(manager, 1.0, 0.0)
         self.drive(manager, 1.0, 0.1)
-        manager.on_scan(DEAD_SCAN, ANGLES, 0.2)
+        for _ in range(manager.p.n_blind):
+            manager.on_scan(DEAD_SCAN, ANGLES, 0.2)
         assert manager.output(0.2).speed == 0.0
         assert self.drive(manager, 1.0, 0.3) == pytest.approx(0.3)   # 다시 min_speed 부터
 

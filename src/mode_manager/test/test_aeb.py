@@ -1,45 +1,79 @@
 """AEB 테스트."""
+import pathlib
+
 import numpy as np
 import pytest
 
-from mode_manager.core.aeb import AebLatch, front_distance, min_ttc, valid_ratio
+from mode_manager.core.aeb import AebLatch, front_distance, path_ttc, valid_ratio
 from perception.core.synth import beam_angles, box, corridor, raycast
 
 
-class TestMinTtc:
+SAMPLES = pathlib.Path(__file__).parents[3] / 'data' / 'samples'
+WHEELBASE, LIDAR_X, HALF_WIDTH = 0.323, 0.27, 0.2
+
+
+def ttc(ranges, angles, speed, steer=0.0, margin=0.0, fov_deg=180.0):
+    return path_ttc(ranges, angles, speed, steer, WHEELBASE, LIDAR_X, HALF_WIDTH, margin, fov_deg)
+
+
+class TestPathTtc:
     ANGLES = np.radians(np.array([-60.0, 0.0, 60.0]))
 
     def test_head_on(self):
+        # LiDAR 앞 2 m, 앞끝 = LiDAR(margin 0) → 남은 거리 2 m
         ranges = np.array([np.nan, 2.0, np.nan])
-        assert min_ttc(ranges, self.ANGLES, 2.0, 180.0, 0.0) == pytest.approx(1.0)
+        assert ttc(ranges, self.ANGLES, 2.0) == pytest.approx(1.0)
 
     def test_margin_is_subtracted(self):
         ranges = np.array([np.nan, 2.0, np.nan])
-        assert min_ttc(ranges, self.ANGLES, 2.0, 180.0, 0.5) == pytest.approx(0.75)
+        assert ttc(ranges, self.ANGLES, 2.0, margin=0.5) == pytest.approx(0.75)
 
     def test_inside_margin_is_zero_not_negative(self):
         ranges = np.array([np.nan, 0.1, np.nan])
-        assert min_ttc(ranges, self.ANGLES, 2.0, 180.0, 0.5) == 0.0
-
-    def test_angled_beam_closes_slower(self):
-        ranges = np.array([np.nan, np.nan, 2.0])
-        assert min_ttc(ranges, self.ANGLES, 2.0, 180.0, 0.0) == pytest.approx(2.0)
+        assert ttc(ranges, self.ANGLES, 2.0, margin=0.5) == 0.0
 
     @pytest.mark.parametrize('speed', [0.0, -1.0])
     def test_not_moving_forward_is_infinite(self, speed):
-        assert min_ttc(np.ones(3), self.ANGLES, speed, 180.0, 0.0) == np.inf
+        assert ttc(np.ones(3), self.ANGLES, speed) == np.inf
 
     def test_nan_is_ignored(self):
-        assert min_ttc(np.full(3, np.nan), self.ANGLES, 2.0, 180.0, 0.0) == np.inf
+        assert ttc(np.full(3, np.nan), self.ANGLES, 2.0) == np.inf
+
+    def test_points_off_the_straight_path_are_ignored(self):
+        # 예전 방식은 60° 방향 2 m 를 TTC 2초로 봤다. 직진 경로(반폭 0.2 m) 밖이다.
+        ranges = np.array([np.nan, np.nan, 2.0])
+        assert ttc(ranges, self.ANGLES, 2.0) == np.inf
+
+    def test_box_on_the_curved_path_is_seen_only_when_turning_toward_it(self):
+        # 왼쪽 앞의 박스. 후륜축 기준 (1.0, 0.6) 은 반지름 R 원 위에 있다: x² + (y − R)² = R²
+        x, y = 1.0, 0.6
+        radius = (x ** 2 + y ** 2) / (2.0 * y)
+        steer = np.arctan(WHEELBASE / radius)
+        angles = beam_angles()
+        ranges = raycast(angles, box(x - LIDAR_X, y, 0.1, 0.1))
+        assert ttc(ranges, angles, 1.0, steer=0.0) == np.inf
+        assert ttc(ranges, angles, 1.0, steer=-steer) == np.inf     # 반대로 꺾으면 경로 밖
+        turning = ttc(ranges, angles, 1.0, steer=steer)
+        arc = radius * np.arctan2(x, radius - y)                     # 후륜축이 박스까지 도는 호
+        assert turning == pytest.approx(arc - LIDAR_X, abs=0.1)
 
     def test_beams_outside_fov_are_ignored(self):
-        ranges = np.array([0.1, 2.0, 0.1])
-        assert min_ttc(ranges, self.ANGLES, 2.0, 60.0, 0.0) == pytest.approx(1.0)
+        ranges = np.array([np.nan, 2.0, np.nan])
+        angles = np.radians(np.array([-60.0, 40.0, 60.0]))
+        assert ttc(ranges, angles, 2.0, fov_deg=60.0) == np.inf
 
     def test_driving_along_a_corridor_does_not_look_like_a_crash(self):
         angles = beam_angles()
         ranges = raycast(angles, corridor(1.2))
-        assert min_ttc(ranges, angles, 1.5, 60.0, 0.1) > 0.4
+        assert ttc(ranges, angles, 1.5, margin=0.1, fov_deg=60.0) == np.inf
+
+    def test_real_scan_wall_at_fov_edge(self):
+        # 1201_2021 23.27초. 왼쪽 30° 0.5 m 의 덕트에 AEB 가 걸렸다. 그때 조향은 왼쪽 2.4° 로
+        # 그 벽 쪽이었으니 멈춘 것이 맞다. 직진 중이었다면 경로 밖이라 멈추지 않아야 한다.
+        ranges, angles = np.load(SAMPLES / '1201_2021' / 'scan_aeb_edge.npy').T.astype(float)
+        engage = 0.6   # safe.yaml ttc_engage_s
+        assert ttc(ranges, angles, 0.71, steer=np.radians(2.4), margin=0.15, fov_deg=60.0) < engage
+        assert ttc(ranges, angles, 0.71, steer=0.0, margin=0.15, fov_deg=60.0) > engage
 
 
 class TestFrontDistance:
@@ -59,10 +93,29 @@ class TestFrontDistance:
         assert front_distance(ranges, angles, 0.2) == np.inf
 
 
-def test_valid_ratio():
-    angles = np.radians(np.array([-10.0, 0.0, 10.0, 100.0]))
-    ranges = np.array([1.0, np.nan, np.nan, 1.0])
-    assert valid_ratio(ranges, angles, 60.0) == pytest.approx(1.0 / 3.0)
+class TestValidRatio:
+
+    def test_counts_single_beams_without_fill(self):
+        angles = np.radians(np.array([-10.0, 0.0, 10.0, 100.0]))
+        ranges = np.array([1.0, np.nan, np.nan, 1.0])
+        assert valid_ratio(ranges, angles, 60.0, 0.0) == pytest.approx(1.0 / 3.0)
+
+    def test_fill_counts_beams_next_to_a_valid_one(self):
+        angles = np.radians(np.arange(-30.0, 31.0, 1.0))
+        ranges = np.full(angles.size, np.nan)
+        ranges[::5] = 1.0                      # 5° 마다 한 빔만 유효
+        assert valid_ratio(ranges, angles, 60.0, 0.0) < 0.25
+        assert valid_ratio(ranges, angles, 60.0, 3.0) == pytest.approx(1.0)
+
+    def test_dead_lidar_stays_blind_with_fill(self):
+        angles = beam_angles()
+        assert valid_ratio(np.full(angles.size, np.nan), angles, 60.0, 3.0) == 0.0
+
+    def test_real_duct_scan_is_not_blind_with_fill(self):
+        # 1201_2018 39.1초: 덕트 통로 정면 ±30° 유효 빔 2.4%. 예전 규칙(5% 미만)이면 STOP 이었다.
+        ranges, angles = np.load(SAMPLES / '1201_2018' / 'scan_blind.npy').T.astype(float)
+        assert valid_ratio(ranges, angles, 60.0, 0.0) < 0.05
+        assert valid_ratio(ranges, angles, 60.0, 3.0) >= 0.05
 
 
 class TestAebLatch:

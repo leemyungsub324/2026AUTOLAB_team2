@@ -26,7 +26,12 @@ lane_detector:
     bev_x_range_m: [0.2, 4.0]
     bev_y_range_m: [-1.5, 1.5]
     bev_res_m: 0.01
-    hsv_low: [20, 80, 80]     # 현장 사진으로 튜닝
+    # 2026-12-01 bag(2018~2024) 실측. 어두운 바닥의 테이프는 H 26~27, S 77~114, V 43~57 인데
+    # 갈색 덕트 주름도 H 21~25, S 67~83, V 48~58 이라 HSV 만으로는 둘을 못 가른다.
+    # BEV 프레임 1,100장 비교 (valid 비율, 덕트 통로 / 벽 없는 테이프 구간):
+    #   [20, 80, 80] 0.15 / 0.34,  [20, 60, 40] 0.94 / 0.84 (덕트 오검출),  [24, 80, 50] 0.22 / 0.50
+    # 덕트 오검출을 크게 늘리지 않는 선에서 [24, 80, 50] 을 쓴다. 자동 노출로 찍은 bag 이 생기면 다시 잰다.
+    hsv_low: [24, 80, 50]
     hsv_high: [35, 255, 255]  # 현장 사진으로 튜닝
     min_pixels: 200
     lane_width_m: 1.2         # 시연 트랙 차선 폭 1.2 m (11/26 확인). 좌우 테이프 중심 사이를 실측해 고친다
@@ -152,10 +157,17 @@ mode_manager:
     max_obstacle_len: 0.8     # 장애물 크기가 공지되면 수정
     alongside_x_behind: -0.3
     alongside_x_ahead: 0.5
-    alongside_half_width: 0.65 # 트랙 폭 1.2 m 의 절반 + 0.05
+    # 벽까지의 거리(1201 bag 측면 중앙값 0.64~0.70 m)보다 좁아야 한다. 덕트는 결측 때문에 짧은 조각으로
+    # 쪼개져서, 넓으면 벽 조각이 늘 "옆의 장애물"로 잡힌다. reactive 에서는 GAP → WALL(use_wall: true)과
+    # 차선 감시의 장애물 회피 판정(suppressed)이 이 값을 쓴다. (e4378e0, 1201 bag 분석)
+    alongside_half_width: 0.45
 
-    ttc_fov_deg: 60.0
+    # AEB 는 경로 위의 점만 보므로 시야는 넓게 둔다. ±30° 면 회전 중 경로 앞의 점을 못 본다.
+    # LiDAR blind 판정도 이 시야로 한다.
+    ttc_fov_deg: 120.0
     ttc_margin: 0.15          # LiDAR 중심에서 차 앞쪽 돌출부까지 약 0.15 m
+    wheelbase: 0.323          # 실측. vesc.yaml, lane_follow.wheelbase 와 같은 값
+    lidar_x: 0.27             # mount.yaml 이 만드는 base_link → laser 의 x (gap_follow.lidar_x 와 같은 값)
     ttc_engage_s: 0.6          # 0.4 m/s 바닥 제동 시험에서 확인
     n_aeb_engage: 2           # 20 Hz 스캔 기준 0.1초
     aeb_hold_s: 1.0
@@ -163,6 +175,8 @@ mode_manager:
     aeb_clear_half_width: 0.2 # 실측: 차 반폭 + 여유
     n_aeb_release: 5
     min_valid_ratio: 0.05
+    blind_fill_deg: 3.0       # 1201_2018 리플레이에서 blind 프레임 597 → 0
+    n_blind: 10               # 0.5초 연속일 때만 멈춘다. 덕트 앞의 순간 결측(최장 1.6초를 메운 뒤 0)으로는 서지 않는다
 
     # 선택된 제어기의 명령이 오면 바로 /drive 로 낸다. 타이머는 명령이 끊겼을 때 STOP 을 내는 감시용이다.
     watchdog_rate_hz: 50.0
@@ -175,7 +189,11 @@ mode_manager:
     min_speed: 0.3            # 실측: 3300 kV 모터가 고르게 도는 가장 느린 속도
     max_accel: 1.5            # 모터 a_max 보다 작게. tools/motor_sim 결과로 정한다
     max_decel: 3.0
-    max_steer_deg: 20.0
+    max_steer_deg: 20.0       # 왼쪽 한계
+    # 오른쪽 한계. motor_3300.yaml(게인 -1.2135, 오프셋 0.5728)과 vesc.yaml servo_max 0.85 로는
+    # -13.1° 에서 서보 명령이 잘린다(1201 bag 전부). 더 큰 명령은 odom 만 틀어지고 차는 더 꺾지 않는다.
+    # 서보가 기계적으로 더 돌 수 있으면 servo_max 를 올리고 이 값도 같이 올린다.
+    max_steer_right_deg: 13.0
     transition_s: 0.5
     max_steer_rate_deg: 90.0
 

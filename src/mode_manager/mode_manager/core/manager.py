@@ -9,7 +9,7 @@ from typing import List
 
 import numpy as np
 
-from mode_manager.core.aeb import AebLatch, front_distance, min_ttc, valid_ratio
+from mode_manager.core.aeb import AebLatch, front_distance, path_ttc, valid_ratio
 from mode_manager.core.fsm import Mode, ModeFSM
 from mode_manager.core.lane_monitor import MonitorLatch, monitor_deviation
 from mode_manager.core.observe import observe
@@ -42,16 +42,20 @@ class ManagerParams:
     alongside_x_ahead: float     # m
     alongside_half_width: float  # m
 
-    # AEB
+    # AEB. TTC 는 지금 조향으로 달릴 경로(폭 2×aeb_clear_half_width) 위의 점만 본다.
     ttc_fov_deg: float
-    ttc_margin: float            # m
+    ttc_margin: float            # m, LiDAR 에서 차 앞끝까지
+    wheelbase: float             # m, 경로 곡률 계산용. vesc.yaml 과 같은 값
+    lidar_x: float               # m, 후륜축에서 LiDAR 까지 (mount.yaml 의 laser x)
     ttc_engage_s: float          # s
     n_aeb_engage: int
     aeb_hold_s: float            # s
     aeb_clear_dist: float        # m
-    aeb_clear_half_width: float  # m
+    aeb_clear_half_width: float  # m, AEB 경로 반폭이자 해제 판단 통로 반폭
     n_aeb_release: int
-    min_valid_ratio: float       # 유효 빔이 이 비율 미만이면 LiDAR 이상으로 보고 멈춘다
+    min_valid_ratio: float       # 유효 빔이 이 비율 미만이면 LiDAR 이상으로 본다
+    blind_fill_deg: float        # 좌우 이 각도 안에 유효 빔이 있으면 그 빔도 유효로 센다
+    n_blind: int                 # 이상이 이만큼 연속이면 멈춘다
 
     # 출력. 선택된 제어기의 명령이 오면 바로 낸다. 타이머는 끊김 감시용이다.
     watchdog_rate_hz: float      # 감시 타이머 주기
@@ -64,7 +68,8 @@ class ManagerParams:
     min_speed: float             # m/s, 0이 아닌 명령의 하한. 모터가 이보다 느리게는 고르게 못 돈다
     max_accel: float             # m/s², 속도 명령이 올라가는 빠르기의 상한 (모터 a_max 근거)
     max_decel: float             # m/s², 속도 명령이 내려가는 빠르기의 상한. 정지는 제한 없이 바로 0
-    max_steer_deg: float
+    max_steer_deg: float         # 왼쪽(+) 조향 한계
+    max_steer_right_deg: float   # 오른쪽(−) 조향 한계, 양수로 적는다. 서보 한계(servo_max) 때문에 왼쪽과 다르다
     transition_s: float          # 모드 전환 후 조향 변화율을 제한할 시간
     max_steer_rate_deg: float    # deg/s
 
@@ -107,6 +112,7 @@ class ModeManager:
             p.ttc_engage_s, p.n_aeb_engage, p.aeb_hold_s, p.aeb_clear_dist, p.n_aeb_release)
         self.fault = None
         self.blind = False
+        self._blind_count = 0
         self._commands = {}
         self._grid_t = -np.inf
         self._odom_speed = 0.0
@@ -185,10 +191,17 @@ class ModeManager:
         """스캔 하나로 AEB와 모드를 갱신한다."""
         self._scan_t = now
         p = self.p
-        self.blind = valid_ratio(ranges, angles, p.ttc_fov_deg) < p.min_valid_ratio
+        # 덕트 앞에서는 빔이 순간적으로 거의 다 빠질 때가 있다(1201_2018: 597 프레임, 최장 1.6초).
+        # 이웃 빔으로 메우고, n_blind 프레임 연속일 때만 눈이 멀었다고 본다.
+        looks_blind = valid_ratio(
+            ranges, angles, p.ttc_fov_deg, p.blind_fill_deg) < p.min_valid_ratio
+        self._blind_count = self._blind_count + 1 if looks_blind else 0
+        self.blind = self._blind_count >= p.n_blind
 
         was_active = self.aeb.active
-        ttc = min_ttc(ranges, angles, self._current_speed(now), p.ttc_fov_deg, p.ttc_margin)
+        ttc = path_ttc(
+            ranges, angles, self._current_speed(now), self._last_steer, p.wheelbase,
+            p.lidar_x, p.aeb_clear_half_width, p.ttc_margin, p.ttc_fov_deg)
         front = front_distance(ranges, angles, p.aeb_clear_half_width)
         if self.aeb.update(ttc, front, now):
             return  # 멈춰 있는 동안에는 모드를 바꾸지 않는다. 해제되면 이전 모드로 돌아간다.
@@ -224,8 +237,8 @@ class ModeManager:
             return Output(self._last_steer, 0.0, Mode.STOP, reason)
 
         steer, speed, _ = self._commands[self.fsm.mode]
-        max_steer = np.radians(self.p.max_steer_deg)
-        steer = float(np.clip(steer, -max_steer, max_steer))
+        steer = float(np.clip(
+            steer, -np.radians(self.p.max_steer_right_deg), np.radians(self.p.max_steer_deg)))
         if now - self._transition_t < self.p.transition_s:
             steer = limit_rate(
                 self._last_steer, steer, np.radians(self.p.max_steer_rate_deg), dt)

@@ -14,14 +14,15 @@ def cluster(x, y, length):
 
 
 class TestObstacleAlongside:
-    ARGS = dict(x_behind=-0.3, x_ahead=0.5, half_width=0.8, max_len=0.8)
+    ARGS = dict(x_behind=-0.3, x_ahead=0.5, half_width=0.45, max_len=0.8)
 
-    @pytest.mark.parametrize('x, y', [(0.0, 0.5), (0.3, -0.5), (-0.2, 0.7)])
+    @pytest.mark.parametrize('x, y', [(0.0, 0.3), (0.3, -0.4), (-0.2, 0.4)])
     def test_short_cluster_next_to_the_car(self, x, y):
         assert obstacle_alongside([cluster(x, y, 0.3)], **self.ARGS)
 
-    @pytest.mark.parametrize('x, y', [(1.0, 0.5), (-1.0, 0.5), (0.0, 1.5)])
+    @pytest.mark.parametrize('x, y', [(1.0, 0.3), (-1.0, 0.3), (0.0, 1.5), (0.0, 0.65)])
     def test_outside_the_box(self, x, y):
+        # (0.0, 0.65): 덕트 벽 조각. 측면 벽까지의 실측 거리(1201 bag 0.64~0.70 m)는 상자 밖이어야 한다.
         assert not obstacle_alongside([cluster(x, y, 0.3)], **self.ARGS)
 
     def test_long_cluster_is_a_wall(self):
