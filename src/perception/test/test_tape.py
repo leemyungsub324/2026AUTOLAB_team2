@@ -89,3 +89,29 @@ def test_points_are_thinned_to_the_step():
     points, ids = blob_points(labels, *GEOM, step_m=0.05)
     assert set(ids.tolist()) == {3}
     assert 20 <= len(points) <= 60   # 1 cm 픽셀 1000개 → 5 cm 간격 약 40개
+
+
+def color_is_tape(hsv):
+    """HSV 한 색으로 칠한 조각이 safe.yaml 의 테이프 범위에 드는지."""
+    patch = cv2.cvtColor(np.full((10, 10, 3), hsv, dtype=np.uint8), cv2.COLOR_HSV2BGR)
+    return bool(yellow_mask(patch, P.tape_hsv_low, P.tape_hsv_high, 1).mean() > 127)
+
+
+@pytest.mark.parametrize('hsv', [
+    (27, 114, 57),   # 12/1 어두운 바닥의 테이프 (예전 [18, 55, 90] 에서는 V 때문에 탈락)
+    (26, 91, 55),
+    (28, 150, 200),  # 밝은 곳의 테이프
+])
+def test_measured_tape_colors_pass(hsv):
+    assert color_is_tape(hsv)
+
+
+@pytest.mark.parametrize('hsv', [
+    (14, 110, 150),  # 흰 바닥 위 덕트 테두리
+    (21, 80, 55),    # 갈색 덕트 주름 (중앙값)
+    (0, 0, 255),     # 포화된 흰 바닥
+    (100, 20, 30),   # 어두운 바닥
+    (28, 30, 120),   # 채도가 낮은 회색빛 반사
+])
+def test_measured_non_tape_colors_are_rejected(hsv):
+    assert not color_is_tape(hsv)

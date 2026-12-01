@@ -45,7 +45,10 @@ lane_detector:
     # 테이프 → 벽 점 (core/tape.py, local_grid 가 쓴다). 차선 waypoint 와 별개다.
     # HSV 는 폰 사진에서 잰 시작값이다. 11/24 FLIR BEV 4장(data/samples/1124_bev)에서 밝은·어두운 바닥 모두
     # 테이프를 잡는 것을 확인했다. 새 rosbag 으로 다시 맞춘다. 맞출 때는 test_tape.py 가 통과해야 한다.
-    tape_hsv_low: [18, 55, 90]
+    # 12/1 bag(1201_2018~2024) 실측: 어두운 바닥의 테이프는 H 26~27, S 77~114, V 43~57 이라 V 90 으로는 버려졌다.
+    # 갈색 덕트 주름(H 21~25, S 67~83, V 48~58)과 겹치므로 차선 hsv_low 와 같은 [24, 80, 50] 으로 둔다.
+    # 덕트는 LiDAR 에도 맞으므로 local_grid 의 drop_lidar_backed 가 한 번 더 거른다. test_tape.py 가 실측 색을 검사한다.
+    tape_hsv_low: [24, 80, 50]
     tape_hsv_high: [40, 255, 255]
     tape_open_px: 3
     tape_min_area_px: 100     # 11/24 테이프 없는 장면의 잡음 덩어리가 최대 89 px
