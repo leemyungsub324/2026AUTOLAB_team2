@@ -21,6 +21,8 @@ __pycache__/
 models/
 training/data/
 training/runs/
+# PyTorch 가중치(사전학습 포함). 어느 폴더에 있든 커밋하지 않는다.
+*.pth
 
 # CAD 원본은 크다. 공유 드라이브에 두고, 읽은 치수는 docs/hardware.md 에 적는다.
 *.step
