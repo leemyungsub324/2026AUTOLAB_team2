@@ -1,0 +1,13 @@
+# Generated experiment assets are shared separately.
+data/
+runs/
+pretrained/
+*.pt
+*.pth
+*.pth.part
+*.onnx
+*.engine
+*.plan
+*.zip
+*.db3
+*.mcap

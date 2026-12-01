@@ -1,0 +1,66 @@
+{
+  "best_epoch": 1,
+  "completed_epochs": 14,
+  "elapsed_s": 265.84037160873413,
+  "proxy_validation": {
+    "n": 22,
+    "mean_point_error_m": 0.013139724731445312,
+    "max_point_error_m": 0.03964782878756523,
+    "mean_lateral_error_m": 0.010830040089786053,
+    "lateral_1p5m_mae_m": 0.014211603440344334,
+    "lateral_1p5m_p95_m": 0.02412823773920536,
+    "per_distance_lateral_mae_m": [
+      0.005095211789011955,
+      0.0076276701875030994,
+      0.014211603440344334,
+      0.0234590582549572,
+      0.009397479705512524,
+      0.008070842362940311,
+      0.007948421873152256
+    ],
+    "per_distance_point_error_m": [
+      0.010043156333267689,
+      0.009093329310417175,
+      0.014461410231888294,
+      0.02464253455400467,
+      0.010787361301481724,
+      0.011956419795751572,
+      0.010993861593306065
+    ]
+  },
+  "partial_evaluation": {
+    "n": 64,
+    "valid_points": 189,
+    "mean_point_error_m": 0.40123671293258667,
+    "mean_lateral_error_m": 0.39376044273376465,
+    "valid_counts_per_distance": [
+      64,
+      64,
+      50,
+      10,
+      1,
+      0,
+      0
+    ],
+    "lateral_1p5m_mae_m": 0.49958083033561707
+  },
+  "train": {
+    "n": 133,
+    "valid_points": 701,
+    "mean_point_error_m": 0.029566379263997078,
+    "mean_lateral_error_m": 0.02841387689113617,
+    "valid_counts_per_distance": [
+      133,
+      133,
+      127,
+      100,
+      76,
+      68,
+      64
+    ],
+    "lateral_1p5m_mae_m": 0.02738795429468155
+  },
+  "qualified_for_vehicle": false,
+  "reference": "automatic unreviewed labels, not independent real ground truth",
+  "onnx_parity_max_abs": 2.384185791015625e-07
+}

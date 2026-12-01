@@ -1,0 +1,7 @@
+{
+  "n_valid_at_1p5m": 50,
+  "automatic_label_y_std_m": 0.27758314996712163,
+  "v1_prediction_y_std_m": 0.0021970865944906095,
+  "v2_prediction_y_std_m": 0.012332762422664456,
+  "note": "Diagnostic on previously inspected partial evaluation, not independent ground truth or calibrated confidence."
+}

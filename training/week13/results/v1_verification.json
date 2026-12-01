@@ -1,0 +1,17 @@
+{
+  "checkpoint_reloaded": true,
+  "input_shape": [
+    1,
+    3,
+    380,
+    300
+  ],
+  "output_shape": [
+    1,
+    14
+  ],
+  "independent_reload_parity_max_abs": 2.384185791015625e-07,
+  "onnx_sha256": "c91697ea2642b3f8a3e5dada56b3335dcc9a9f147916cba7d0100a2542e559ca",
+  "prediction_count": 86,
+  "qualified_for_vehicle": false
+}
