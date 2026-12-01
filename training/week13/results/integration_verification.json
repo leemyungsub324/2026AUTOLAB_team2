@@ -1,0 +1,20 @@
+{
+  "verified_on": "2026-12-01",
+  "reproduced_label_csvs": [
+    "all_valid/labels.csv",
+    "dataset/labels.csv",
+    "partial/labels_with_valid_mask.csv"
+  ],
+  "complete": 282,
+  "selected": 64,
+  "partial": 179,
+  "source_bev_hashes_verified": true,
+  "review_page_built": true,
+  "onnx_validation_frames": 22,
+  "onnx_max_abs_difference": 2.384185791015625e-07,
+  "tests_passed": 200,
+  "expected_failures_for_existing_stubs": 121,
+  "checked_in_weights_or_data": false,
+  "jetson_tested": false,
+  "qualified_for_vehicle": false
+}

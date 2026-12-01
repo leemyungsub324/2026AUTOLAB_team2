@@ -1,0 +1,9 @@
+{
+  "reloaded_checkpoint": true,
+  "reloaded_onnx": true,
+  "no_image_hash_overlap": true,
+  "mask_and_reflection_checks_passed": true,
+  "reload_parity_max_abs": 2.086162567138672e-07,
+  "model_sha256": "1d3fc0664d9830a977e053a9657d8b48f71b16aed2e6711e1da44a1ffc842e28",
+  "qualified_for_vehicle": false
+}

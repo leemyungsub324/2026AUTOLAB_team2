@@ -1,0 +1,173 @@
+{
+  "best_epoch": 22,
+  "completed_epochs": 32,
+  "training_seconds": 325.8132133483887,
+  "train": {
+    "n": 64,
+    "mean_point_error_m": 0.005241475999355316,
+    "max_point_error_m": 0.018566694110631943,
+    "mean_lateral_error_m": 0.004503442440181971,
+    "lateral_1p5m_mae_m": 0.0036029312759637833,
+    "lateral_1p5m_p95_m": 0.011402777396142483,
+    "per_distance_lateral_mae_m": [
+      0.004587484057992697,
+      0.0037378494162112474,
+      0.0036029317416250706,
+      0.003974665887653828,
+      0.004592458717525005,
+      0.005121520254760981,
+      0.005907186772674322
+    ],
+    "per_distance_point_error_m": [
+      0.005196705460548401,
+      0.004518052563071251,
+      0.004466223064810038,
+      0.004740430973470211,
+      0.005368680693209171,
+      0.005863096099346876,
+      0.006537141278386116
+    ]
+  },
+  "proxy_validation": {
+    "n": 22,
+    "mean_point_error_m": 0.08008816093206406,
+    "max_point_error_m": 0.12715253233909607,
+    "mean_lateral_error_m": 0.08005870133638382,
+    "lateral_1p5m_mae_m": 0.06795316189527512,
+    "lateral_1p5m_p95_m": 0.07281374931335449,
+    "per_distance_lateral_mae_m": [
+      0.03528518229722977,
+      0.051877960562705994,
+      0.06795316189527512,
+      0.0822884663939476,
+      0.0964992493391037,
+      0.1076730489730835,
+      0.11883389949798584
+    ],
+    "per_distance_point_error_m": [
+      0.03542207181453705,
+      0.051919206976890564,
+      0.06796790659427643,
+      0.08229347318410873,
+      0.0965050533413887,
+      0.10767508298158646,
+      0.11883433163166046
+    ]
+  },
+  "baselines": {
+    "training_mean_waypoints": [
+      [
+        1.0012778043746948,
+        -0.029842864722013474
+      ],
+      [
+        1.250556230545044,
+        -0.04841039702296257
+      ],
+      [
+        1.499945044517517,
+        -0.06544587761163712
+      ],
+      [
+        1.749434471130371,
+        -0.08094649016857147
+      ],
+      [
+        1.9990146160125732,
+        -0.0949096828699112
+      ],
+      [
+        2.2486753463745117,
+        -0.10733319818973541
+      ],
+      [
+        2.498405694961548,
+        -0.11821505427360535
+      ]
+    ],
+    "constant_train_mean_validation": {
+      "n": 22,
+      "mean_point_error_m": 0.09445414692163467,
+      "max_point_error_m": 0.14409737288951874,
+      "mean_lateral_error_m": 0.09444809705018997,
+      "lateral_1p5m_mae_m": 0.08113174885511398,
+      "lateral_1p5m_p95_m": 0.08616597205400467,
+      "per_distance_lateral_mae_m": [
+        0.046300169080495834,
+        0.06429970264434814,
+        0.08113174885511398,
+        0.0967935100197792,
+        0.11128241568803787,
+        0.12459621578454971,
+        0.13673287630081177
+      ],
+      "per_distance_point_error_m": [
+        0.04631892219185829,
+        0.0643024891614914,
+        0.08113176375627518,
+        0.09679494053125381,
+        0.11128644645214081,
+        0.12460281699895859,
+        0.13674162328243256
+      ]
+    },
+    "straight_ahead_validation": {
+      "n": 22,
+      "mean_point_error_m": 0.016576279894403495,
+      "max_point_error_m": 0.02587400063928804,
+      "mean_lateral_error_m": 0.016576154272422775,
+      "lateral_1p5m_mae_m": 0.015685870735482735,
+      "lateral_1p5m_p95_m": 0.020720098633319136,
+      "per_distance_lateral_mae_m": [
+        0.016457304824143648,
+        0.015889302954416384,
+        0.015685870735482735,
+        0.015847016210583122,
+        0.016372736374085598,
+        0.01726301670582457,
+        0.018517832102423363
+      ],
+      "per_distance_point_error_m": [
+        0.016457406188542974,
+        0.015889424253413362,
+        0.01568600082250419,
+        0.01584714649844243,
+        0.01637286415957948,
+        0.01726314561422334,
+        0.01851797172411871
+      ]
+    }
+  },
+  "label_reference": "automatic pseudo-labels; errors are not independently measured real driving errors",
+  "qualified_for_vehicle": false,
+  "limitations": [
+    "64 training images and related adjacent frames",
+    "Original designated validation clip 2124 has no complete 7-point targets",
+    "2123 driving is a substitute/proxy validation bag, not a final test set",
+    "Static calibration +/-2cm criterion not fully passed",
+    "No Jetson timing/TensorRT/closed-loop driving test"
+  ],
+  "onnx_parity_max_abs": 2.384185791015625e-07,
+  "local_cpu_inference_ms": {
+    "median": 62.334800022654235,
+    "p95": 63.70890000835061,
+    "note": "This Windows CPU only, model inference excluding ROS/camera/IPM; not Jetson performance"
+  },
+  "partial_holdout_2124": {
+    "n": 64,
+    "valid_points": 189,
+    "mean_point_error_m": 0.443311032715811,
+    "mean_lateral_error_m": 0.4347369833237497,
+    "valid_counts_per_distance": [
+      64,
+      64,
+      50,
+      10,
+      1,
+      0,
+      0
+    ],
+    "lateral_1p5m_mae_m": 0.554892920186709,
+    "note": "Masked error only on available automatic single/two-line inferred targets. Unobserved far targets are not evaluated."
+  }
+}
