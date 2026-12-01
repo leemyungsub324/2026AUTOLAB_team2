@@ -70,7 +70,8 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 - GAP → WALL: 장애물이 차 옆을 완전히 통과한 뒤 N프레임
 - WALL → LANE: 양쪽 파이프가 사라지고 노란 차선이 검출될 때
 - LANE → WALL: 양쪽 파이프가 N프레임 연속 감지될 때
-- STOP: TTC가 임계값 아래로 떨어지면 모든 모드보다 우선한다. LANE 모드에서도 LiDAR AEB는 유지한다.
+- LANE → GAP: 차선을 N프레임 연속 놓쳤을 때 (벽 조건이 먼저). 남으면 차선 명령이 끊겨 STOP 에 갇힌다
+- STOP: 지금 조향의 경로 위 TTC가 임계값 아래로 떨어지면 모든 모드보다 우선한다. LANE 모드에서도 LiDAR AEB는 유지한다.
 
 ---
 

@@ -21,3 +21,11 @@ ros2 bag play bags/lap1 --topics /scan /flir_camera/image_raw /odom
 기본값은 `/scan_filtered` 를 저장하므로 스캔은 REP-103 좌표이고 무효 빔은 NaN이다.
 
 아직 실제 트랙 데이터가 없어서 지금 테스트는 `perception/core/synth.py` 의 가짜 스캔을 쓴다.
+
+2026-12-01 실차 bag 에서 고른 스캔 (`/scan_filtered`, 형식은 위와 같다). 검은 덕트 벽 때문에 빔의 절반 이상이 NaN 이다.
+
+| 파일 | 장면 | 쓰는 테스트 |
+| --- | --- | --- |
+| `1201_2018/scan_blind.npy` | 39.1초, 덕트 통로. 정면 ±30° 유효 빔 2.4% | `test_aeb.py` (LiDAR blind 판정) |
+| `1201_2021/scan_aeb_edge.npy` | 23.3초, 왼쪽 30° 0.5 m 덕트에 AEB 작동 (조향 왼쪽 2.4°) | `test_aeb.py` (경로 TTC) |
+| `1201_2023/scan_sparse_walls.npy` | 44.5초, LANE 교착 중의 덕트 통로. 오른쪽 벽 유효 빔 24% | `test_observe.py` (옆 벽 판정) |

@@ -6,9 +6,11 @@ flir_camera:
     frame_id: camera
     # 컬러 센서의 원본 형식. 토픽 인코딩은 bayer_rggb8 이고 lane_detector 가 BGR 로 바꾼다.
     pixel_format: "BayerRG8"
-    # 노출과 게인은 자동을 끄고 고정한다. 값이 흔들리면 차선 임계값도 흔들린다.
-    exposure_auto: "Off"
-    exposure_time: 5000.0   # us, 현장 조명에서 실측
+    # 게인은 고정한다(잡음). 노출은 자동이다. 값이 흔들리면 차선 임계값도 흔들리니 HSV 는 넉넉하게 둔다.
+    # 2026-12-01 bag: 고정 5000 us 에서 흰 바닥 구간은 픽셀의 61~76% 가 포화(V=255), 어두운 바닥은
+    # V 중앙값 30 이었다. 한 노출로 두 구간을 맞출 수 없어 자동 노출을 쓴다.
+    exposure_auto: "Continuous"
+    exposure_time: 5000.0   # us, exposure_auto 가 "Off" 일 때만 쓴다
     gain_auto: "Off"
     gain: 0.0
     # 이 해상도는 rosbag, IPM, 학습 데이터, 주행에서 모두 같아야 한다.

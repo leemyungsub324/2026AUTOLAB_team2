@@ -7,7 +7,7 @@ N = 3
 
 
 def make_fsm(initial):
-    return ModeFSM(initial, n_obstacle=N, n_clear=N, n_lane=N, n_walls=N)
+    return ModeFSM(initial, n_obstacle=N, n_clear=N, n_lane=N, n_walls=N, n_lane_lost=N)
 
 
 def obs(ahead=False, alongside=False, left=True, right=True, lane=False):
@@ -80,6 +80,26 @@ class TestLaneToWall:
         # 카메라 구간에는 GAP으로 가지 않는다. 위험하면 AEB가 멈춘다.
         fsm = make_fsm(Mode.LANE)
         assert feed(fsm, obs(ahead=True, left=False, right=False, lane=True), N * 5) == Mode.LANE
+
+
+class TestLaneLost:
+    """차선을 잃으면 LANE 에 남지 않는다. 남으면 lane_follow 가 명령을 끊어 STOP 에 갇힌다."""
+
+    def test_goes_to_gap_without_walls(self):
+        fsm = make_fsm(Mode.LANE)
+        assert feed(fsm, obs(left=False, right=False, lane=False), N - 1) == Mode.LANE
+        assert fsm.step(obs(left=False, right=False, lane=False)) == Mode.GAP
+
+    def test_goes_to_wall_when_both_walls_are_seen(self):
+        fsm = make_fsm(Mode.LANE)
+        assert feed(fsm, obs(left=True, right=True, lane=False), N) == Mode.WALL
+
+    def test_one_valid_frame_resets_the_count(self):
+        fsm = make_fsm(Mode.LANE)
+        lost = obs(left=False, right=False, lane=False)
+        feed(fsm, lost, N - 1)
+        fsm.step(obs(left=False, right=False, lane=True))
+        assert feed(fsm, lost, N - 1) == Mode.LANE
 
 
 def test_counter_resets_after_a_transition():

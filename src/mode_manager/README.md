@@ -36,7 +36,7 @@ mode_manager/
 ## 파이프라인
 
 ```text
-/scan_filtered ──→ on_scan ──┬─ aeb.py: 유효 빔 비율, 최소 TTC → AEB 작동/해제
+/scan_filtered ──→ on_scan ──┬─ aeb.py: 유효 빔 비율(n_blind 연속), 경로 위 TTC → AEB 작동/해제
                              └─ observe.py → Observation → fsm.py: 모드 전환
 /lane_state ─────→ on_lane ── lane_valid 저장
 /odom ───────────→ on_odom ── 속도 저장
@@ -48,7 +48,7 @@ output():
              멈출 이유가 있나? (스캔 없음, LiDAR 가림, AEB, 예외, 명령 끊김)
                ├ 예 → 속도 0, /mode = STOP
                └ 아니오 → 지금 모드 제어기의 명령
-                          → 조향 한계 자르기, 모드 전환 직후에는 조향 변화율 제한
+                          → 조향 한계 자르기(좌우 따로), 모드 전환 직후에는 조향 변화율 제한
                           → 속도 max_speed 로 자르기, min_speed·max_accel·max_decel 적용
              → /drive, /mode 발행
 ```
@@ -63,15 +63,32 @@ output():
 | WALL | LANE | 차선이 보이고 양쪽 벽이 없음 | `n_lane` |
 | GAP | WALL | 전방에도 옆에도 장애물이 없음 | `n_clear` |
 | LANE | WALL | 양쪽 벽이 보임 | `n_walls` |
+| LANE | GAP | 차선을 잃음 (`lane_valid` 거짓). 위 조건이 먼저다 | `n_lane_lost` |
+
+LANE → GAP 이 없으면 차선을 잃은 뒤 `lane_follow` 가 `lost_hold_s` 후 명령을 끊어 `no command from LANE` STOP 에
+갇힌다 (1201_2023 bag 에서 11초). 그래서 `n_lane_lost` 는 `lost_hold_s` 보다 짧아야 하고 `test_config.py` 가 검사한다.
+
+옆 벽 판단(`side_wall_visible`)은 NaN 빔을 빼고 비율을 센다. 검은 덕트는 빔의 절반 이상이 NaN 이다.
+창 안의 유효 빔이 `wall_min_valid_ratio` 보다 적으면 판단을 보류하고 벽이 없다고 본다.
 
 장애물 판단은 perception 의 `cluster_scan`, `find_obstacles` 를 쓴다. 이 두 함수가 stub 이면 판단 중 예외가 나서 `force_mode:=AUTO` 에서는 차가 멈춘다. 그때는 `force_mode` 로 모드를 고정해 시험한다.
 
 ### AEB (`aeb.py`)
 
-- 전방 빔의 TTC(충돌까지 남은 시간)가 `ttc_engage_s` 아래로 `n_aeb_engage` 번 연속 떨어지면 작동한다.
+- **지금 조향으로 달릴 경로 위의 점**만 보고 TTC(충돌까지 남은 시간)를 구한다(`path_ttc`). 경로는 마지막으로 낸
+  조향의 원호이고 폭은 `2 × aeb_clear_half_width` 이다. 예전에는 ±30° 콘 안의 모든 빔을 봐서, 회전 중 콘 가장자리의
+  옆 벽에도 작동했다.
+- 그 TTC 가 `ttc_engage_s` 아래로 `n_aeb_engage` 번 연속 떨어지면 작동한다.
 - 작동하면 최소 `aeb_hold_s` 동안 서 있는다. 그 뒤 TTC 가 기준 이상이고 앞이 `aeb_clear_dist` 보다 비어 있는 상태가 `n_aeb_release` 번 연속이면 해제되어 이전 모드로 돌아간다.
 - odom 이 끊기면 제어기의 명령 속도로 TTC 를 계산한다.
 - `force_mode` 로 모드를 고정해도 AEB 는 동작한다.
+- LiDAR blind: `ttc_fov_deg` 안에서 좌우 `blind_fill_deg` 안에 유효 빔이 있는 빔의 비율이 `min_valid_ratio` 아래로
+  `n_blind` 번 연속이면 멈춘다. 덕트 앞의 순간 결측으로는 서지 않는다.
+
+### 조향 한계
+
+왼쪽은 `max_steer_deg`, 오른쪽은 `max_steer_right_deg` 로 자른다. 지금 서보 설정(`servo_max` 0.85)으로는 오른쪽이
+−13.1° 에서 잘리기 때문이다. 서보가 더 돌 수 있으면 `vesc.yaml` 의 `servo_max` 와 이 값을 같이 올린다.
 
 ## 띄워 보기
 

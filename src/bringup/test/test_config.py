@@ -87,8 +87,39 @@ def test_no_controller_is_faster_than_the_manager_limit(profile):
 def test_camera_off_values_stay_strings():
     # YAML에서 따옴표 없는 Off 는 false가 되어 카메라 드라이버가 거부한다.
     params = load('camera.yaml')['flir_camera']['ros__parameters']
-    for key in ('exposure_auto', 'gain_auto', 'trigger_mode'):
+    for key in ('gain_auto', 'trigger_mode'):
         assert params[key] == 'Off'
+    assert params['exposure_auto'] in ('Off', 'Continuous')
+
+
+SCAN_PERIOD_S = 0.05  # TEA 20 Hz
+
+
+def test_lane_mode_is_left_before_lane_follow_stops_commanding():
+    # LANE 에서 차선을 잃으면 lane_follow 는 lost_hold_s 뒤 명령을 끊는다. 그 전에 모드를 바꿔야
+    # "no command from LANE" STOP 에 갇히지 않는다 (1201_2023 bag 에서 11초).
+    safe = load('safe.yaml')
+    lost_s = safe['mode_manager']['ros__parameters']['n_lane_lost'] * SCAN_PERIOD_S
+    assert lost_s < safe['lane_follow']['ros__parameters']['lost_hold_s']
+
+
+def test_right_steering_limit_is_not_wider_than_left():
+    params = load('safe.yaml')['mode_manager']['ros__parameters']
+    assert 0.0 < params['max_steer_right_deg'] <= params['max_steer_deg']
+
+
+def test_aeb_geometry_matches_the_controllers():
+    safe = load('safe.yaml')
+    manager = safe['mode_manager']['ros__parameters']
+    assert manager['wheelbase'] == safe['lane_follow']['ros__parameters']['wheelbase']
+    assert manager['lidar_x'] == safe['gap_follow']['ros__parameters']['lidar_x']
+
+
+def test_alongside_box_is_narrower_than_the_track():
+    # 넓으면 결측으로 쪼개진 벽 조각이 "옆의 장애물"로 잡혀 GAP 에서 못 나온다.
+    safe = load('safe.yaml')
+    assert (safe['mode_manager']['ros__parameters']['alongside_half_width']
+            < safe['wall_follow']['ros__parameters']['half_width'])
 
 
 @pytest.mark.parametrize('motor', ['motor_3300.yaml', 'motor_4100.yaml'])

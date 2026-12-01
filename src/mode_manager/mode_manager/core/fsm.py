@@ -28,7 +28,7 @@ class ModeFSM:
     그 전환의 카운터는 0으로 돌아간다. 그래서 경계에서 모드가 깜빡이지 않는다.
     """
 
-    def __init__(self, initial, n_obstacle, n_clear, n_lane, n_walls):
+    def __init__(self, initial, n_obstacle, n_clear, n_lane, n_walls, n_lane_lost):
         self.mode = initial
         self._rules = {
             Mode.WALL: [
@@ -41,8 +41,12 @@ class ModeFSM:
                 (Mode.WALL, n_clear,
                  lambda o: not o.obstacle_ahead and not o.obstacle_alongside),
             ],
+            # 차선을 잃은 채 LANE 에 남으면 lane_follow 가 lost_hold_s 뒤 명령을 끊어 STOP 에 갇힌다.
+            # (1201_2023 bag: 덕트 통로에서 11초). 벽이 둘 다 보이면 WALL, 아니면 GAP 으로 빠진다.
+            # 장애물만으로는 GAP 으로 가지 않는다. 카메라 구간의 위험은 AEB 가 맡는다.
             Mode.LANE: [
                 (Mode.WALL, n_walls, lambda o: o.left_wall and o.right_wall),
+                (Mode.GAP, n_lane_lost, lambda o: not o.lane_valid),
             ],
         }
         self._counts = {}
