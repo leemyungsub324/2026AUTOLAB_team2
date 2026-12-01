@@ -124,6 +124,17 @@ ros2 topic echo /odom --field twist.twist.linear.x    # 바퀴가 도는 동안 
 - [ ] 바퀴가 **앞으로** 돈다 (눈으로)
 - [ ] `linear.x` 가 **+** (0.6 근처)
 
+같은 동작을 한 번 더 하면서 T4 대신 아래를 켜 두면 ①보낸 ERPM ②VESC가 잰 ERPM ③odom 세 부호를 한 번에 판정한다.
+10초 안에 RB를 누르고 3초 이상 앞으로 명령한다.
+
+```bash
+export ROS_DOMAIN_ID=2
+python3 scripts/odom_sign_check.py --live      # 녹화했으면: python3 scripts/odom_sign_check.py bags/<이름>
+```
+
+- [ ] **경우 0** (+ + +) 이 나온다. 지금 config(odom 노드 게인 −4614)에서 기대하는 결과다
+- 경우 2 (② 가 −) 가 나오면 멈추고 알린다. VESC가 반대로 보고하는 것이라 config 상쇄가 맞지 않다. VESC Tool 모터 방향 설정을 본다
+
 **2. 왼쪽으로 조향하고 전진** (바퀴는 띄운 채)
 
 ```bash
