@@ -127,7 +127,7 @@ lane_follow:
     speed: 0.8
     lost_hold_s: 1.0          # 실측: 테이프 끝과 파이프 시작 사이 거리 / lost_speed 보다 크게
     lost_speed: 0.4
-    use_model: true           # 모델 노드가 없으면 저절로 고전 경로만 쓴다
+    use_model: true           # launch 인자 use_model 로 덮어쓴다 (기본 false). 모델 노드가 없으면 저절로 고전 경로만 쓴다
     model_timeout_s: 0.2
     max_model_dev_m: 0.15     # 모델과 고전 waypoint 가 이보다 벌어지면 고전을 쓴다
 

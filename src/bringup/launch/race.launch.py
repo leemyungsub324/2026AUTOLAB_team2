@@ -26,10 +26,12 @@ def generate_launch_description():
         DeclareLaunchArgument('force_mode', default_value='AUTO'),
         DeclareLaunchArgument('use_model', default_value='false',
                               description='true 면 waypoint 모델도 쓴다'),
+        DeclareLaunchArgument('monitor', default_value='false',
+                              description='true 면 모델을 차선 감시(속도 상한)에만 쓴다'),
         DeclareLaunchArgument('model_dir', default_value='models/current'),
         DeclareLaunchArgument('motor', default_value='3300', description='3300 | 4100 (kV)'),
         DeclareLaunchArgument('use_camera', default_value='true'),
         DeclareLaunchArgument('camera_serial', default_value=''),
         include('drivers.launch.py', 'motor', 'use_camera', 'camera_serial'),
-        include('stack.launch.py', 'profile', 'force_mode', 'use_model', 'model_dir'),
+        include('stack.launch.py', 'profile', 'force_mode', 'use_model', 'monitor', 'model_dir'),
     ])
