@@ -74,6 +74,17 @@ export ROS_DOMAIN_ID=2
 ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 ```
 
+### 4. 차: 차선 감시 켜기 (모델을 감시에만)
+
+학습 모델로 `/scan_int` 의 통로 가운데를 감시하고, 계속 어긋나면 속도 상한만 낮춘다. 조향은 그대로, STOP 은 내지 않는다.
+켜기 전에 `scripts/lane_monitor_replay.py` 로 bag 을 평가한다. 자세한 것은 [lane_monitor.md](lane_monitor.md).
+
+```bash
+export ROS_DOMAIN_ID=2
+ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907 monitor:=true   # lane_follow 는 고전 경로 그대로
+ros2 topic echo /lane_dev                                                                # 다른 터미널: 편차 (m), NaN = 판단 불가
+```
+
 ## 파라미터 (`safe.yaml`)
 
 `local_grid`
@@ -132,3 +143,12 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 - [ ] local_grid 를 죽였을 때 (`Ctrl-C` 로 그 노드만) 0.15초 안에 `/mode` 가 LANE
 - [ ] `scripts/latency_report.py --live` 로 스캔 → 명령 지연. local_grid 가 더하는 시간
 - [ ] 정지 후 출발: `max_age_s` 동안 서 있으면 옆 테이프가 지워진다. 출발 직후 흔들리면 늘린다
+
+차선 감시 (`monitor:=true`, [lane_monitor.md](lane_monitor.md)):
+
+- [ ] Jetson 에서 lane_model 이 TensorRT 실행기로 뜨는지 (로그 `실행 장치 TensorrtExecutionProvider`), `ros2 topic hz /lane_waypoints_model` 15 Hz 이상
+- [ ] 차선 가운데에 세웠을 때 `/lane_dev` 0.05 m 이하
+- [ ] 차를 차선 안에서 좌우로 10 cm 옮겨도 `/lane_dev` 가 거의 변하지 않음 (둘 다 같이 움직여야 정상)
+- [ ] 덕트 구간에서 `/lane_dev` 가 NaN (모델 valid=false)
+- [ ] 테이프 옆에 노란 안내판을 두고 HSV 가 속으면 `/lane_dev` 가 커지고 CAP 로그가 뜨는지
+- [ ] `monitor:=true` 로 3바퀴: 정상 주행에서 CAP 이 걸리지 않는지
