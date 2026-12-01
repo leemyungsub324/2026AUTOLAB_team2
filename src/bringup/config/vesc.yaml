@@ -22,4 +22,4 @@ vesc_to_odom_node:
     base_frame: base_link
     publish_tf: false         # 맵 없이 달리므로 odom TF가 필요 없다
     use_servo_cmd_to_calc_angular_velocity: true
-    wheelbase: 0.25           # 실측. safe.yaml 의 lane_follow.wheelbase 와 같은 값
+    wheelbase: 0.323          # 실측. safe.yaml 의 lane_follow.wheelbase 와 같은 값
