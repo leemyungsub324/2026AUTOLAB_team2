@@ -178,3 +178,19 @@ mode_manager:
     max_steer_deg: 20.0
     transition_s: 0.5
     max_steer_rate_deg: 90.0
+
+    # 차선 감시 (docs/lane_monitor.md). /scan_int 의 통로 가운데와 학습 모델(/lane_waypoints_model)의 차선 가운데를 비교해
+    # 계속 어긋나면 속도 상한만 낮춘다. 조향은 바꾸지 않고 STOP 도 내지 않는다. 아래는 시작값이다.
+    monitor_enable: false     # 모델(v2, qualified_for_vehicle=false)을 새 bag 으로 평가해 통과한 뒤 켠다. launch 인자 monitor 로 덮어쓴다
+    monitor_xs_m: [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]  # 모델 meta.json 의 waypoint_dists_m 과 같게
+    monitor_band_m: 0.10      # 각 x 의 ±0.1 m. 테이프 점 간격 0.05 m 의 두 배라 띠마다 점이 몇 개씩 들어온다
+    monitor_min_width_m: 0.8  # 트랙 폭 1.2 m. 장애물이 통로를 좁힌 x 는 비교하지 않는다
+    monitor_max_width_m: 1.6  # 한쪽 테이프를 놓쳐 먼 벽까지 보인 x 는 비교하지 않는다
+    monitor_min_valid: 3      # 7 칸 중 3 칸 이상 비교될 때만 판단한다 (중앙값이 칸 하나에 끌려가지 않게)
+    monitor_dev_m: 0.20       # 한쪽 여유(트랙 반폭 0.6 − 차 반폭 0.2 = 약 0.4 m)의 절반
+    monitor_release_m: 0.12   # dev_m 보다 작게 (히스테리시스). 경계에서 상한이 깜빡이지 않게
+    n_monitor_bad: 5          # 20 Hz(/scan_int) 기준 0.25 초
+    n_monitor_good: 10        # 0.5 초. 풀 때는 더 확실해야 한다
+    monitor_max_age_s: 0.2    # 모델 출력이 이보다 오래되면 비교하지 않는다. 카메라 stamp 는 2.477 s 어긋나 있어 받은 시각을 쓴다
+    monitor_nan_release_s: 1.0  # 판단 불가(모델 죽음, 덕트 구간)가 1 초 이어지면 상한을 푼다
+    monitor_speed_cap: 0.5    # m/s. 실차 시험 권장 하한 0.4 보다 조금 위, min_speed 0.3 보다 위

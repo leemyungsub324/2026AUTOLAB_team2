@@ -39,18 +39,19 @@
 | `/scan` | sensor_msgs/LaserScan | ydlidar_ros2_driver → scan_filter | best-effort |
 | `/scan_filtered` | sensor_msgs/LaserScan | scan_filter → local_grid, mode_manager(AEB, 장애물) | best-effort |
 | `/tape_points` | sensor_msgs/PointCloud2 (x, y, z=0, blob) | lane_detector → local_grid. base_link, 영상 stamp. 테이프 없어도 매 프레임 | 기본 |
-| `/scan_int` | sensor_msgs/LaserScan | local_grid → wall_follow, gap_follow (launch remap). 360°, `/scan_filtered` 와 같은 frame·각도 간격, 무효 NaN | best-effort |
+| `/scan_int` | sensor_msgs/LaserScan | local_grid → wall_follow, gap_follow (launch remap), mode_manager(생존 확인, 차선 감시). 360°, `/scan_filtered` 와 같은 frame·각도 간격, 무효 NaN | best-effort |
 | `/local_grid` | nav_msgs/OccupancyGrid | local_grid → rviz. base_link 중심 6 m, 5 cm. 테이프 100, LiDAR 50. 구독자 있을 때만 | 기본 |
 | `/flir_camera/image_raw` | sensor_msgs/Image | spinnaker_camera_driver → lane_detector | RELIABLE |
 | `/lane_bev` | sensor_msgs/Image (bgr8) | lane_detector → lane_model, rviz | RELIABLE |
 | `/lane_state` | msgs/LaneState | lane_detector(고전 검출) → lane_follow | 기본 |
-| `/lane_waypoints_model` | msgs/LaneState | lane_model(학습 모델) → lane_follow | 기본 |
+| `/lane_waypoints_model` | msgs/LaneState | lane_model(학습 모델) → lane_follow, mode_manager(차선 감시) | 기본 |
 | `/drive_wall`, `/drive_gap`, `/drive_lane` | ackermann_msgs/AckermannDriveStamped | 각 제어기 → mode_manager | 기본 |
 | `/drive` | ackermann_msgs/AckermannDriveStamped | mode_manager → ackermann_mux | 기본 |
 | `/teleop` | ackermann_msgs/AckermannDriveStamped | joy_teleop → ackermann_mux | 기본 |
 | `/ackermann_cmd` | ackermann_msgs/AckermannDriveStamped | ackermann_mux → ackermann_to_vesc | 기본 |
 | `/odom` | nav_msgs/Odometry | vesc_to_odom → mode_manager (AEB 속도) | 기본. 부호: 전진하면 `twist.linear.x` +, 왼쪽(반시계)으로 돌면 `twist.angular.z` + (REP-103) |
 | `/mode` | std_msgs/String | mode_manager → 디버깅, rosbag | 기본 |
+| `/lane_dev` | std_msgs/Float32 | mode_manager → rosbag, 그래프. 통로 가운데(`/scan_int`)와 모델 차선 가운데의 편차 중앙값 (m). 판단 불가면 NaN. `monitor_enable: false` 면 내지 않는다 | 기본 |
 
 차선 구간의 흐름은 다음과 같다. 고전 검출이 심판이고 모델은 그 위에 얹는다.
 
@@ -71,6 +72,11 @@
 **AEB는 실제 LiDAR(`/scan_filtered`)만 본다.** 카메라 테이프를 벽으로 바꾼 가상 스캔으로는 급정거하지 않는다.
 테이프는 넘어가도 차가 부서지지 않지만, 테이프 앞에서 급정거하면 완주를 못 한다. `mode_manager` 는 이 토픽을
 코드에 고정해 두고(`AEB_SCAN_TOPIC`), `test_publish_on_command.py` 가 검사한다.
+
+**차선 감시자는 속도 상한만 낮추고 STOP 을 내지 않는다.** 조향도 바꾸지 않는다. `/scan_int` 의 통로 가운데와
+`/lane_waypoints_model` 의 차선 가운데가 `monitor_dev_m` 넘게 계속 어긋나면 속도를 `monitor_speed_cap` 으로 묶는다.
+모델이 없거나 오래되면 판단 불가(NaN)로 두고 아무것도 하지 않는다. 자세한 것은 [lane_monitor.md](lane_monitor.md).
+lane_follow 의 모델 사용(`use_model`)과는 별개다.
 
 `mode_manager` 는 선택된 제어기의 명령이 도착하면 바로 `/drive` 를 낸다. 감시 타이머(`watchdog_rate_hz`)는
 마지막 발행 뒤 `republish_after_s` 가 지나면 다시 내서, 명령이 끊겼을 때도 STOP 이 계속 나가게 한다.
@@ -175,6 +181,14 @@ pure_pursuit(xs, ys, lookahead, wheelbase, max_steer) -> float
 
 # mode_manager/core/manager.py
 limit_speed(previous, target, min_speed, max_accel, max_decel, dt) -> float
+
+# mode_manager/core/lane_monitor.py  (차선 감시. 속도 상한만, STOP 없음)
+scan_to_base(ranges, angles, laser_xy) -> (N, 2)                   # 후륜축 기준, NaN 빔 제외
+corridor_centers(points, xs, band_m, min_width_m, max_width_m) -> (len(xs),)  # y 중심, 못 구하면 NaN
+path_y_at(xs_path, ys_path, xs) -> (len(xs),)                       # 선형 보간, 범위 밖 NaN
+lane_deviation(centers, model_y, min_valid) -> float                # |차| 중앙값 (m) 또는 NaN
+monitor_deviation(ranges, angles, laser_xy, path_xs, path_ys, p) -> float   # 위 함수들을 조립
+class MonitorLatch: step(dev, suppressed, now) -> capped
 ```
 
 ## 처음 계획([docs/plan_2026-11-08.md](plan_2026-11-08.md) 9.3절)에서 바뀐 것
@@ -197,6 +211,7 @@ limit_speed(previous, target, min_speed, max_accel, max_decel, dt) -> float
 | `lane_follow` 에 `lost_hold_s`, `lost_speed` 추가 | 차선을 잃자마자 서면 화면이 그대로라 복구되지 않고, 테이프 끝과 파이프 시작 사이의 틈도 넘지 못한다. |
 | 차선 오차(`lateral_error`, `heading_error`) → waypoint (`x[]`, `y[]`) | 미션 계획서(11/15)가 IRCV 3주차의 IPM → waypoint → pure pursuit 를 쓰기로 했다. 이미지 픽셀 폭으로 거리를 환산하던 방식은 카메라가 숙여져 있으면 맞지 않는다. |
 | `lane_model` 노드와 `/lane_bev`, `/lane_waypoints_model` 추가 | 학습 모델을 얹되, 죽어도 고전 경로로 완주하도록 노드를 나눴다. |
+| mode_manager 에 차선 감시(`/lane_waypoints_model` 구독, `/scan_int` 내용 사용, `/lane_dev`, `monitor_*`) 추가 | 서로 다른 원리(LiDAR + HSV 테이프, 학습 모델)로 본 가운데가 계속 어긋나면 HSV 오검출이나 local_grid 기억이 틀린 것이다. 모델이 실차 검증 전이라 속도만 낮춘다. |
 | 모노 카메라 분기 삭제 | 카메라가 컬러(BFS-U3-23S3C-C)로 확정됐다. |
 | `mode_manager` 의 `publish_rate_hz` → `watchdog_rate_hz`, `republish_after_s` | 50 Hz 타이머로 내면 스캔 뒤 평균 10 ms 를 기다린다. 명령이 오면 바로 내고 타이머는 끊김 감시만 한다 (2026-11-26). |
 | `/scan_int`, `/tape_points`, `/local_grid` 추가, WALL·GAP 이 `/scan_int` 를 본다 (feat/reactive) | 차선 구간 1/4 을 따로 달리지 않고, 테이프를 벽으로 바꿔 전 구간을 wall follow 하나로 달린다. 모드 전환 경계가 없어진다. |

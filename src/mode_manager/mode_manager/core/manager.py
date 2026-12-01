@@ -4,6 +4,7 @@
 판단 코드에서 예외가 나면(아직 stub인 함수 포함) 전부 속도 0을 낸다.
 """
 from dataclasses import dataclass
+from typing import List
 
 import numpy as np
 
@@ -64,6 +65,21 @@ class ManagerParams:
     max_steer_deg: float
     transition_s: float          # 모드 전환 후 조향 변화율을 제한할 시간
     max_steer_rate_deg: float    # deg/s
+
+    # 차선 감시 (core/lane_monitor.py). 조향은 바꾸지 않고 속도 상한만 낮춘다. STOP 은 내지 않는다.
+    monitor_enable: bool         # launch 인자 monitor 로 덮어쓴다
+    monitor_xs_m: List[float]    # 통로 중심과 모델 경로를 비교할 x (m, 후륜축 기준)
+    monitor_band_m: float        # 각 x 에서 ±이 범위의 점만 본다 (m)
+    monitor_min_width_m: float   # 통로 폭이 이 범위 밖이면 그 x 는 비교하지 않는다 (m)
+    monitor_max_width_m: float
+    monitor_min_valid: int       # 비교한 x 가 이보다 적으면 판단 불가(NaN)
+    monitor_dev_m: float         # 편차가 이보다 큰 프레임이 n_monitor_bad 번 이어지면 속도 상한
+    monitor_release_m: float     # 상한 중 편차가 이 이하인 프레임이 n_monitor_good 번 이어지면 해제
+    n_monitor_bad: int
+    n_monitor_good: int
+    monitor_max_age_s: float     # 모델 출력이 이보다 오래됐으면 비교하지 않는다 (받은 시각 기준)
+    monitor_nan_release_s: float  # 판단 불가가 이만큼 이어지면 상한을 푼다
+    monitor_speed_cap: float     # m/s, 상한 중 속도
 
 
 @dataclass(frozen=True)

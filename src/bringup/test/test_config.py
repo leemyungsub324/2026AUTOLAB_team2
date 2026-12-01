@@ -154,3 +154,26 @@ def test_lookahead_is_one_of_the_waypoint_distances(profile):
     lookahead = section.get(
         'lookahead_m', load('safe.yaml')['lane_follow']['ros__parameters']['lookahead_m'])
     assert dists[0] <= lookahead <= dists[-1]
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_monitor_cap_sits_between_the_speed_floor_and_the_limit(profile):
+    # 상한이 min_speed 보다 낮으면 limit_speed 가 다시 올려 버리고, max_speed 보다 높으면 아무 일도 안 한다.
+    safe = load('safe.yaml')['mode_manager']['ros__parameters']
+    p = {**safe, **load(profile).get('mode_manager', {}).get('ros__parameters', {})}
+    assert p['min_speed'] < p['monitor_speed_cap'] < p['max_speed']
+
+
+def test_monitor_release_is_below_the_engage_threshold():
+    p = load('safe.yaml')['mode_manager']['ros__parameters']
+    assert 0.0 < p['monitor_release_m'] < p['monitor_dev_m']
+    assert p['monitor_min_width_m'] < p['monitor_max_width_m']
+    assert 1 <= p['monitor_min_valid'] <= len(p['monitor_xs_m'])
+
+
+def test_monitor_compares_at_the_model_waypoint_distances():
+    # 모델 meta.json 의 waypoint_dists_m 은 lane_detector 의 waypoint_dists_m 과 같게 학습했다.
+    safe = load('safe.yaml')
+    xs = safe['mode_manager']['ros__parameters']['monitor_xs_m']
+    assert xs == safe['lane_detector']['ros__parameters']['waypoint_dists_m']
+    assert all(isinstance(x, float) for x in xs)   # ROS double 배열. 정수가 섞이면 노드가 뜨지 않는다
