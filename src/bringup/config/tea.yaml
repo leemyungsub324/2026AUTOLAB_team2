@@ -24,6 +24,10 @@ ydlidar_ros2_driver_node:
     auto_reconnect: true
     isSingleChannel: false
     intensity: true
+    # TEA 는 강도를 16비트로 보낸다. 안 주면 드라이버 기본값 0 으로 시작해서 SDK 가
+    # checksum 오류를 보며 0→16→8 비트를 추측하다가, 바꾸는 순간 "YdDataStream: read past end
+    # of buffer" 로 죽는 일이 잦다. 16 으로 주면 시동 때 checksum 오류가 없다 (2026-12-01 실차 확인).
+    intensity_bit: 16
     support_motor_dtr: false
     angle_max: 180.0
     angle_min: -180.0

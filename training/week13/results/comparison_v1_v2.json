@@ -1,0 +1,114 @@
+{
+  "v1_proxy_validation": {
+    "n": 22,
+    "mean_point_error_m": 0.08008816093206406,
+    "max_point_error_m": 0.12715253233909607,
+    "mean_lateral_error_m": 0.08005870133638382,
+    "lateral_1p5m_mae_m": 0.06795316189527512,
+    "lateral_1p5m_p95_m": 0.07281374931335449,
+    "per_distance_lateral_mae_m": [
+      0.03528518229722977,
+      0.051877960562705994,
+      0.06795316189527512,
+      0.0822884663939476,
+      0.0964992493391037,
+      0.1076730489730835,
+      0.11883389949798584
+    ],
+    "per_distance_point_error_m": [
+      0.03542207181453705,
+      0.051919206976890564,
+      0.06796790659427643,
+      0.08229347318410873,
+      0.0965050533413887,
+      0.10767508298158646,
+      0.11883433163166046
+    ]
+  },
+  "v2_proxy_validation": {
+    "n": 22,
+    "mean_point_error_m": 0.013139724731445312,
+    "max_point_error_m": 0.03964782878756523,
+    "mean_lateral_error_m": 0.010830040089786053,
+    "lateral_1p5m_mae_m": 0.014211603440344334,
+    "lateral_1p5m_p95_m": 0.02412823773920536,
+    "per_distance_lateral_mae_m": [
+      0.005095211789011955,
+      0.0076276701875030994,
+      0.014211603440344334,
+      0.0234590582549572,
+      0.009397479705512524,
+      0.008070842362940311,
+      0.007948421873152256
+    ],
+    "per_distance_point_error_m": [
+      0.010043156333267689,
+      0.009093329310417175,
+      0.014461410231888294,
+      0.02464253455400467,
+      0.010787361301481724,
+      0.011956419795751572,
+      0.010993861593306065
+    ]
+  },
+  "v1_partial_evaluation": {
+    "n": 64,
+    "valid_points": 189,
+    "mean_point_error_m": 0.443311032715811,
+    "mean_lateral_error_m": 0.4347369833237497,
+    "valid_counts_per_distance": [
+      64,
+      64,
+      50,
+      10,
+      1,
+      0,
+      0
+    ],
+    "lateral_1p5m_mae_m": 0.554892920186709,
+    "note": "Masked error only on available automatic single/two-line inferred targets. Unobserved far targets are not evaluated."
+  },
+  "v2_partial_evaluation": {
+    "n": 64,
+    "valid_points": 189,
+    "mean_point_error_m": 0.40123671293258667,
+    "mean_lateral_error_m": 0.39376044273376465,
+    "valid_counts_per_distance": [
+      64,
+      64,
+      50,
+      10,
+      1,
+      0,
+      0
+    ],
+    "lateral_1p5m_mae_m": 0.49958083033561707
+  },
+  "straight_baseline_proxy_validation": {
+    "n": 22,
+    "mean_point_error_m": 0.016576279894403495,
+    "max_point_error_m": 0.02587400063928804,
+    "mean_lateral_error_m": 0.016576154272422775,
+    "lateral_1p5m_mae_m": 0.015685870735482735,
+    "lateral_1p5m_p95_m": 0.020720098633319136,
+    "per_distance_lateral_mae_m": [
+      0.016457304824143648,
+      0.015889302954416384,
+      0.015685870735482735,
+      0.015847016210583122,
+      0.016372736374085598,
+      0.01726301670582457,
+      0.018517832102423363
+    ],
+    "per_distance_point_error_m": [
+      0.016457406188542974,
+      0.015889424253413362,
+      0.01568600082250419,
+      0.01584714649844243,
+      0.01637286415957948,
+      0.01726314561422334,
+      0.01851797172411871
+    ]
+  },
+  "note": "Same automatic labels. 2124 already inspected in v1, so neither its reuse nor this comparison establishes independent generalization."
+}

@@ -1,5 +1,5 @@
 # f1tenth_gym_ros 프로필. safe.yaml 위에 바꿀 값만 덮어쓴다.
-# 시뮬레이터 LiDAR는 270°이고 보정이 필요 없으며, Levine 복도는 폭이 약 2 m 이상이다.
+# 시뮬레이터 LiDAR는 270°이고 보정이 필요 없다. 아래 값은 9b3e738 의 시뮬레이터 튜닝 값.
 
 scan_filter:
   ros__parameters:
@@ -10,10 +10,19 @@ scan_filter:
 
 wall_follow:
   ros__parameters:
-    half_width: 1.0
-    max_wall_dist: 3.0
+    half_width: 0.75
+    max_wall_dist: 1.8
+    speeds: [2.0, 1.4, 0.8]
+
+gap_follow:
+  ros__parameters:
+    half_width: 0.35
+    max_speed: 1.0
+    steer_mode: pursuit
+    lidar_x: 0.275
 
 mode_manager:
   ros__parameters:
     odom_topic: /ego_racecar/odom
-    alongside_half_width: 1.2
+    alongside_half_width: 0.95
+    max_speed: 2.0

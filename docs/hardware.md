@@ -46,8 +46,8 @@
 | --- | --- | --- |
 | 후륜축에서 도면 원점까지의 전방 거리 | `mount.yaml` `plate.x` | 0.20 m |
 | 지면에서 판 아랫면까지의 높이 | `mount.yaml` `plate.z` | 0.094 m (2026-11-26, 렌즈 중심 22 cm 실측에서 역산. 판 아랫면을 직접 재면 바꾼다) |
-| 축간 거리 | `vesc.yaml` `wheelbase`, `safe.yaml` `lane_follow.wheelbase` | 0.25 m |
-| LiDAR 에서 차 앞끝까지 | `safe.yaml` `ttc_margin` | 0.1 m |
+| 축간 거리 | `vesc.yaml` `wheelbase`, `safe.yaml` `lane_follow.wheelbase`, `gap_follow.wheelbase` | 0.323 m |
+| LiDAR 에서 차 앞끝까지 | `safe.yaml` `ttc_margin` | 0.15 m |
 | 차폭 | `safe.yaml` `corridor_width`, gap `half_width`, `aeb_clear_half_width` | 판 폭이 0.18 m 이므로 그보다 넓다 |
 | 렌즈 중심의 위치 | `safe.yaml` `cam_x_m`, `cam_height_m` | 도면 값은 몸체 중심이다. 렌즈는 2 ~ 3 cm 더 앞에 있다 |
 

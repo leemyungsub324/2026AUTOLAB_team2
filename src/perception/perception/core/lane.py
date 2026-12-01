@@ -13,6 +13,11 @@ waypoint_along)와 같은 일을 한다. 이 함수들은 두 곳에서 똑같�
 from dataclasses import dataclass
 from typing import List
 
+import cv2
+import numpy as np
+
+from perception.core.camera import grid_to_ground
+
 
 @dataclass(frozen=True)
 class LaneParams:
@@ -46,7 +51,59 @@ def lane_mask(bev, params):
     Returns:
         (H, W) uint8 배열. 테이프는 255, 나머지는 0. 입력과 크기가 같다.
     """
-    raise NotImplementedError('lane_mask: 카메라 담당 구현 필요')
+    hsv = cv2.cvtColor(np.asarray(bev, dtype=np.uint8), cv2.COLOR_BGR2HSV)
+    # 작은 잡음은 lane_waypoints 가 min_pixels 로 거른다. 모폴로지는 쓰지 않는다.
+    return cv2.inRange(hsv, np.array(params.hsv_low, dtype=np.uint8),
+                       np.array(params.hsv_high, dtype=np.uint8))
+
+
+def _fit(xs, ys, deg):
+    """y = f(x) 다항식 계수. 점의 x 가 거의 한 곳에 모여 있으면 상수로 맞춘다."""
+    if np.ptp(xs) <= 0.0:
+        return np.array([np.mean(ys)])
+    return np.polyfit(xs, ys, min(deg, len(np.unique(xs)) - 1))
+
+
+def _group_components(mask, params):
+    """연결된 마스크 조각을 선으로 묶는다. 큰 조각부터, 가까운 선(lane_width/2 이내)에 붙인다.
+
+    Returns:
+        list of (N, 2) 지면 점 배열. 픽셀 수가 많은 선부터.
+    """
+    bev = (params.bev_x_range_m, params.bev_y_range_m, params.bev_res_m)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    order = np.argsort(-stats[1:, cv2.CC_STAT_AREA]) + 1   # 0 은 배경
+    groups = []   # [점 배열, 1차 계수]
+    for label in order:
+        rows, cols = np.nonzero(labels == label)
+        pts = grid_to_ground(rows, cols, *bev)
+        cx, cy = pts.mean(axis=0)
+        best, best_dist = None, params.lane_width_m / 2.0
+        for group in groups:
+            dist = abs(np.polyval(group[1], cx) - cy)
+            if dist < best_dist:
+                best, best_dist = group, dist
+        if best is None:
+            groups.append([pts, _fit(pts[:, 0], pts[:, 1], 1)])
+        else:
+            best[0] = np.vstack([best[0], pts])
+            best[1] = _fit(best[0][:, 0], best[0][:, 1], 1)
+    lines = [g[0] for g in groups if len(g[0]) >= params.min_pixels]
+    return sorted(lines, key=len, reverse=True)
+
+
+def _line_func(pts, params):
+    """선의 점들로 y = f(x) 함수를 만든다. 보이는 x 범위 밖은 끝의 기울기로 직선 연장한다."""
+    x_lo, x_hi = pts[:, 0].min(), pts[:, 0].max()
+    span = max(params.waypoint_dists_m) - min(params.waypoint_dists_m)
+    coef = _fit(pts[:, 0], pts[:, 1], 2 if x_hi - x_lo >= span else 1)
+    slope = np.polyder(coef) if len(coef) > 1 else np.array([0.0])
+
+    def f(x):
+        x = np.asarray(x, dtype=float)
+        edge = np.clip(x, x_lo, x_hi)
+        return np.polyval(coef, edge) + np.polyval(slope, edge) * (x - edge)
+    return f, x_lo
 
 
 def lane_waypoints(mask, params):
@@ -73,4 +130,31 @@ def lane_waypoints(mask, params):
         valid: bool, 선을 하나라도 찾았는가
         num_lines: int, 0, 1, 2. 0이면 valid=False 이고 xs, ys 는 빈 배열
     """
-    raise NotImplementedError('lane_waypoints: 카메라 담당 구현 필요')
+    lines = _group_components(mask, params)[:2]
+    if not lines:
+        return np.array([]), np.array([]), False, 0
+    funcs = [_line_func(pts, params) for pts in lines]
+
+    half = params.lane_width_m / 2.0
+    if len(funcs) == 2:
+        (f_a, lo_a), (f_b, lo_b) = funcs
+        x_ref = max(lo_a, lo_b)
+
+        def center(x):
+            return (f_a(x) + f_b(x)) / 2.0
+    else:
+        (f_one, lo_one), = funcs
+        inward = -half if f_one(lo_one) > 0.0 else half   # 왼쪽 선이면 오른쪽(-)으로 옮긴다
+
+        def center(x):
+            return f_one(x) + inward
+
+    # 중심선을 차 뒤쪽까지 샘플해 후륜축에서 가장 가까운 점을 찾고, 거기서 호길이로 잰다.
+    reach = max(params.waypoint_dists_m)
+    x = np.arange(-reach, 2.0 * reach, params.bev_res_m)
+    y = center(x)
+    start = int(np.argmin(np.hypot(x, y)))
+    x, y = x[start:], y[start:]
+    arc = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
+    dists = np.asarray(params.waypoint_dists_m, dtype=float)
+    return np.interp(dists, arc, x), np.interp(dists, arc, y), True, len(funcs)

@@ -72,4 +72,7 @@ def pure_pursuit(xs, ys, lookahead, wheelbase, max_steer):
     Returns:
         float: 조향각 (rad), 왼쪽 +
     """
-    raise NotImplementedError('pure_pursuit: 카메라 담당 구현 필요')
+    xs, ys = np.asarray(xs, dtype=float), np.asarray(ys, dtype=float)
+    i = int(np.argmin(np.abs(np.hypot(xs, ys) - lookahead)))
+    curvature = 2.0 * ys[i] / (xs[i] ** 2 + ys[i] ** 2)
+    return float(np.clip(np.arctan(wheelbase * curvature), -max_steer, max_steer))

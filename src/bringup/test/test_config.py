@@ -119,6 +119,22 @@ def test_speed_floor_is_below_every_speed_the_controllers_ask_for(profile):
     assert floor <= value('lane_follow', 'lost_speed')
 
 
+@pytest.mark.parametrize('motor', ['motor_3300.yaml', 'motor_4100.yaml'])
+def test_odom_gain_undoes_the_driver_sign_flip(motor):
+    # 설치된 vesc_to_odom.cpp 는 v = (-ERPM - offset) / gain 으로 부호를 뒤집는다.
+    # 그래서 vesc_to_odom_node 만 게인과 오프셋을 명령 쪽의 반대 부호로 둔다.
+    # 게인을 다시 잴 때 한쪽만 고치면 odom 이 조용히 틀어지므로 여기서 막는다.
+    shared = load(motor)['/**']['ros__parameters']
+    odom = load(motor)['/vesc_to_odom_node']['ros__parameters']
+    assert odom['speed_to_erpm_gain'] == -shared['speed_to_erpm_gain']
+    assert odom['speed_to_erpm_offset'] == -shared['speed_to_erpm_offset']
+
+    for speed in (0.5, -0.5, 2.0):  # 명령 → ERPM → odom 을 드라이버 식 그대로 따라간다
+        erpm = shared['speed_to_erpm_gain'] * speed + shared['speed_to_erpm_offset']
+        odom_speed = (-erpm - odom['speed_to_erpm_offset']) / odom['speed_to_erpm_gain']
+        assert odom_speed == pytest.approx(speed)
+
+
 def test_wheelbase_is_the_same_everywhere():
     vesc = load('vesc.yaml')['vesc_to_odom_node']['ros__parameters']['wheelbase']
     assert load('safe.yaml')['lane_follow']['ros__parameters']['wheelbase'] == vesc

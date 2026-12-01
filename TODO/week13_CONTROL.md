@@ -80,14 +80,96 @@ python3 scripts/speed_report.py bags/<이름>      # "odom 부호", "/sensors/co
 ### 1-2. 고치기 (컨트롤 담당)
 
 > [!IMPORTANT]
-> **11/24 현재 고치지 않은 상태다.** 레포의 코드와 config는 그대로 두었다. 1-1로 원인을 확인한 뒤 컨트롤 담당이 방법을 골라 고친다.
+> **11/26 config로 고쳤다. 실차 확인은 아직이다 (아래 1-3).**
+> 원인: 설치된 `src/external/f1tenth_system/vesc/vesc_ackermann/src/vesc_to_odom.cpp` 102줄이
+> `v = (-ERPM - offset) / gain` 으로 VESC가 보고한 ERPM의 부호를 뒤집는다. 명령 쪽(`ackermann_to_vesc.cpp`)은 뒤집지 않는다.
+> 그래서 위 표의 첫 줄(+ + −)이다.
 
-`src/external` 의 드라이버는 고치지 않는다 (CLAUDE.md). 방법은 두 가지다.
+고친 방법: `motor_3300.yaml`, `motor_4100.yaml` 에서 **`/vesc_to_odom_node` 에만** 게인과 오프셋을 반대 부호로 준다 (게인 −4614, 오프셋 0).
+명령 쪽은 +4614 그대로라 차가 가는 방향은 바뀌지 않는다. yaw rate(속도 × tan(조향) / 휠베이스)와 적분 위치도 함께 바로잡힌다.
+드라이버 소스와 mode_manager 는 건드리지 않았다.
 
-- **mode_manager에서 뒤집기**: `odom_speed_sign` 같은 파라미터를 두고 `/odom` 속도에 곱한다. `safe.yaml` 에 값을 두고(규칙 3), core 함수를 바꾸면 테스트도 같이 쓴다(규칙 6).
-- **VESC 쪽에서 맞추기**: 모터 방향과 `speed_to_erpm_gain` 부호를 VESC Tool에서 함께 뒤집는다. 명령과 보고가 같이 바뀌는지 바퀴를 띄우고 확인해야 한다.
+> [!WARNING]
+> **게인을 다시 재면(5절) 두 곳을 함께 고친다.** `/**` 의 게인이 G 면 `/vesc_to_odom_node` 는 −G, 오프셋도 반대 부호.
+> 한쪽만 고치면 `test_config.py::test_odom_gain_undoes_the_driver_sign_flip` 가 실패한다.
 
-확인: 다시 녹화해서 `speed_report.py` 의 odom 부호가 `+1` 이고, `test_drive_stats.py` 의 샘플을 새 bag으로 바꾼다 (2-4).
+### 1-3. 실차 확인 체크리스트 (컨트롤 담당, 바퀴를 띄운 상태부터)
+
+모든 터미널에서 먼저:
+
+```bash
+export ROS_DOMAIN_ID=2
+cd ~/2026AUTOLAB_team2
+source install/setup.bash
+```
+
+**0. 게인이 제대로 올라갔는지** (드라이버를 켠 뒤, 차는 멈춘 채)
+
+```bash
+export ROS_DOMAIN_ID=2
+ros2 param get /vesc_to_odom_node speed_to_erpm_gain       # -4614.0 이어야 한다
+ros2 param get /ackermann_to_vesc_node speed_to_erpm_gain  # 4614.0 이어야 한다
+```
+
+- [ ] odom 노드 −4614, 명령 노드 +4614
+
+**1. 바퀴를 띄우고 전진** — 차를 받침대에 올려 바퀴가 바닥에 닿지 않게 한다.
+T3에서 1-1의 `ros2 topic pub ... speed: 0.6` 을 RB를 누른 채 3초, T4에서:
+
+```bash
+export ROS_DOMAIN_ID=2
+ros2 topic echo /odom --field twist.twist.linear.x    # 바퀴가 도는 동안 + 여야 한다
+```
+
+- [ ] 바퀴가 **앞으로** 돈다 (눈으로)
+- [ ] `linear.x` 가 **+** (0.6 근처)
+
+같은 동작을 한 번 더 하면서 T4 대신 아래를 켜 두면 ①보낸 ERPM ②VESC가 잰 ERPM ③odom 세 부호를 한 번에 판정한다.
+10초 안에 RB를 누르고 3초 이상 앞으로 명령한다.
+
+```bash
+export ROS_DOMAIN_ID=2
+python3 scripts/odom_sign_check.py --live      # 녹화했으면: python3 scripts/odom_sign_check.py bags/<이름>
+```
+
+- [ ] **경우 0** (+ + +) 이 나온다. 지금 config(odom 노드 게인 −4614)에서 기대하는 결과다
+- 경우 2 (② 가 −) 가 나오면 멈추고 알린다. VESC가 반대로 보고하는 것이라 config 상쇄가 맞지 않다. VESC Tool 모터 방향 설정을 본다
+
+**2. 왼쪽으로 조향하고 전진** (바퀴는 띄운 채)
+
+```bash
+export ROS_DOMAIN_ID=2
+ros2 topic pub -r 20 /drive ackermann_msgs/msg/AckermannDriveStamped "{drive: {speed: 0.6, steering_angle: 0.3}}"
+ros2 topic echo /odom --field twist.twist.angular.z   # 다른 터미널. + 여야 한다 (반시계, REP-103)
+```
+
+- [x] 앞바퀴가 **왼쪽**으로 꺾인다 (11/30 현장 확인)
+- [x] `angular.z` 가 **+** (11/30, 왼쪽 12° 명령에서 중앙값 `+0.150 rad/s`)
+
+**3. 바닥에서 타일 8칸(4.8 m) 직진** — 출발과 도착에서 odom 위치를 본다.
+
+```bash
+export ROS_DOMAIN_ID=2
+ros2 topic echo --once /odom --field pose.pose.position   # 출발 때 한 번, 도착 때 한 번
+```
+
+- [ ] 도착 x − 출발 x 가 **+**, 약 4.8 m
+- [ ] 크기가 10% 넘게 다르면 5절로 게인 **크기만** 보정 (부호는 그대로, 두 곳 함께)
+
+**4. 정지 장애물 앞에서 저속 접근** — 박스를 세우고 0.3~0.5 m/s 로 다가간다. 손은 RB에서 바로 뗄 수 있게.
+
+```bash
+export ROS_DOMAIN_ID=2
+ros2 topic echo /mode     # 박스 앞에서 STOP 이 나와야 한다
+```
+
+- [ ] 박스에 닿기 전에 선다
+- [ ] `/mode` 가 STOP, 그리고 T1(드라이버·스택 터미널) 로그에 `STOP: aeb` 가 찍힌다
+
+**5. 기록**
+
+- [ ] 1~4 를 녹화한 bag 으로 `python3 scripts/speed_report.py bags/<이름>` → "odom 부호: +1"
+- [ ] 2절 표에 한 줄 추가, `test_drive_stats.py` 의 샘플을 새 bag으로 바꾼다 (2-4)
 
 ---
 
@@ -140,10 +222,23 @@ python3 scripts/speed_report.py bags/speed_06
 
 ### 2-4. 기록 표 (이 문서에 계속 쌓는다)
 
-| 날짜 | bag | 게인 | 명령 | 스톱워치 실제 | odom 거리 / 4.8 | 추종 비율 | 지연 | 메모 |
+| 날짜 | bag 또는 CSV | 게인 | 명령 | 통과 시간과 평균 속도 | odom 거리 / 4.8 | 추종 비율 | 지연 | 메모 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 11/24 | 1124_2058 | 4614 | 사람 | - | - | 판단 불가 | 0.26 s | odom −, 출발 멈춤 |
 | | | | 0.6 | | | | | |
+| 12/1 | `speed_48m_080_trial1_2026-12-01.csv` | 3600 | 0.80 m/s | 6.10 s, 0.787 m/s (−1.6%) | 4.63 m / 4.8 m (0.964) | 1.006 | — | RB 기준 시간, 좌측 편차 10.2 cm, 정지 후 0 ERPM |
+| 12/1 | `speed_48m_080_trial2_2026-12-01.csv` | 3600 | 0.80 m/s | 6.07 s, 0.791 m/s (−1.1%) | 4.62 m / 4.8 m (0.962) | 1.007 | — | RB 기준 시간, 우측 편차 1.9 cm, 정지 후 0 ERPM |
+| 12/1 | `speed_48m_100_trial1_2026-12-01.csv` | 3600 | 1.00 m/s | RB 4.798 s, 4.8 m 평균 속도 판정 보류 | RB 해제 시 4.51 m (odom) | 1.010 | — | 도착선 전에 RB를 뗐다는 현장 보고. 관찰 편차 우측 1.7 cm, 정지 후 0 ERPM. |
+| 12/1 | `speed_48m_100_trial1_repeat_2026-12-01.csv` | 3600 | 1.00 m/s | 5.020 s, 0.956 m/s (−4.4%) | 4.73 m / 4.8 m (0.985) | 1.010 | — | 도착선에서 RB 해제 확인, 좌측 편차 20 cm, 정지 후 0 ERPM |
+| 12/1 | `speed_48m_100_trial2_2026-12-01.csv` | 3600 | 1.00 m/s | RB 4.916 s, 도착선 해제 시 0.976 m/s (−2.4%) | RB 해제 시 4.63 m (odom) | 1.015 | — | 현장에서 큰 좌측 편차 관찰. 편차 수치와 도착선 해제 여부 확인 대기. 정지 후 0 ERPM. |
+| 12/1 | `speed_48m_100_trial2_repeat_2026-12-01.csv` | 3600 | 1.00 m/s | 5.020 s, 0.956 m/s (−4.4%) | 4.73 m / 4.8 m (0.985) | 1.013 | — | 유효 2차. 도착선에서 RB 해제 확인, 좌측 편차 20 cm 초과, 정지 후 0 ERPM |
+| 12/1 | `speed_48m_060_compare_2026-12-01.csv` | 3600 | 0.60 m/s | RB 8.121 s, 0.591 m/s (−1.5%) | RB 해제 시 4.65 m (odom) | 1.006 | — | RB 시간을 4.8 m 구간 시간으로 사용. 우측 편차 4.7 cm, 서보 0.5728, 정지 후 0 ERPM. |
+
+12/1 정속 시험에서는 프로그램이 RB 입력으로 구동을 시작한 시점부터 도착선에서 RB를 떼어 정지 명령을 보낸 시점까지를 통과 시간으로 사용했다. 도착선에서 RB를 뗀 회차는 `odom 거리 / 4.8`도 같은 시작·종료 구간으로 계산했다.
+
+`0.80`과 `1.00 m/s`는 각각 유효한 두 회차 모두 실측 속도 오차 ±10% 이내였다. `1.00 m/s`에서는 유효 1차에서 왼쪽 20 cm, 유효 2차에서 왼쪽 20 cm 초과로 직진 편차 10 cm 기준을 두 번 초과했다.
+
+12/1 같은 서보 중앙값으로 진행한 `0.60 m/s` 비교 주행은 우측 4.7 cm였다. 같은 날 `1.00 m/s`의 좌측 편차와 방향이 달랐다.
 
 시험이 끝난 bag 하나로 테스트 샘플을 바꾼다 (odom 부호를 고친 뒤):
 
@@ -167,9 +262,9 @@ python3 scripts/speed_report.py bags/speed_06 --save-npz data/samples/speed_06/d
 | 명령 (m/s) | 직진 출발 | 왼쪽 끝까지 꺾고 출발 (`steering_angle: 0.34`) |
 | --- | --- | --- |
 | 0.25 | ____ | ____ |
-| 0.30 | ____ | ____ |
-| 0.35 | ____ | ____ |
-| 0.40 | ____ | ____ |
+| 0.30 | ○ (11/30, 1회) | 1회는 출발 직후 약 0.34초 스톨, 1회는 출발 후 초기 속도 변동 |
+| 0.35 | ○ (11/30, 1회) | ○ (11/30, 2회) |
+| 0.40 | ○ (11/30, 1회) | ○ (11/30, 2회) |
 | 0.50 | ____ | ____ |
 
 꺾고 출발하는 명령:
@@ -182,6 +277,16 @@ ros2 topic pub -r 20 /drive ackermann_msgs/msg/AckermannDriveStamped "{drive: {s
 ```
 
 칸에는 `speed_report.py` 의 "멈춤" 줄이 있으면 ✗, 없으면 ○를 쓴다.
+
+11/30 시험은 명령과 VESC·odom을 `bags/stall_0*_20261130_22*.csv`에 기록했다. `0.30 m/s` 왼쪽 조향은 `bags/stall_030_left_20261130_220818.csv`에 대응한다. 조향 출발 하한을 정할 때는 `0.30 m/s`의 스톨과 `0.35 m/s`의 출발 성공이 반복되는지 확인한다.
+
+`bags/stall_030_left_repeat_20261130_220936.csv`는 RB 상태를 점검하던 중 출발한 기록이다. 구동 전 별도 출발 허용 절차가 적용된 시험으로 반복 판정한다.
+
+별도 출발 허용 절차를 적용한 재시험(`bags/stall_030_left_controlled_20261130_221535.csv`)에서는 명령 후 약 0.09초에 움직였다. 0.3초 이상 연속 스톨은 없었고, 출발 직후 odom 속도가 반복해서 0으로 떨어졌다. VESC 오류 코드는 0이었다.
+
+같은 절차로 진행한 `0.35 m/s` 왼쪽 조향 재시험(`bags/stall_035_left_controlled_20261130_221744.csv`)에서는 약 0.09초에 출발했고 0.3초 이상 연속 스톨이 없었다. 이번 시험에서 두 차례 통과한 `0.35 m/s`에 3-2절의 여유 `0.05 m/s`를 더하면 `min_speed` 후보는 `0.40 m/s`다.
+
+`0.40 m/s` 왼쪽 조향 재시험(`bags/stall_040_left_controlled_20261130_222212.csv`)에서도 약 0.10초에 출발했고 0.3초 이상 연속 스톨이 없었다. 이 조건에서 두 번 통과한 `0.40 m/s`를 첫 자율주행의 속도 하한으로 권장한다.
 
 ### 3-2. 고치는 방법 (위에서부터 하나씩)
 
@@ -222,7 +327,16 @@ ros2 topic pub -r 20 /drive ackermann_msgs/msg/AckermannDriveStamped "{drive: {s
 
 - 조이스틱 스틱 끝은 **0.34 rad = 19.5°** 다 (`joy_teleop.yaml` 의 `scale`). 서보의 진짜 한계가 아니다. 진짜 한계를 보려면 `ros2 topic pub /drive ... steering_angle: 0.40` 처럼 큰 값을 넣되, **서보에서 "지잉" 소리가 나면 바로 멈춘다.**
 - 결과는 `safe.yaml` 의 `max_steer_deg` 와 `mode_manager.max_steer_deg` 에 **같은 값**으로 넣는다.
-- 축간 거리(`wheelbase`)를 실측한다. 지금 0.25는 임시값이고, pure pursuit의 조향각이 이 값에 비례한다 (5절).
+- 축간 거리(`wheelbase`)는 odom과 pure pursuit의 조향각 계산에 쓴다 (5절).
+
+**11/30 받침대 시험.** 축간 거리는 `32.2~32.3 cm`로 재측정했고 `vesc.yaml`과 `safe.yaml`에 `0.323 m`를 적용했다. 바퀴 각도는 영상 `좌우각.mp4`에서 중앙 위치 대비 타이어 무늬의 회전으로 추정했다.
+
+| 조향 명령 | VESC 적용 서보값 | 현재 게인으로 환산한 명령각 | 왼쪽 앞바퀴 | 오른쪽 앞바퀴 |
+| --- | --- | --- | --- | --- |
+| 왼쪽 20° | 0.1500 | 왼쪽 약 20.0° | 33~35° | 27~28° |
+| 오른쪽 20° | 0.8500 | 오른쪽 약 13.1° | 18~20° | 20~22° |
+
+로그는 `bags/steering_limits_odom_20261130_182551.csv`와 `bags/steering_angle_video_20261130_182744.csv`에 저장했다. 위 영상값은 받침대 위 각 바퀴의 회전량이다. 제어에 쓸 유효 최대 조향각은 바닥에서 좌우 회전 반경을 재고 축간 거리로 환산해 정한다.
 
 ---
 
@@ -313,7 +427,8 @@ python3 -m pytest src/bringup/test/test_config.py src/control/test/test_lane_ctr
 - [ ] 0.4 / 0.6 / 0.8 / 1.0 m/s 추종 비율 0.95~1.05, 실제 속도 오차 10% 이내
 - [ ] 꺾고 정지 출발해도 멈춤 없는 `min_speed` ____ m/s
 - [ ] 4.8 m 직진 편차 ____ cm (10 cm 이내), 오프셋 ____
-- [ ] 최대 조향각 좌 ____ ° / 우 ____ °, 축간 거리 ____ m
+- [x] 축간 거리 `0.323 m`, 왼쪽 전진 회전 시 odom 각속도 양수
+- [ ] 바닥 회전 반경으로 유효 최대 조향각 좌 ____ ° / 우 ____ ° 확인 (받침대 시험은 4-3절)
 - [ ] lookahead safe ____ m, fast ____ m (직선 흔들림 없음, 곡선 테이프 안 밟음)
 - [ ] 테스트 샘플을 부호 고친 bag으로 교체 (`data/samples/<bag>/drive.npz`)
 - [ ] config 커밋, bag 공유 드라이브
