@@ -46,7 +46,7 @@
 | `/drive` | ackermann_msgs/AckermannDriveStamped | mode_manager → ackermann_mux | 기본 |
 | `/teleop` | ackermann_msgs/AckermannDriveStamped | joy_teleop → ackermann_mux | 기본 |
 | `/ackermann_cmd` | ackermann_msgs/AckermannDriveStamped | ackermann_mux → ackermann_to_vesc | 기본 |
-| `/odom` | nav_msgs/Odometry | vesc_to_odom → mode_manager (AEB 속도) | 기본 |
+| `/odom` | nav_msgs/Odometry | vesc_to_odom → mode_manager (AEB 속도) | 기본. 부호: 전진하면 `twist.linear.x` +, 왼쪽(반시계)으로 돌면 `twist.angular.z` + (REP-103) |
 | `/mode` | std_msgs/String | mode_manager → 디버깅, rosbag | 기본 |
 
 차선 구간의 흐름은 다음과 같다. 고전 검출이 심판이고 모델은 그 위에 얹는다.
