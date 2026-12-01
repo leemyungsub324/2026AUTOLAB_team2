@@ -19,6 +19,8 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
+# 노드 파라미터가 아니라 launch 동작이라 yaml 대신 여기에 둔다.
+LIDAR_RESPAWN_DELAY_S = 2.0
 
 def static_tf(name, child_frame, pose):
     args = []
@@ -51,8 +53,12 @@ def generate_launch_description():
                               description='카메라 시리얼. 모르면 아무 값을 넣어 드라이버 오류 메시지로 확인'),
 
         # LiDAR. /scan 을 best-effort로 낸다.
+        # 시동 직후 깨진 패킷("Checksum error" 뒤 "YdDataStream: read past end of buffer")에
+        # SDK 가 죽는 일이 가끔 있어서, 죽으면 LIDAR_RESPAWN_DELAY_S 뒤 다시 띄운다.
+        # 그 사이 /scan 이 끊기면 mode_manager 가 STOP 한다.
         Node(package='ydlidar_ros2_driver', executable='ydlidar_ros2_driver_node',
              name='ydlidar_ros2_driver_node', output='screen',
+             respawn=True, respawn_delay=LIDAR_RESPAWN_DELAY_S,
              parameters=[PathJoinSubstitution([config, 'tea.yaml'])]),
 
         # 카메라. 토픽은 /flir_camera/image_raw 다.
