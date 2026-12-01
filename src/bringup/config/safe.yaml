@@ -62,7 +62,7 @@ wall_follow:
 gap_follow:
   ros__parameters:
     steer_mode: angle
-    wheelbase: 0.33
+    wheelbase: 0.323          # 실측. vesc.yaml, lane_follow.wheelbase 와 같은 값 (steer_mode: pursuit 에서만 쓴다)
     lidar_x: 0.27
     pursuit_max_dist: 1.0
     fov_deg: 180.0
