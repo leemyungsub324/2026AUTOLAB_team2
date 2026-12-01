@@ -322,3 +322,123 @@ class TestGapOnlyManager:
 
     def test_forced_wall_is_kept_for_testing(self):
         assert ModeManager(make_params(use_wall=False, force_mode='WALL')).fsm.mode == Mode.WALL
+
+
+class TestLaneMonitor:
+    """차선 감시: 조향은 그대로, 속도 상한만. STOP 은 만들지 않는다."""
+
+    LASER = (0.27, 0.0)
+    GRID_ANGLES = beam_angles(360.0)
+    GRID = raycast(GRID_ANGLES, corridor(1.2))   # /scan_int: 폭 1.2 m 통로 가운데 (laser frame)
+    MODEL_XS = np.array([1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5])
+
+    def drive(self, enable=True, model_y=0.3, frames=20, mode='GAP', laser=LASER, **overrides):
+        """GAP 이 (0.1 rad, 1.2 m/s) 를 내는 동안 /scan_int 와 모델을 frames 번 넣고 Output 목록을 돌려준다."""
+        manager = forced(mode, monitor_enable=enable, **overrides)
+        manager.laser_xy = laser
+        outs = []
+        for i in range(frames):
+            t = i * 0.05
+            manager.on_scan(CLEAR_SCAN, ANGLES, t)
+            if model_y is not None:
+                manager.on_lane_model(self.MODEL_XS, np.full(7, model_y), t)
+            manager.on_grid(t, self.GRID, self.GRID_ANGLES)
+            manager.on_command(Mode[mode], 0.1, 1.2, t)
+            outs.append(manager.output(t))
+        return manager, outs
+
+    def test_disabled_output_is_exactly_the_same_as_before(self):
+        _, with_inputs = self.drive(enable=False, model_y=0.5)
+        manager = forced('GAP', monitor_enable=False)
+        before = []
+        for i in range(20):
+            t = i * 0.05
+            manager.on_scan(CLEAR_SCAN, ANGLES, t)
+            manager.on_grid(t)                     # 예전 노드: /scan_int 는 시각만
+            manager.on_command(Mode.GAP, 0.1, 1.2, t)
+            before.append(manager.output(t))
+        assert with_inputs == before
+
+    def test_disabled_does_not_compute(self):
+        manager, _ = self.drive(enable=False, model_y=0.5)
+        assert np.isnan(manager.lane_dev) and not manager.capped
+
+    def test_agreeing_model_does_not_cap(self):
+        manager, outs = self.drive(model_y=0.0)
+        assert manager.lane_dev == pytest.approx(0.0, abs=0.01)
+        assert outs[-1].speed == pytest.approx(1.2)
+
+    def test_disagreeing_model_caps_speed_but_not_steering(self):
+        p = make_params()
+        manager, outs = self.drive(model_y=0.3)
+        assert manager.capped
+        assert manager.lane_dev == pytest.approx(0.3, abs=0.01)
+        assert outs[-1].speed <= p.monitor_speed_cap
+        assert outs[-1].steer == pytest.approx(0.1)
+        assert outs[-1].mode == Mode.GAP
+
+    def test_cap_waits_for_n_bad_frames(self):
+        p = make_params()
+        _, outs = self.drive(model_y=0.3)
+        assert outs[p.n_monitor_bad - 2].speed == pytest.approx(1.2)
+        assert outs[p.n_monitor_bad - 1].speed <= p.monitor_speed_cap
+
+    def test_cap_goes_through_the_speed_ramp(self):
+        # 상한은 max_speed 클립 뒤, limit_speed 앞에 들어간다. 감속도 max_decel 을 따른다.
+        manager, outs = self.drive(model_y=0.3, max_decel=2.0)
+        speeds = [o.speed for o in outs]
+        assert all(b >= a - 2.0 * 0.05 - 1e-9 for a, b in zip(speeds, speeds[1:]))
+        assert speeds[-1] == pytest.approx(make_params().monitor_speed_cap)
+
+    def test_missing_model_is_nan_and_does_nothing(self):
+        manager, outs = self.drive(model_y=None)
+        assert np.isnan(manager.lane_dev) and not manager.capped
+        assert outs[-1].speed == pytest.approx(1.2)
+
+    def test_stale_model_is_not_compared(self):
+        manager = forced('GAP', monitor_enable=True)
+        manager.laser_xy = self.LASER
+        manager.on_lane_model(self.MODEL_XS, np.full(7, 0.3), 0.0)
+        manager.on_scan(CLEAR_SCAN, ANGLES, 1.0)
+        manager.on_grid(1.0, self.GRID, self.GRID_ANGLES)
+        assert np.isnan(manager.lane_dev)
+
+    def test_no_tf_yet_is_nan(self):
+        manager, _ = self.drive(laser=None)
+        assert np.isnan(manager.lane_dev) and not manager.capped
+
+    def test_obstacle_suppresses_the_monitor(self):
+        # 장애물을 피하는 동안에는 통로 가운데와 차선 가운데가 원래 다르다.
+        with mock.patch(OBSERVE, return_value=Observation(True, False, True)):
+            manager, outs = self.drive(model_y=0.3)
+        assert not manager.capped and outs[-1].speed == pytest.approx(1.2)
+
+    def test_forced_mode_observe_error_does_not_stop_the_car(self):
+        with mock.patch(OBSERVE, side_effect=ValueError('bug')):
+            manager, outs = self.drive(model_y=0.3)
+        assert outs[-1].mode == Mode.GAP and outs[-1].speed == pytest.approx(1.2)
+        assert not manager.capped   # 장애물 판단을 못 하면 감시도 멈춘다
+
+    def test_auto_mode_also_caps(self):
+        manager = manager_with(use_wall=False, monitor_enable=True)
+        manager.laser_xy = self.LASER
+        for i in range(20):
+            t = i * 0.05
+            manager.on_scan(CLEAR_SCAN, ANGLES, t)
+            manager.on_lane_model(self.MODEL_XS, np.full(7, 0.3), t)
+            manager.on_grid(t, self.GRID, self.GRID_ANGLES)
+            manager.on_command(Mode.GAP, 0.1, 1.2, t)
+            out = manager.output(t)
+        assert out.mode == Mode.GAP and out.speed <= make_params().monitor_speed_cap
+
+    @pytest.mark.parametrize('model_y', [None, 0.0, 0.3, 5.0, np.nan])
+    def test_monitor_never_makes_stop(self, model_y):
+        _, outs = self.drive(model_y=model_y, frames=60)
+        assert all(o.mode != Mode.STOP and o.speed > 0.0 for o in outs)
+
+    def test_monitor_bug_never_makes_stop(self):
+        with mock.patch('mode_manager.core.manager.monitor_deviation',
+                        side_effect=RuntimeError('bug')):
+            manager, outs = self.drive(model_y=0.3)
+        assert all(o.mode != Mode.STOP for o in outs)
+        assert 'bug' in manager.monitor_error and np.isnan(manager.lane_dev)

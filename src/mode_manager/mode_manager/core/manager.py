@@ -2,6 +2,7 @@
 
 원칙: 판단할 수 없으면 멈춘다. 스캔이 끊기거나, 선택된 제어기의 명령이 끊기거나,
 판단 코드에서 예외가 나면(아직 stub인 함수 포함) 전부 속도 0을 낸다.
+예외: 차선 감시(lane_monitor)는 판단할 수 없으면 아무것도 하지 않는다. 감시는 속도 상한만 낮추고 STOP 을 내지 않는다.
 """
 from dataclasses import dataclass
 from typing import List
@@ -10,6 +11,7 @@ import numpy as np
 
 from mode_manager.core.aeb import AebLatch, front_distance, min_ttc, valid_ratio
 from mode_manager.core.fsm import Mode, ModeFSM
+from mode_manager.core.lane_monitor import MonitorLatch, monitor_deviation
 from mode_manager.core.observe import observe
 
 AUTO = 'AUTO'
@@ -114,6 +116,19 @@ class ModeManager:
         self._last_output_t = None
         self._last_steer = 0.0
         self._last_speed = 0.0
+        # 차선 감시
+        self.monitor = MonitorLatch(p.monitor_dev_m, p.monitor_release_m, p.n_monitor_bad,
+                                    p.n_monitor_good, p.monitor_nan_release_s)
+        self.lane_dev = float('nan')  # 마지막 편차 (m). /lane_dev 로 낸다
+        self.monitor_error = None     # 감시 계산에서 난 예외. 주행에는 영향이 없다
+        self.laser_xy = None          # TF base_link → laser. 노드가 TF 를 읽으면 넣는다
+        self._model = None            # (xs, ys, 받은 시각)
+        self._obs = None              # 마지막 Observation. 장애물 회피 중에는 감시를 멈춘다
+
+    @property
+    def capped(self):
+        """감시자가 속도 상한을 걸었는가."""
+        return self.p.monitor_enable and self.monitor.capped
 
     def on_command(self, source, steer, speed, now):
         """제어기(Mode.WALL, GAP, LANE)의 명령을 저장한다.
@@ -132,9 +147,35 @@ class ModeManager:
         """
         return self._last_output_t is None or now - self._last_output_t >= self.p.republish_after_s
 
-    def on_grid(self, now):
-        """/scan_int 가 도착했다. 내용은 보지 않는다. AEB와 장애물 판단은 실제 LiDAR 로만 한다."""
+    def on_grid(self, now, ranges=None, angles=None):
+        """/scan_int 가 도착했다. AEB와 장애물 판단은 실제 LiDAR 로만 하고, 이 내용은 차선 감시에만 쓴다.
+
+        ranges, angles 가 있고 monitor_enable 이면 편차를 한 번 계산한다 (/scan_int 주기, 약 20 Hz).
+        """
         self._grid_t = now
+        if self.p.monitor_enable and ranges is not None:
+            self._update_monitor(ranges, angles, now)
+
+    def on_lane_model(self, xs, ys, now):
+        """모델 waypoint (valid 인 것만). now 는 받은 시각이다 (카메라 stamp 는 우리 시계와 어긋난다)."""
+        self._model = (xs, ys, now)
+
+    def _update_monitor(self, ranges, angles, now):
+        """편차를 구해 래치에 넣는다. 판단할 수 없으면 NaN. 어떤 경우에도 STOP 을 만들지 않는다."""
+        p = self.p
+        dev = float('nan')
+        model = self._model
+        fresh = model is not None and now - model[2] <= p.monitor_max_age_s
+        if self.laser_xy is not None and fresh:
+            try:
+                dev = monitor_deviation(ranges, angles, self.laser_xy, model[0], model[1], p)
+                self.monitor_error = None
+            except Exception as error:  # 감시 버그로 차를 세우지 않는다. 노드가 로그로 남긴다
+                self.monitor_error = f'{type(error).__name__}: {error}'
+        obs = self._obs
+        suppressed = obs is None or obs.obstacle_ahead or obs.obstacle_alongside
+        self.lane_dev = dev
+        self.monitor.step(dev, suppressed, now)
 
     def on_odom(self, speed, now):
         self._odom_speed = speed
@@ -154,13 +195,18 @@ class ModeManager:
         if was_active:
             self._transition_t = now
 
-        if self.forced:
+        if self.forced and not p.monitor_enable:
             return
         grid_alive = now - self._grid_t <= p.grid_timeout_s
         try:
             obs = observe(ranges, angles, grid_alive, p)
         except Exception as error:  # stub이나 버그. 차를 세우고 이유를 남긴다.
-            self.fault = f'{type(error).__name__}: {error}'
+            self._obs = None
+            if not self.forced:     # 고정 모드에서는 감시용으로만 돌린 것이라 차를 세우지 않는다
+                self.fault = f'{type(error).__name__}: {error}'
+            return
+        self._obs = obs
+        if self.forced:
             return
         self.fault = None
         previous = self.fsm.mode
@@ -184,9 +230,11 @@ class ModeManager:
             steer = limit_rate(
                 self._last_steer, steer, np.radians(self.p.max_steer_rate_deg), dt)
         self._last_steer = steer
+        speed = float(np.clip(speed, 0.0, self.p.max_speed))
+        if self.capped:   # 차선 감시: 조향은 그대로, 속도 상한만
+            speed = min(speed, self.p.monitor_speed_cap)
         self._last_speed = limit_speed(
-            self._last_speed, float(np.clip(speed, 0.0, self.p.max_speed)),
-            self.p.min_speed, self.p.max_accel, self.p.max_decel, dt)
+            self._last_speed, speed, self.p.min_speed, self.p.max_accel, self.p.max_decel, dt)
         return Output(steer, self._last_speed, self.fsm.mode)
 
     def _stop_reason(self, now):
