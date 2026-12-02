@@ -7,6 +7,7 @@ LiDAR 구간의 **계획**을 맡는다. 스캔을 보고 "어디로 갈지"(목
 | --- | --- | --- | --- |
 | `wall_planner` | 양쪽에 벽(파이프)이 있는 구간 | `/scan_filtered` | `/path_wall` |
 | `gap_planner` | 장애물(박스)이 있는 구간 | `/scan_filtered` | `/path_gap` |
+| `dwa_planner` | `planner:=dwa` 일 때 덕트 구간 전체 (wall, gap 대신) | `/scan_filtered`, `/odom`, `/sensors/imu`, `/mode` | `/path_dwa`, `/dwa_state` |
 
 두 노드는 **항상 동시에** 돈다. 무엇을 차로 보낼지는 `mode_manager` 가 고른다.
 
@@ -79,3 +80,47 @@ ros2 topic echo /path_gap                                          # 다른 터�
 ```bash
 python3 -m pytest src/local_planner     # local_planner 전체 테스트
 ```
+
+## dwa_planner (`core/dwa.py` 의 `select`, `core/course.py`) — 2026-12-03 추가
+
+기본 launch 에서는 뜨지 않는다. `planner:=dwa` 로 켠다.
+
+**왜**: 1201_2025 54.8 s 에서 바깥이 움푹 넓어진 오른쪽 코너의 박스 쪽으로 들어가, 오른쪽 최대 13°(서보 상한) 로 못 빠져나왔다.
+gap 은 가장 깊은 틈을 고를 뿐 그리로 갈 수 있는지는 보지 않는다.
+
+**DWA**: 스캔마다
+1. 스캔 → 후륜축 기준 장애물 점. 무효 빔(검은 덕트)은 `unknown_range` 의 벽으로 본다.
+2. 조향 후보 `n_steer` 개 (오른쪽 `max_steer_right_deg` ~ 왼쪽 `max_steer_left_deg`, 직진 포함).
+3. 후보마다 실제 길을 그린다: 지연 `latency` 동안 지금 조향 → 변화율 `max_steer_rate_deg` → 1단 원호 `commit_dist` → 2단 `n_branch` 갈래로 `horizon` 까지.
+4. 몸통(원 3개)이 점과 부딪히는지 OpenCV 거리 지도로 본다. 1단이 막히면 버린다. 2단까지 다 막히면 막다른 곳.
+5. 점수 = 여유 + 2단까지 막히지 않은 비율 + 끝에서 정면 트인 거리 + 앞으로 간 거리 + goal 쪽으로 간 거리 − 조향 변화.
+6. 출력: 고른 원호 위 `target_dist` 의 점 하나. pure pursuit 이 따라가면 고른 조향과 같은 곡률이 된다 (`test_dwa.py`).
+
+**코스 기억** (`course:=ccw|cw`): 덕트를 "길이, 꺾는 각, 폭" 목록(`config/course_*.yaml` 의 `legs`)으로만 기억한다.
+odom 거리와 자이로로 코스 위 위치를 밀고, 큰 코너는 자이로가 실제로 꺾일 때 넘어가며, 코너 앞에서는 안쪽 벽이 끊기는 곳으로 거리를 고친다.
+카메라 구간에서 덕트로 들어오는 순간(`/mode` LANE → WALL/GAP) 다시 맞춘다. 위치에서 `look` 앞의 코스 가운데 선 점이 DWA 의 goal 이다.
+파이프가 조금 밀려도 좌표가 아니라 순서와 대략 길이만 쓰므로 다시 잴 필요가 없다.
+
+시뮬 근거 (개인 레포 andong0620/f1tenth_project 브랜치 dwa, `sim/course_sim.py`, ㄷ자 덕트 + 카메라 구간, 파이프 σ 0.1 m 무작위 변형,
+박스 2개 무작위, 검은 덕트 빔 손실, odom ±10 %, 오른쪽 13°, 지연 0.25 s, 2바퀴 20번):
+
+| 방법 | 왼쪽 꺾임 방향 | 오른쪽 꺾임 방향 |
+| --- | --- | --- |
+| wall + gap (이 레포 repackage) | 1/20 | 0/20 |
+| dwa | 14/20 | 0/20 |
+| dwa + 코스 기억 | 15/20 | 11/20 |
+
+시뮬 코스는 bag 지도에서 손으로 딴 것이라 wall + gap 숫자는 f1sim autolab_track 과 다르다 (거기서는 3바퀴 완주). 같은 조건의 상대 비교로만 본다.
+DWA 계열의 실패는 전부 "멈춤"이고 충돌은 0번이었다. 남은 실패는 대부분 코너 바로 앞뒤의 박스다.
+
+```bash
+export ROS_DOMAIN_ID=2
+source install/setup.bash
+ros2 launch bringup race.launch.py profile:=safe planner:=dwa              # DWA 만
+ros2 launch bringup race.launch.py profile:=safe planner:=dwa course:=cw   # DWA + 코스 기억 (오른쪽 꺾임 방향)
+ros2 topic echo /dwa_state                                                 # 다른 터미널: 고른 조향, 코스 기억 위치
+```
+
+| 담당 | 함수 | 테스트 |
+| --- | --- | --- |
+| 라이다 | `dwa.select`, `plan_dwa`, `course.*` | `test_dwa.py` (가짜 스캔 + 12/1 실차 스캔 3장), `test_course.py` |

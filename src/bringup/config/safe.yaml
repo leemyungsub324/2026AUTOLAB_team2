@@ -111,6 +111,76 @@ gap_follow:
     speeds: [1.0, 0.7, 0.4]   # 크게 꺾을 때도 감속한다
     lost_speed: 0.0           # 틈이 없으면 선다
 
+# DWA + 코스 기억 (라이다 담당, 2026-12-03). stack.launch.py planner:=dwa 일 때만 뜬다 (기본은 wall_planner + gap_planner).
+#   스캔 → 실제로 그릴 수 있는 원호 중 하나 → 목표점 (/path_dwa). wall_follow, gap_follow 가 그 목표점을 따라간다.
+#   코스 기억은 course:=ccw|cw 로 켠다 (config/course_ccw.yaml, course_cw.yaml 의 legs). 여기 기본은 꺼짐.
+#   시뮬 근거: 개인 레포 andong0620/f1tenth_project 브랜치 dwa 의 docs/course_sim.md
+dwa_planner:
+  ros__parameters:
+    # 차량. max_steer_*_deg 는 "실제로 나오는" 값을 쓴다 (계획이 못 도는 원호를 고르지 않게).
+    # 지금 오른쪽은 서보 상한 0.85 때문에 약 13° (TODO/week14_CONTROL.md 1-1, 12/1 bag 자이로로 확인).
+    # 혼을 다시 맞춰 오른쪽이 늘면 여기도 고친다.
+    wheelbase: 0.323
+    lidar_x: 0.27             # wall_planner, gap_planner 와 같아야 한다 (test_config.py)
+    max_steer_left_deg: 20.0
+    max_steer_right_deg: 13.0
+    body_circles_x: [0.06, 0.17, 0.28]   # 후륜축 기준. 차 뒤 0.08 ~ 앞끝(lidar_x + 0.15) 을 덮는다
+    body_radius: 0.16         # 차폭 0.288 의 절반 + 1.6 cm
+    # 후보 원호
+    n_steer: 15
+    n_branch: 7
+    commit_dist: 0.6          # 1단 원호 (m)
+    horizon: 1.8              # 1단 + 2단 (m). 오른쪽 13° 로 0.5 m 비키는 데 전진 약 1.4 m
+    step: 0.05
+    latency: 0.25             # 명령 → 바퀴 (s). 11/24 bag 0.2~0.3 s
+    max_steer_rate_deg: 180.0
+    plan_speed: 0.7           # odom 이 없을 때 지연 구간 길이 계산용
+    # 스캔 → 장애물 점
+    max_range: 3.0
+    unknown_range: 2.6        # 무효 빔(검은 덕트)은 이 거리의 벽으로 본다. horizon + 0.45 보다 멀게
+    fov_deg: 240.0
+    voxel: 0.04
+    grid_res: 0.02
+    # 점수
+    clear_cap: 0.4
+    free_cap: 2.5
+    probe_half_width: 0.2
+    w_clear: 1.0
+    w_path: 2.0
+    w_end_free: 1.5
+    w_progress: 0.8
+    w_smooth: 0.3
+    w_goal: 3.0
+    min_free: 0.25            # 고른 원호가 이보다 짧게 막히면 valid=false (추종이 선다)
+    # 출력
+    target_dist: 0.8          # 목표점 = 고른 원호 위 0.8 m. pure pursuit 이 따라가면 같은 곡률
+    front_half_deg: 10.0      # clearance (속도용)
+    # 코스 기억 (core/course.py)
+    look: 2.5
+    snap_turn_deg: 45.0
+    snap_ratio: 0.5
+    snap_window: 2.0
+    snap_hold: 0.3
+    lateral_gain: 0.1
+    heading_gain: 0.1
+    heading_gate_deg: 20.0
+    learn_scale: 0.0          # 켜면 시뮬에서 나빠졌다
+    scale_min: 0.8
+    scale_max: 1.25
+    fix_gain: 0.3
+    fix_window: 3.0
+    fix_gate: 1.5
+    lateral_width_tol: 0.25
+    # 코스 기억 입력
+    use_memory: false         # course:=ccw|cw 가 true 로 덮어쓴다
+    legs: [0.0, 0.0, 0.0]     # course_*.yaml 이 덮어쓴다
+    reset_on_start: false     # 덕트 입구에 차를 두고 시작하면 true (보통은 LANE → WALL 에서 맞춘다)
+    yaw_source: imu           # imu (VESC IMU 자이로) | odom
+    gyro_scale: 0.0174533     # VESC IMU z 는 deg/s (1201_2022 bag: odom 회전 속도의 57.2 배)
+    gyro_bias: 0.0            # 정지 중에 저절로 다시 잰다
+    bias_alpha: 0.02
+    still_speed: 0.02
+
 lane_follow:
   ros__parameters:
     wheelbase: 0.323          # 실측. vesc.yaml 의 wheelbase 와 같은 값

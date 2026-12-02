@@ -15,12 +15,13 @@ setup(
     zip_safe=True,
     maintainer='Myungsub Lee',
     maintainer_email='leemyungsub@hanyang.ac.kr',
-    description='LiDAR 반응형 계획: gap, wall 목표점',
+    description='LiDAR 반응형 계획: gap, wall, dwa(+코스 기억) 목표점',
     license='MIT',
     entry_points={
         'console_scripts': [
             'gap_planner_node = local_planner.gap_planner_node:main',
             'wall_planner_node = local_planner.wall_planner_node:main',
+            'dwa_planner_node = local_planner.dwa_planner_node:main',
         ],
     },
 )

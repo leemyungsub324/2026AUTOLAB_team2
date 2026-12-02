@@ -1,6 +1,7 @@
 """실차 전체: 드라이버 + 우리 노드.
 
     ros2 launch bringup race.launch.py profile:=safe camera_serial:=12345678
+    ros2 launch bringup race.launch.py profile:=safe planner:=dwa course:=cw   # DWA + 코스 기억
 
 자율주행은 조이스틱 RB를 누르고 있는 동안에만 차로 전달된다. 손을 떼면 멈춘다.
 drivers.launch.py 와 stack.launch.py 가 각각 ROS_DOMAIN_ID=2 를 지정한다. 자세한 절차는 FULLSTACK.md.
@@ -27,9 +28,11 @@ def generate_launch_description():
         DeclareLaunchArgument('use_model', default_value='false',
                               description='true 면 waypoint 모델도 쓴다'),
         DeclareLaunchArgument('model_dir', default_value='models/current'),
+        DeclareLaunchArgument('planner', default_value='wall_gap', description='wall_gap | dwa'),
+        DeclareLaunchArgument('course', default_value='none', description='none | ccw | cw (planner:=dwa 일 때)'),
         DeclareLaunchArgument('motor', default_value='3300', description='3300 | 4100 (kV)'),
         DeclareLaunchArgument('use_camera', default_value='true'),
         DeclareLaunchArgument('camera_serial', default_value=''),
         include('drivers.launch.py', 'motor', 'use_camera', 'camera_serial'),
-        include('stack.launch.py', 'profile', 'force_mode', 'use_model', 'model_dir'),
+        include('stack.launch.py', 'profile', 'force_mode', 'use_model', 'model_dir', 'planner', 'course'),
     ])

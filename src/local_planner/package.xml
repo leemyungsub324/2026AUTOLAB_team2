@@ -2,15 +2,19 @@
 <package format="3">
   <name>local_planner</name>
   <version>0.1.0</version>
-  <description>LiDAR 반응형 계획: gap, wall 목표점</description>
+  <description>LiDAR 반응형 계획: gap, wall, dwa(+코스 기억) 목표점</description>
   <maintainer email="leemyungsub@hanyang.ac.kr">Myungsub Lee</maintainer>
   <license>MIT</license>
 
   <exec_depend>rclpy</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>vesc_msgs</exec_depend>  <!-- dwa_planner 의 /sensors/imu. 차(드라이버 빌드)에서만 쓴다 -->
   <exec_depend>msgs</exec_depend>
   <exec_depend>perception</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
   <test_depend>python3-pytest</test_depend>
 
   <export>

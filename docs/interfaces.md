@@ -42,6 +42,9 @@
 | `/scan` | sensor_msgs/LaserScan | ydlidar_ros2_driver → scan_filter | best-effort |
 | `/scan_filtered` | sensor_msgs/LaserScan | scan_filter → wall_planner, gap_planner, mode_manager | best-effort |
 | `/path_wall`, `/path_gap` | msgs/LocalPath | wall_planner, gap_planner (local_planner) → wall_follow, gap_follow (control) | 기본 |
+| `/path_dwa` | msgs/LocalPath | dwa_planner (local_planner) → wall_follow, gap_follow. `planner:=dwa` 일 때만. 두 추종 노드가 `/path_wall`, `/path_gap` 대신 이것을 구독한다 (launch remap) | 기본 |
+| `/dwa_state` | std_msgs/String | dwa_planner → 디버깅. 고른 조향, 막히지 않은 길이, 코스 기억 위치(s, d, psi, 다음 꼭짓점 k), goal | 기본 |
+| `/sensors/imu` | vesc_msgs/VescImuStamped | vesc_driver → dwa_planner (코스 기억, `yaw_source: imu`) | best-effort 로 구독. `imu.angular_velocity.z` 는 **deg/s**, 왼쪽 + (1201_2022 bag: odom 회전 속도의 57.2 배) |
 | `/flir_camera/image_raw` | sensor_msgs/Image | spinnaker_camera_driver → lane_detector | RELIABLE |
 | `/lane_bev` | sensor_msgs/Image (bgr8) | lane_detector → lane_model, rviz | RELIABLE |
 | `/lane_state` | msgs/LaneState | lane_detector(고전 검출) → lane_follow, mode_manager | 기본 |
@@ -50,8 +53,8 @@
 | `/drive` | ackermann_msgs/AckermannDriveStamped | mode_manager → ackermann_mux | 기본. `speed` 는 0 이상이다. 음수(후진)는 `RECOVER` 일 때만 |
 | `/teleop` | ackermann_msgs/AckermannDriveStamped | joy_teleop → ackermann_mux | 기본 |
 | `/ackermann_cmd` | ackermann_msgs/AckermannDriveStamped | ackermann_mux → ackermann_to_vesc | 기본 |
-| `/odom` | nav_msgs/Odometry | vesc_to_odom → mode_manager (AEB 속도) | 기본. 부호: 전진하면 `twist.linear.x` +, 왼쪽(반시계)으로 돌면 `twist.angular.z` + (REP-103) |
-| `/mode` | std_msgs/String | mode_manager → 디버깅, rosbag, `scripts/sim_watch.py` | 기본. 값은 `LANE`, `WALL`, `GAP`, `STOP`, `RECOVER` |
+| `/odom` | nav_msgs/Odometry | vesc_to_odom → mode_manager (AEB 속도), dwa_planner (이동 거리) | 기본. 부호: 전진하면 `twist.linear.x` +, 왼쪽(반시계)으로 돌면 `twist.angular.z` + (REP-103) |
+| `/mode` | std_msgs/String | mode_manager → 디버깅, rosbag, `scripts/sim_watch.py`, dwa_planner (LANE → WALL/GAP 에서 코스 기억을 다시 맞춘다) | 기본. 값은 `LANE`, `WALL`, `GAP`, `STOP`, `RECOVER` |
 
 LiDAR 구간은 계획과 추종을 나눈다. 계획은 "어디로 갈지"(목표점)와 "앞이 얼마나 비었는지"(clearance)만 정하고,
 조향각과 속도는 추종이 정한다. 차선 구간도 같은 모양이다 (lane_detector 가 계획, lane_follow 가 추종).
@@ -59,6 +62,14 @@ LiDAR 구간은 계획과 추종을 나눈다. 계획은 "어디로 갈지"(목�
 ```text
 /scan_filtered ─┬→ wall_planner ─ /path_wall ─→ wall_follow ─→ /drive_wall ┐
                 └→ gap_planner  ─ /path_gap  ─→ gap_follow  ─→ /drive_gap  ┴→ mode_manager
+```
+
+`planner:=dwa` (stack/race launch) 일 때는 이렇게 바뀐다. 모드 전환과 AEB 는 그대로다.
+`/path_dwa` 가 valid=false 면 두 추종 모두 선다 (wall_follow 의 `lost_speed` 를 launch 에서 0 으로).
+
+```text
+/scan_filtered, /odom, /sensors/imu, /mode → dwa_planner ─ /path_dwa ─┬→ wall_follow ─→ /drive_wall ┐
+                                                                      └→ gap_follow  ─→ /drive_gap  ┴→ mode_manager
 ```
 
 - `stamp` 는 계획에 쓴 스캔의 시각이다. 추종의 PID 는 이 시각 차로 dt 를 구한다.
@@ -237,3 +248,4 @@ rear_blocked(ranges, angles, rear_x, half_width) -> bool
 | wall 목표점을 통로 방향(`corridor_heading`)으로 돌림, `heading_gain`·`max_heading_deg` 추가 (2026-12-02) | 목표점이 항상 정면 0.77 m 라서 꺾임 앞에서 조향이 3° 밖에 안 나왔다. autolab 시뮬 오른쪽 통로 꺾임에서 매번 바깥 덕트에 붙어 AEB 로 섰다. |
 | AEB TTC 를 `min_ttc`(정면 ±30° 모든 점, 직진 가정)에서 `path_ttc`(지금 조향의 원호, 반폭 `ttc_half_width` 안의 점)로 (2026-12-02) | 옆으로 지나칠 박스와 꺾인 벽 모서리에 매 바퀴 AEB 가 걸렸다. `mode_manager` 에 `ttc_half_width`, `wheelbase`, `lidar_x` 추가 |
 | gap·wall 의 기본 추종을 pure pursuit 로, control 에서 `lidar_x` 제거 (2026-12-02) | 목표점이 후륜축 기준이면 추종은 센서 위치를 몰라도 된다. 벽 PID 는 `steer_mode: pid` 로 남겼다. |
+| `dwa_planner` 노드, `/path_dwa`, `/dwa_state` 추가, launch 에 `planner`, `course` 인자 (2026-12-03, 라이다) | 1201_2025 에서 바깥이 움푹 넓어진 오른쪽 코너의 박스 쪽으로 들어가 오른쪽 13° 로 못 빠져나왔다. gap 은 "가장 깊은 틈"을 고르고 그리로 갈 수 있는지는 보지 않는다. DWA 는 실제로 그릴 수 있는 원호(왼쪽 20°/오른쪽 13°)만 고르고, 코스 기억이 출구 방향을 알려 준다. 기본값(`planner:=wall_gap`)은 예전과 같다. |

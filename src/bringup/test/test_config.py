@@ -10,6 +10,8 @@ import yaml
 
 from control.core.lane_ctrl import LaneCtrlParams
 from control.core.tracking import TrackParams
+from local_planner.core.course import CourseInputParams, CourseParams
+from local_planner.core.dwa import DwaParams
 from local_planner.core.gap import GapParams
 from local_planner.core.wall import WallParams
 from mode_manager.core.manager import ManagerParams
@@ -24,6 +26,7 @@ NODE_PARAMS = {
     'lane_model': WaypointModelParams,
     'wall_planner': WallParams,
     'gap_planner': GapParams,
+    'dwa_planner': (DwaParams, CourseParams, CourseInputParams),  # 한 노드가 세 dataclass 를 읽는다
     'wall_follow': TrackParams,
     'gap_follow': TrackParams,
     'lane_follow': LaneCtrlParams,
@@ -37,6 +40,8 @@ def load(name):
 
 
 def field_names(params_cls):
+    if isinstance(params_cls, tuple):
+        return set().union(*(field_names(c) for c in params_cls))
     return {f.name for f in fields(params_cls)}
 
 
@@ -89,7 +94,7 @@ def test_steer_mode_is_known(node, profile):
 @pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
 def test_lidar_x_is_the_same_in_both_planners(profile):
     # 두 planner 가 같은 LiDAR 위치로 목표점을 후륜축 기준으로 옮겨야 한다.
-    nodes = ('wall_planner', 'gap_planner', 'mode_manager')  # mode_manager 는 AEB 경로에 쓴다
+    nodes = ('wall_planner', 'gap_planner', 'dwa_planner', 'mode_manager')  # mode_manager 는 AEB 경로에 쓴다
     assert len({value_in(profile, node, 'lidar_x') for node in nodes}) == 1
 
 
@@ -212,3 +217,22 @@ def test_aeb_uses_the_same_wheelbase_as_the_controllers(profile):
 def test_gap_passes_wider_than_the_aeb_path(profile):
     # gap 이 박스 옆을 지나는 여유가 AEB 경로 반폭과 같으면 지날 때마다 AEB 가 걸린다 (2026-12-02 시뮬)
     assert value_in(profile, 'gap_planner', 'half_width') > value_in(profile, 'mode_manager', 'ttc_half_width')
+
+
+@pytest.mark.parametrize('course', ['course_ccw.yaml', 'course_cw.yaml'])
+def test_course_files_only_set_course_inputs(course):
+    # planner:=dwa course:=... 로 safe.yaml 위에 덮어쓴다. legs 는 [길이, 각, 폭] 의 묶음이다.
+    params = load(course)['dwa_planner']['ros__parameters']
+    assert set(params) <= field_names(CourseInputParams)
+    legs = params['legs']
+    assert len(legs) % 3 == 0 and len(legs) >= 3
+    assert all(length > 0 and width > 0 for length, _, width in zip(legs[0::3], legs[1::3], legs[2::3]))
+    assert legs[-2] == 0  # 마지막 구간 끝은 덕트 끝이라 꺾지 않는다
+
+
+def test_dwa_does_not_steer_wider_than_the_controllers():
+    # dwa 가 고른 원호를 추종 노드가 ±max_steer_deg 로 자르면 다른 길로 간다
+    dwa = load('safe.yaml')['dwa_planner']['ros__parameters']
+    for node in ('wall_follow', 'gap_follow'):
+        limit = load('safe.yaml')[node]['ros__parameters']['max_steer_deg']
+        assert max(dwa['max_steer_left_deg'], dwa['max_steer_right_deg']) <= limit

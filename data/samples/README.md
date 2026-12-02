@@ -28,3 +28,11 @@ ros2 bag play bags/lap1 --topics /scan /flir_camera/image_raw /odom
 | `sim_autolab/scan_kink_approach.npy` | 같은 꺾임 0.9 m 앞, (5.19, 0.46) 73°. 예전 wall 계획(정면 목표점)으로 다가가던 순간. ROS 없는 하네스(`tools/sim_check`)에서 저장. `test_wall.py` |
 
 아직 실제 트랙 데이터가 없어서 지금 테스트는 `perception/core/synth.py` 의 가짜 스캔을 쓴다.
+
+`1201_*/` 는 12/1 실차 bag 의 `/scan_filtered` 를 bag 뷰어 내보내기(10 Hz, mm 단위)에서 한 장씩 뽑은 것이다. 형식은 같다 (무효 빔 NaN).
+
+| 파일 | 상황 |
+| --- | --- |
+| `1201_2018/scan_03605.npy` | 36.0 s. 검은 덕트 직선, 유효 빔 47 %. 녹화 당시 /mode 가 GAP↔STOP 을 깜빡이며 기어가던 곳. `test_dwa.py` (DWA 가 멈추지 않는다) |
+| `1201_2024/scan_01655.npy` | 16.5 s. 넓어진 코너(바깥 움푹, 박스) 앞, 왼쪽으로 꺾어 통과한 방향. `test_dwa.py` (goal 이 방향을 정한다) |
+| `1201_2025/scan_05302.npy` | 53.0 s. 같은 코너를 반대로, 오른쪽으로 꺾어야 하는 방향. 이 직후 움푹한 곳으로 들어가 54.8 s 에 갇혔다. `test_dwa.py` |
