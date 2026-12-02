@@ -17,13 +17,14 @@ python3 -m pytest                                                    # 전체 �
 
 | 담당 | 파일 | 함수 | 내 테스트 |
 | --- | --- | --- | --- |
-| 라이다 | `src/control/control/core/gap.py` | `preprocess`, `safety_bubble`, `disparity_extend`, `find_max_gap`, `best_point` | `python3 -m pytest src/control/test/test_gap.py` |
-| 라이다 | `src/control/control/core/wall.py` | `wall_distance`, `center_error`, `PID` | `python3 -m pytest src/control/test/test_wall.py` |
+| 라이다 | `src/local_planner/local_planner/core/gap.py` | `preprocess`, `safety_bubble`, `disparity_extend`, `find_max_gap`, `best_point` | `python3 -m pytest src/local_planner/test/test_gap.py` |
+| 라이다 | `src/local_planner/local_planner/core/wall.py` | `wall_distance`, `center_error` | `python3 -m pytest src/local_planner/test/test_wall.py` |
+| 라이다 | `src/control/control/core/tracking.py` | `PID` | `python3 -m pytest src/control/test/test_tracking.py` |
 | 라이다 | `src/perception/perception/core/scan_utils.py` | `cluster_scan`, `find_obstacles` | `python3 -m pytest src/perception/test/test_scan_utils.py` |
 | 카메라 | `src/perception/perception/core/lane.py` | `lane_mask`, `lane_waypoints` | `python3 -m pytest src/perception/test/test_lane.py` |
 | 카메라 | `src/control/control/core/lane_ctrl.py` | `pure_pursuit` | `python3 -m pytest src/control/test/test_lane_ctrl.py` |
 | 하드웨어·컨트롤 | `tools/motor_sim/limits.py` | `v_max`, `a_max` | `python3 -m pytest tools/motor_sim` |
-| 하드웨어·컨트롤 | `gap.py`, `wall.py` | `speed_from_front`, `speed_from_steer` | 위의 `test_gap.py`, `test_wall.py` |
+| 하드웨어·컨트롤 | `src/control/control/core/tracking.py` | `speed_from_front`, `speed_from_steer` | 위의 `test_tracking.py` |
 
 하드웨어·컨트롤 담당은 함수 외에 [mount.yaml](src/bringup/config/mount.yaml), `vesc.yaml`, `motor_3300.yaml` 의 실측값과 `safe.yaml`, `fast.yaml` 의 속도·가속 한계를 맡는다. 치수의 출처는 [하드웨어 문서](docs/hardware.md)에 있다.
 
@@ -95,8 +96,8 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 ## 구조
 
 ```text
-/scan → scan_filter → /scan_filtered ─┬→ wall_follow → /drive_wall ┐
-                                      ├→ gap_follow  → /drive_gap  ┼→ mode_manager → /drive → ackermann_mux → VESC
+/scan → scan_filter → /scan_filtered ─┬→ wall_planner → /path_wall → wall_follow → /drive_wall ┐
+                                      ├→ gap_planner  → /path_gap  → gap_follow  → /drive_gap  ┼→ mode_manager → /drive → ackermann_mux → VESC
 /flir_camera/image_raw → lane_detector → /lane_state → lane_follow → /drive_lane ┘
                               └ /lane_bev → lane_model → /lane_waypoints_model ↗   (use_model:=true 일 때)
 ```
@@ -104,9 +105,10 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 | 패키지 | 하는 일 |
 | --- | --- |
 | [`bringup`](src/bringup/README.md) | launch 파일과 파라미터 (`config/`) |
-| [`msgs`](src/msgs/README.md) | `LaneState` 메시지 |
+| [`msgs`](src/msgs/README.md) | `LaneState`, `LocalPath` 메시지 |
 | [`perception`](src/perception/README.md) | 스캔 정규화, 카메라 → BEV, 차선 검출, waypoint 모델 추론 |
-| [`control`](src/control/README.md) | wall, gap, lane 제어기 |
+| [`local_planner`](src/local_planner/README.md) | LiDAR 계획. 스캔 → wall, gap 목표점 (`/path_wall`, `/path_gap`) |
+| [`control`](src/control/README.md) | 추종. 목표점·waypoint → 조향각과 속도 (wall, gap, lane) |
 | [`mode_manager`](src/mode_manager/README.md) | 모드 선택과 AEB. 차로 나가는 명령은 여기서만 나온다 |
 | [`tools/motor_sim`](tools/motor_sim/README.md) | 모터(kV)·기어비별 v_max, a_max, 랩타임 비교표. ROS 없이 돈다 |
 | [`training`](training/README.md) | waypoint 모델 학습 절차 (ROS 패키지 아님) |

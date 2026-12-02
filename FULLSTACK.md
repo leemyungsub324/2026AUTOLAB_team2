@@ -42,7 +42,7 @@ echo "alias race='cd \$HOME/2026AUTOLAB_team2 && source install/setup.bash && ex
 | `race.launch.py` 가 띄우는 것 | 노드 |
 | --- | --- |
 | 드라이버 (`drivers.launch.py`) | TEA, 카메라, VESC 3개, ackermann_mux, 조이스틱 2개, static TF 2개 |
-| 우리 노드 (`stack.launch.py`) | scan_filter, lane_detector, wall_follow, gap_follow, lane_follow, mode_manager, (`use_model:=true` 면) lane_model |
+| 우리 노드 (`stack.launch.py`) | scan_filter, lane_detector, wall_planner, gap_planner, wall_follow, gap_follow, lane_follow, mode_manager, (`use_model:=true` 면) lane_model |
 
 ## ROS 도메인
 
@@ -136,8 +136,8 @@ ros2 topic echo /drive --field drive      # mode_manager 가 내는 명령
 | 하고 싶은 것 | launch 명령 | 먼저 구현되어야 하는 함수 |
 | --- | --- | --- |
 | 수동 주행, rosbag 수집 | `ros2 launch bringup drivers.launch.py camera_serial:=25320907` | 없음 |
-| 벽 추종만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=WALL` | `wall.py` |
-| gap만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=GAP` | `gap.py` |
+| 벽 추종만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=WALL` | `local_planner/core/wall.py`, `control/core/tracking.py` |
+| gap만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=GAP` | `local_planner/core/gap.py`, `control/core/tracking.py` |
 | 차선만 (고전 검출) | `ros2 launch bringup race.launch.py camera_serial:=25320907 force_mode:=LANE` | `lane.py`, `lane_ctrl.py` |
 | 차선만 (모델 포함) | 위 명령에 `use_model:=true` | 위와 같고, `models/current` 에 모델 |
 | 전체 | `ros2 launch bringup race.launch.py camera_serial:=25320907` | 위 전부와 `cluster_scan`, `find_obstacles` |
@@ -174,7 +174,7 @@ python3 scripts/latency_report.py --live         # 위와 같은 것을 실시�
 
 | | A. gym만 (ROS 없음) | B. 시뮬레이터 + 우리 launch |
 | --- | --- | --- |
-| 시험하는 것 | core 함수 (`follow_gap`, `follow_walls`). `safe.yaml` 값을 그대로 읽는다 | 노드, 토픽, 모드 전환, AEB까지 전체 |
+| 시험하는 것 | core 함수 (`plan_gap`/`plan_walls` + `track`). `safe.yaml` 값을 그대로 읽는다 | 노드, 토픽, 모드 전환, AEB까지 전체 |
 | 절차 | [TODO/week12_LIDAR.md](TODO/week12_LIDAR.md) 4절 (맵·장애물 만들기 포함) | **[SIM_STACK.md](SIM_STACK.md)** |
 | 상태 | 11/19 맵·루프 동작 확인 | 11/19 `/scan` → 우리 노드 → `/drive` 연결 확인. 실제 주행은 함수 구현 후 |
 

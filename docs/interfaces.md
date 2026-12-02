@@ -26,28 +26,42 @@
 | waypoint `LaneState.x`, `y` | 후륜축(base_link) 기준. x 전방, y **왼쪽** + (m) |
 | 카메라 pitch | 아래로 숙인 각도가 + (도). IRCV 수업 코드와 같다 |
 | BEV 그림 | 위쪽 = 전방, 왼쪽 = 차 왼쪽. 380 × 300 px, 1 cm/px (x 0.2~4.0 m, y ±1.5 m) |
-| `center_error` 반환값 | 차가 통로 중앙보다 **오른쪽**이면 + (m) |
+| 목표점 `LocalPath.x`, `y` | 후륜축(base_link) 기준. x 전방, y **왼쪽** + (m). 마지막 점이 목표점 |
+| `center_error` 반환값 | 차가 통로 중앙보다 **오른쪽**이면 + (m). 중앙선이 왼쪽에 있으므로 wall 목표점의 y 와 같다 |
 
-조향 식
-- 벽: `steer = +PID(center_error)`
-- 차선: 목표 waypoint 가 왼쪽(y +)이면 왼쪽(+)으로 꺾는다. `steer = atan(wheelbase × 2y / L²)`
+조향 식 (gap, wall, 차선 모두 같은 pure pursuit)
+- 목표점 (x, y) 가 왼쪽(y +)이면 왼쪽(+)으로 꺾는다. `steer = atan(wheelbase × 2y / (x² + y²))`
+- 벽은 `steer_mode: pid` 로 예전 방식 `steer = +PID(y)` (= `+PID(center_error)`) 으로 되돌릴 수 있다.
+- 목표점이 후륜축 옆이나 뒤(x <= 0)면 그쪽으로 최대 조향한다. wall 의 코너가 이렇게 나온다.
 
 ## 토픽
 
 | 토픽 | 타입 | 발행 → 구독 | QoS |
 | --- | --- | --- | --- |
 | `/scan` | sensor_msgs/LaserScan | ydlidar_ros2_driver → scan_filter | best-effort |
-| `/scan_filtered` | sensor_msgs/LaserScan | scan_filter → wall_follow, gap_follow, mode_manager | best-effort |
+| `/scan_filtered` | sensor_msgs/LaserScan | scan_filter → wall_planner, gap_planner, mode_manager | best-effort |
+| `/path_wall`, `/path_gap` | msgs/LocalPath | wall_planner, gap_planner (local_planner) → wall_follow, gap_follow (control) | 기본 |
 | `/flir_camera/image_raw` | sensor_msgs/Image | spinnaker_camera_driver → lane_detector | RELIABLE |
 | `/lane_bev` | sensor_msgs/Image (bgr8) | lane_detector → lane_model, rviz | RELIABLE |
 | `/lane_state` | msgs/LaneState | lane_detector(고전 검출) → lane_follow, mode_manager | 기본 |
 | `/lane_waypoints_model` | msgs/LaneState | lane_model(학습 모델) → lane_follow | 기본 |
-| `/drive_wall`, `/drive_gap`, `/drive_lane` | ackermann_msgs/AckermannDriveStamped | 각 제어기 → mode_manager | 기본 |
+| `/drive_wall`, `/drive_gap`, `/drive_lane` | ackermann_msgs/AckermannDriveStamped | wall_follow, gap_follow, lane_follow → mode_manager | 기본 |
 | `/drive` | ackermann_msgs/AckermannDriveStamped | mode_manager → ackermann_mux | 기본 |
 | `/teleop` | ackermann_msgs/AckermannDriveStamped | joy_teleop → ackermann_mux | 기본 |
 | `/ackermann_cmd` | ackermann_msgs/AckermannDriveStamped | ackermann_mux → ackermann_to_vesc | 기본 |
 | `/odom` | nav_msgs/Odometry | vesc_to_odom → mode_manager (AEB 속도) | 기본. 부호: 전진하면 `twist.linear.x` +, 왼쪽(반시계)으로 돌면 `twist.angular.z` + (REP-103) |
 | `/mode` | std_msgs/String | mode_manager → 디버깅, rosbag | 기본 |
+
+LiDAR 구간은 계획과 추종을 나눈다. 계획은 "어디로 갈지"(목표점)와 "앞이 얼마나 비었는지"(clearance)만 정하고,
+조향각과 속도는 추종이 정한다. 차선 구간도 같은 모양이다 (lane_detector 가 계획, lane_follow 가 추종).
+
+```text
+/scan_filtered ─┬→ wall_planner ─ /path_wall ─→ wall_follow ─→ /drive_wall ┐
+                └→ gap_planner  ─ /path_gap  ─→ gap_follow  ─→ /drive_gap  ┴→ mode_manager
+```
+
+- `stamp` 는 계획에 쓴 스캔의 시각이다. 추종의 PID 는 이 시각 차로 dt 를 구한다.
+- 속도 = min(clearance 로 정한 속도, 조향각 표의 속도). 계획은 속도를 정하지 않는다.
 
 차선 구간의 흐름은 다음과 같다. 고전 검출이 심판이고 모델은 그 위에 얹는다.
 
@@ -100,6 +114,18 @@ waypoint 의 개수와 거리는 `safe.yaml` 의 `lane_detector.waypoint_dists_m
 | `model.onnx` | 입력 (1, 3, 380, 300) BGR 0~1, 출력 (1, 14) = [x1, y1, …, x7, y7] ÷ `norm_m` |
 | `meta.json` | `{"bev_size": [300, 380], "waypoint_dists_m": [...], "norm_m": 1.0}` |
 
+`msgs/LocalPath.msg` (LiDAR 계획 → 추종)
+
+```text
+std_msgs/Header header   # stamp = 계획에 쓴 스캔의 시각, frame_id = base_link
+bool      valid          # 따라갈 경로가 있는가. false면 x, y 는 비어 있다
+float32[] x              # m, 후륜축(base_link) 기준 전방. 가까운 점부터, 마지막 점이 목표점
+float32[] y              # m, 왼쪽 +. x 와 길이가 같다
+float32   clearance      # m, 정면으로 비어 있는 거리. 속도를 정하는 데 쓴다. 막힌 것이 없으면 inf
+```
+
+`valid=false` 일 때 추종은 조향 0, 속도 `lost_speed` 를 낸다 (gap 0 = 정지, wall 은 느리게 직진).
+
 ## core 함수
 
 numpy 배열 입출력, rclpy import 없음. 자세한 설명은 각 함수의 docstring에 있다.
@@ -132,22 +158,26 @@ output_to_waypoints(output, dists_m, norm_m, max_dist_ratio) -> (xs, ys, valid)
 valid_span_deg(ranges, angles) -> (min_deg, max_deg)
 sector_stats(ranges, angles, sector_deg) -> list[dict]
 
-# control/core/wall.py
+# local_planner/core/wall.py
 wall_distance(ranges, angles, side, theta_deg, lookahead, window_deg, max_dist) -> (dist, alpha)
 front_distance(ranges, angles, window_deg) -> float
 center_error(d_left, d_right, half_width) -> float
-class PID: step(error, dt) -> float
-speed_from_steer(steer, table) -> float
-follow_walls(ranges, angles, pid, dt, p) -> (steer, speed)   # 위 함수들을 조립
+plan_walls(ranges, angles, p) -> (valid, xs, ys, clearance)  # 위 함수들을 조립
 
-# control/core/gap.py
+# local_planner/core/gap.py
 preprocess(ranges, angles, max_range, window) -> ranges
 safety_bubble(ranges, angles, radius) -> ranges
 disparity_extend(ranges, angles, threshold, half_width) -> ranges
 find_max_gap(ranges) -> (start, end)
 best_point(ranges, start, end, depth_ratio) -> idx
+plan_gap(ranges, angles, p) -> (valid, xs, ys, clearance)    # 위 함수들을 조립
+
+# control/core/tracking.py
+class PID: step(error, dt) -> float
 speed_from_front(front_dist, min_speed, max_speed, slow_dist, fast_dist) -> float
-follow_gap(ranges, angles, p) -> (steer, speed)              # 위 함수들을 조립
+speed_from_steer(steer, table) -> float
+pure_pursuit_steer(x, y, wheelbase, max_dist) -> float
+track(valid, xs, ys, clearance, pid, dt, p) -> (steer, speed) # 위 함수들을 조립
 
 # control/core/lane_ctrl.py
 select_path(classic, model, params) -> (xs, ys, source) | None
@@ -183,3 +213,5 @@ limit_speed(previous, target, min_speed, max_accel, max_decel, dt) -> float
 | `motor_a/b.yaml` → `motor_3300/4100.yaml` | 3300 kV 로 확정됐다. 4100 kV 는 비교용으로 남긴다. |
 | `mount.yaml` 을 판 위치(실측) + 판 위 센서 위치(도면)로 분리 | 도면에서 온 값과 차에서 잴 값을 섞지 않기 위해서다. docs/hardware.md 참고. |
 | `ROS_DOMAIN_ID=2` 고정 | 같은 네트워크의 다른 팀과 토픽이 섞이면 다른 팀의 `/drive` 가 우리 차로 들어올 수 있다. |
+| gap·wall 을 local_planner(계획)와 control(추종)으로 분리, `/path_wall`, `/path_gap`, `LocalPath` 추가 (2026-12-02) | 한 함수가 목표점 선택부터 PID·속도까지 다 해서, 계획과 제어를 따로 고치거나 시험할 수 없었다. 차선과 같은 "경로 → 추종" 구조로 맞췄다. |
+| gap·wall 의 기본 추종을 pure pursuit 로, control 에서 `lidar_x` 제거 (2026-12-02) | 목표점이 후륜축 기준이면 추종은 센서 위치를 몰라도 된다. 벽 PID 는 `steer_mode: pid` 로 남겼다. |

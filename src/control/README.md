@@ -1,58 +1,52 @@
 # control
 
-인지 결과로 조향각과 속도를 계산하는 제어기 세 개가 있다. 세 제어기는 **항상 동시에** 돌며 각자 명령을 낸다. 그중 무엇을 차로 보낼지는 `mode_manager` 가 고른다. 그래서 제어기는 차를 직접 움직이지 않는다.
+계획이 낸 경로(목표점)를 **따라가는** 제어기 세 개가 있다. 조향각과 속도는 여기서만 계산한다.
+세 제어기는 **항상 동시에** 돌며 각자 명령을 낸다. 그중 무엇을 차로 보낼지는 `mode_manager` 가 고른다. 그래서 제어기는 차를 직접 움직이지 않는다.
 
-| 제어기 | 쓰는 구간 | 입력 | 출력 |
+| 제어기 | 쓰는 구간 | 입력 (계획) | 출력 |
 | --- | --- | --- | --- |
-| `wall_follow` | 양쪽에 벽(파이프)이 있는 LiDAR 구간 | `/scan_filtered` | `/drive_wall` |
-| `gap_follow` | 장애물(박스)이 있는 구간 | `/scan_filtered` | `/drive_gap` |
-| `lane_follow` | 노란 테이프 차선 구간 | `/lane_state`, `/lane_waypoints_model` | `/drive_lane` |
+| `wall_follow` | 양쪽에 벽(파이프)이 있는 LiDAR 구간 | `/path_wall` (local_planner/wall_planner) | `/drive_wall` |
+| `gap_follow` | 장애물(박스)이 있는 구간 | `/path_gap` (local_planner/gap_planner) | `/drive_gap` |
+| `lane_follow` | 노란 테이프 차선 구간 | `/lane_state`, `/lane_waypoints_model` (perception) | `/drive_lane` |
 
 출력은 모두 `ackermann_msgs/AckermannDriveStamped` 이고, 조향각은 왼쪽 + (rad), 속도는 m/s 다.
+목표점이 어디서 오는지는 [local_planner](../local_planner/README.md) 에 있다.
 
 ## 폴더 구성
 
 ```text
 control/
 ├── control/
-│   ├── wall_follow_node.py    노드: /scan_filtered → /drive_wall
-│   ├── gap_follow_node.py     노드: /scan_filtered → /drive_gap
+│   ├── wall_follow_node.py    노드: /path_wall → /drive_wall
+│   ├── gap_follow_node.py     노드: /path_gap  → /drive_gap
+│   ├── path_follow.py         위 두 노드가 같이 쓰는 노드 클래스. 토픽과 파라미터만 다르다
 │   ├── lane_follow_node.py    노드: /lane_state, /lane_waypoints_model → /drive_lane
 │   ├── ros_utils.py           make_drive(): (조향, 속도) → 구동 메시지
 │   └── core/                  알고리즘. 순수 함수, rclpy 없음
-│       ├── wall.py            벽 거리, 중앙 오차, PID, 속도 표
-│       ├── gap.py             Follow the Gap
-│       └── lane_ctrl.py       경로 선택, pure pursuit
+│       ├── tracking.py        PID, pure pursuit, 속도 규칙 → track (gap, wall)
+│       └── lane_ctrl.py       경로 선택, pure pursuit (lane)
 └── test/
 ```
 
 ## 파이프라인
 
 ```text
-/scan_filtered ─┬→ wall_follow ─→ /drive_wall ─┐
-                └→ gap_follow  ─→ /drive_gap  ─┼→ mode_manager → /drive
+/path_wall ─→ wall_follow ─→ /drive_wall ─┐
+/path_gap  ─→ gap_follow  ─→ /drive_gap  ─┼→ mode_manager → /drive
 /lane_state ───────┬→ lane_follow ─→ /drive_lane ┘
 /lane_waypoints_model ┘
 ```
 
-### wall_follow (`core/wall.py` 의 `follow_walls`)
+### wall_follow, gap_follow (`core/tracking.py` 의 `track`)
 
-스캔이 올 때마다:
+두 노드는 같은 코드에 파라미터(`safe.yaml` 의 `wall_follow`, `gap_follow` 절)만 다르다. 경로가 올 때마다:
 
-1. `wall_distance` 로 왼쪽·오른쪽 벽까지의 `lookahead` 앞 미래 거리를 구한다.
-2. 한쪽 벽만 사라지고 정면 가까이에 벽이 있으면 코너다. 사라진 쪽으로 최대 조향한다.
-3. 아니면 `center_error` 로 통로 중앙에서 얼마나 벗어났는지 구하고 (오른쪽이면 +), `PID` 로 조향각을 만든다.
-4. `speed_from_steer` 로 조향이 클수록 느린 속도를 고른다.
-
-### gap_follow (`core/gap.py` 의 `follow_gap`)
-
-스캔이 올 때마다:
-
-1. `preprocess`: NaN 을 보간하고, 먼 값을 자르고, 이동평균한다.
-2. `safety_bubble`: 가장 가까운 점 주변을 0(막힘)으로 지운다.
-3. `disparity_extend`: 거리가 급변하는 모서리를 차 반폭만큼 넓혀 모서리에 부딪히지 않게 한다.
-4. `find_max_gap` → `best_point`: 가장 긴 빈 구간 안에서 목표 빔을 고르고, 그 각도로 조향한다.
-5. `speed_from_front`: 정면이 가까울수록 느리게 간다.
+1. `valid=false` 면 조향 0, 속도 `lost_speed`. gap 은 0 (정지), wall 은 느리게 직진하며 mode_manager 판단을 기다린다.
+2. 목표점이 후륜축 옆이나 뒤(x <= 0)면 그쪽으로 최대 조향한다. wall 의 코너가 이렇게 온다.
+3. 아니면 `steer_mode` 에 따라 조향각을 구한다.
+   - `pursuit` (기본): `pure_pursuit_steer`. 후륜축에서 목표점을 지나는 원호 `atan(wheelbase × 2y / (x² + y²))`. 목표점이 `lookahead_max` 보다 멀면 같은 방향으로 당겨 온다.
+   - `pid`: 목표점의 y (= wall 의 center_error) 에 `PID`. 예전 wall_follow 방식이다. pursuit 이 말썽이면 yaml 에서 이것으로 되돌린다.
+4. 속도 = min(`speed_from_front(clearance)`, `speed_from_steer(조향각)`). 앞이 막혔거나 크게 꺾을수록 느리다.
 
 ### lane_follow (`core/lane_ctrl.py`)
 
@@ -79,12 +73,11 @@ ros2 topic echo /drive_gap                                         # 다른 터�
 
 | 담당 | 함수 | 테스트 |
 | --- | --- | --- |
-| 라이다 | `wall.wall_distance`, `wall.center_error`, `wall.PID` | `test_wall.py` |
-| 라이다 | `gap.preprocess`, `safety_bubble`, `disparity_extend`, `find_max_gap`, `best_point` | `test_gap.py` |
+| 라이다 | `tracking.PID` | `test_tracking.py` |
 | 카메라 | `lane_ctrl.pure_pursuit` | `test_lane_ctrl.py` |
-| 하드웨어·컨트롤 | `wall.speed_from_steer`, `gap.speed_from_front` | `test_wall.py`, `test_gap.py` |
+| 하드웨어·컨트롤 | `tracking.speed_from_steer`, `tracking.speed_from_front` | `test_tracking.py` |
 
-`follow_walls`, `follow_gap`, `select_path`, `front_distance` 는 구현되어 있다. 조립 함수가 부르는 순서를 보면 내 함수가 어디에 쓰이는지 알 수 있다.
+`track`, `pure_pursuit_steer`, `select_path` 는 구현되어 있다. 조립 함수가 부르는 순서를 보면 내 함수가 어디에 쓰이는지 알 수 있다.
 
 ```bash
 python3 -m pytest src/control     # control 전체 테스트

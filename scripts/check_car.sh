@@ -65,7 +65,7 @@ if [ -f install/setup.bash ]; then
 else
   fail "install/ 없음 → ./scripts/build.sh"
 fi
-for p in bringup perception control mode_manager msgs \
+for p in bringup perception local_planner control mode_manager msgs \
          ydlidar_ros2_driver spinnaker_camera_driver \
          vesc_driver vesc_ackermann vesc_msgs ackermann_mux joy joy_teleop ackermann_msgs; do
   prefix=$(ros2 pkg prefix "$p" 2>/dev/null)

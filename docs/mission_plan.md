@@ -55,8 +55,8 @@
 ## 3. 시스템 구조
 
 ```text
-YDLIDAR TEA ─/scan─► scan_filter ─/scan_filtered─┬► wall_follow ─/drive_wall─┐
-                                                  ├► gap_follow  ─/drive_gap──┤
+YDLIDAR TEA ─/scan─► scan_filter ─/scan_filtered─┬► wall_planner ─/path_wall─► wall_follow ─/drive_wall─┐
+                                                  ├► gap_planner  ─/path_gap──► gap_follow  ─/drive_gap──┤
                                                   └──────────────────────────►│
 FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─► lane_follow(pure pursuit) ─/drive_lane─┤
                                 └► lane_classic(HSV+IPM, 백업·valid 판정) ────►│

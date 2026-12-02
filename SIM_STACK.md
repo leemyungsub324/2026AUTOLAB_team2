@@ -31,7 +31,7 @@ ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP
 | 띄우는 것 | 노드 |
 | --- | --- |
 | 터미널 1 `obstacle_sim_launch.py` (f1sim_ms) | gym_bridge(시뮬레이터 본체), map_server, rviz, 차 모양 표시 |
-| 터미널 2 `stack.launch.py` (우리 레포) | scan_filter, lane_detector, wall_follow, gap_follow, lane_follow, mode_manager |
+| 터미널 2 `stack.launch.py` (우리 레포) | scan_filter, lane_detector, wall_planner, gap_planner, wall_follow, gap_follow, lane_follow, mode_manager |
 
 실차와 다른 점
 
@@ -102,8 +102,8 @@ python3 ~/f1sim_ms/tools/obstacle_map_maker.py        # 박스를 찍고 시작 
 
 | `sim.yaml` 값 | Levine (지금) | 파이프 맵 (폭 1.2 m) 기준 |
 | --- | --- | --- |
-| `wall_follow.half_width` | 1.0 | 통로 폭의 절반 = 0.6 |
-| `wall_follow.max_wall_dist` | 3.0 | 통로 폭보다 조금 크게 |
+| `wall_planner.half_width` | 1.0 | 통로 폭의 절반 = 0.6 |
+| `wall_planner.max_wall_dist` | 3.0 | 통로 폭보다 조금 크게 |
 | `mode_manager.wall_max_dist` | 3.0 | 〃 |
 | `mode_manager.alongside_half_width` | 1.2 | 통로 폭 정도 |
 
@@ -140,8 +140,8 @@ rviz에서 우리 스캔을 겹쳐 보려면 왼쪽 아래 `Add` → `By topic` 
 
 | 하고 싶은 것 | 터미널 2 명령 | 먼저 구현되어야 하는 함수 |
 | --- | --- | --- |
-| gap만 | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP` | `gap.py` |
-| 벽 추종만 | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=WALL` | `wall.py` |
+| gap만 | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP` | `local_planner/core/gap.py` |
+| 벽 추종만 | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=WALL` | `local_planner/core/wall.py` |
 | WALL ↔ GAP 자동 전환 | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO` | 위 둘과 `cluster_scan`, `find_obstacles` |
 | core 함수만 빠르게 (ROS 없음) | `cd ~/sim && python3 sim_check.py gap --render` | 시험하는 제어기 ([week12_LIDAR.md](TODO/week12_LIDAR.md) 4-2절) |
 
