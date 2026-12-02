@@ -8,9 +8,10 @@ import pathlib
 import pytest
 import yaml
 
-from control.core.gap import GapParams
 from control.core.lane_ctrl import LaneCtrlParams
-from control.core.wall import WallParams
+from control.core.tracking import TrackParams
+from local_planner.core.gap import GapParams
+from local_planner.core.wall import WallParams
 from mode_manager.core.manager import ManagerParams
 from perception.core.lane import LaneParams
 from perception.core.model_io import WaypointModelParams
@@ -21,8 +22,10 @@ NODE_PARAMS = {
     'scan_filter': ScanFilterParams,
     'lane_detector': LaneParams,
     'lane_model': WaypointModelParams,
-    'wall_follow': WallParams,
-    'gap_follow': GapParams,
+    'wall_planner': WallParams,
+    'gap_planner': GapParams,
+    'wall_follow': TrackParams,
+    'gap_follow': TrackParams,
     'lane_follow': LaneCtrlParams,
     'mode_manager': ManagerParams,
 }
@@ -63,10 +66,31 @@ def test_steering_limit_is_not_wider_in_controllers_than_manager(node, profile):
     assert value(node, 'max_steer_deg') <= value('mode_manager', 'max_steer_deg')
 
 
-def test_wall_speed_table_shape():
-    params = load('safe.yaml')['wall_follow']['ros__parameters']
-    assert len(params['speeds']) == len(params['steer_breaks_deg']) + 1
-    assert params['steer_breaks_deg'] == sorted(params['steer_breaks_deg'])
+def value_in(profile, node, key):
+    """profile 이 덮어쓴 값, 없으면 safe.yaml 값."""
+    section = load(profile).get(node, {}).get('ros__parameters', {})
+    return section.get(key, load('safe.yaml')[node]['ros__parameters'][key])
+
+
+@pytest.mark.parametrize('node', ['wall_follow', 'gap_follow'])
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_speed_table_shape(node, profile):
+    breaks = value_in(profile, node, 'steer_breaks_deg')
+    assert len(value_in(profile, node, 'speeds')) == len(breaks) + 1
+    assert breaks == sorted(breaks)
+
+
+@pytest.mark.parametrize('node', ['wall_follow', 'gap_follow'])
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_steer_mode_is_known(node, profile):
+    assert value_in(profile, node, 'steer_mode') in ('angle', 'pursuit', 'pid')
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_lidar_x_is_the_same_in_planners_and_followers(profile):
+    # planner 는 LiDAR → 후륜축으로, follower 는 후륜축 → LiDAR 로 같은 값을 써서 되돌린다.
+    nodes = ('wall_planner', 'gap_planner', 'wall_follow', 'gap_follow')
+    assert len({value_in(profile, node, 'lidar_x') for node in nodes}) == 1
 
 
 @pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml'])
@@ -79,8 +103,9 @@ def test_no_controller_is_faster_than_the_manager_limit(profile):
         return section.get(key, safe[name]['ros__parameters'][key])
 
     limit = value('mode_manager', 'max_speed')
-    assert max(value('wall_follow', 'speeds')) <= limit
-    assert value('gap_follow', 'max_speed') <= limit
+    for node in ('wall_follow', 'gap_follow'):
+        # 실제 속도는 min(clearance 규칙, 조향각 표) 라서 둘 중 큰 쪽 상한만 넘지 않으면 된다
+        assert min(value(node, 'max_speed'), max(value(node, 'speeds'))) <= limit
     assert value('lane_follow', 'speed') <= limit
 
 
@@ -109,8 +134,9 @@ def test_speed_floor_is_below_every_speed_the_controllers_ask_for(profile):
         return section.get(key, safe[name]['ros__parameters'][key])
 
     floor = value('mode_manager', 'min_speed')
-    assert floor <= min(value('wall_follow', 'speeds'))
-    assert floor <= value('gap_follow', 'min_speed')
+    for node in ('wall_follow', 'gap_follow'):
+        assert floor <= min(value(node, 'min_speed'), min(value(node, 'speeds')))
+    assert floor <= value('wall_follow', 'lost_speed')
     assert floor <= value('lane_follow', 'lost_speed')
 
 
@@ -132,7 +158,8 @@ def test_odom_gain_undoes_the_driver_sign_flip(motor):
 
 def test_wheelbase_is_the_same_everywhere():
     vesc = load('vesc.yaml')['vesc_to_odom_node']['ros__parameters']['wheelbase']
-    assert load('safe.yaml')['lane_follow']['ros__parameters']['wheelbase'] == vesc
+    for node in ('lane_follow', 'wall_follow', 'gap_follow'):
+        assert load('safe.yaml')[node]['ros__parameters']['wheelbase'] == vesc
 
 
 def test_waypoints_fit_inside_the_bev():

@@ -1,22 +1,32 @@
-"""Gap follow 계약 테스트. (라이다 담당) 구현하면 xfail이 pass나 fail로 바뀐다.
+"""Gap planner 계약 테스트. (라이다 담당) 구현하면 xfail이 pass나 fail로 바뀐다.
 
-마지막 TestFollowGap은 Lab 4 채점 기준과 같은 상황이다: 앞의 기둥, 한쪽 벽에 붙은 통로,
+마지막 TestFollowGap은 계획(plan_gap)과 추종(control 의 track)을 이어서 본다. Lab 4 채점 기준과 같은 상황이다: 앞의 기둥, 한쪽 벽에 붙은 통로,
 막다른 곳에서 옆으로 이어지는 통로. 각 상황과 그 좌우 반전에서 넓은 쪽으로 꺾어야 한다.
 """
 import numpy as np
 import pytest
 
-from control.core.gap import (
-    GapParams, best_point, disparity_extend, find_max_gap, follow_gap, preprocess,
-    safety_bubble, speed_from_front)
+from control.core.tracking import TrackParams, track
+from local_planner.core.gap import (
+    GapParams, best_point, disparity_extend, find_max_gap, plan_gap, preprocess, safety_bubble)
 from perception.core.synth import beam_angles, box, corridor, raycast, to_car_frame
 
 pytestmark = pytest.mark.xfail(raises=NotImplementedError)
 
+LIDAR_X = 0.27
 PARAMS = GapParams(
     fov_deg=180.0, max_range=3.0, window=3, bubble_radius=0.3, disparity_threshold=0.2,
-    half_width=0.2, depth_ratio=0.9, front_half_deg=10.0, min_speed=0.4, max_speed=1.0,
-    slow_dist=0.8, fast_dist=2.5, max_steer_deg=45.0)
+    half_width=0.2, depth_ratio=0.9, front_half_deg=10.0, lidar_x=LIDAR_X)
+# safe.yaml 의 gap_follow 와 같은 방식: 목표점 각도로 조향, clearance 로만 감속
+TRACK = TrackParams(
+    steer_mode='angle', max_steer_deg=45.0, wheelbase=0.323, lidar_x=LIDAR_X, pursuit_max_dist=1.0,
+    kp=0.0, ki=0.0, kd=0.0, i_limit=0.0, min_speed=0.4, max_speed=1.0, slow_dist=0.8, fast_dist=2.5,
+    steer_breaks_deg=[45.0], speeds=[1.0, 1.0], lost_speed=0.0)
+
+
+def follow_gap(ranges, angles, track_params=TRACK):
+    """계획 → 추종. 예전 control.core.gap.follow_gap 과 같은 (조향각, 속도)를 낸다."""
+    return track(*plan_gap(ranges, angles, PARAMS), None, 0.0, track_params)
 
 
 def degrees_grid(start, stop, step=1.0):
@@ -183,12 +193,29 @@ class TestBestPoint:
         assert best_point(ranges, 2, 4, 0.9) == 3
 
 
-class TestSpeedFromFront:
+class TestPlanGap:
+    """계획 결과 자체의 약속: 목표점은 후륜축 기준, 틈이 없으면 valid=False."""
 
-    @pytest.mark.parametrize('front, expected', [
-        (0.0, 0.4), (0.8, 0.4), (1.65, 0.7), (2.5, 1.0), (10.0, 1.0)])
-    def test_interpolates(self, front, expected):
-        assert speed_from_front(front, 0.4, 1.0, 0.8, 2.5) == pytest.approx(expected)
+    def test_straight_target_is_in_base_link(self):
+        angles = degrees_grid(-90, 90)
+        valid, xs, ys, clearance = plan_gap(np.full(angles.size, 2.0), angles, PARAMS)
+        assert valid and xs.size == ys.size == 1
+        # 목표점은 LiDAR 에서 2 m 떨어진 빔 위의 점을 후륜축 기준으로 옮긴 것이다.
+        assert np.hypot(xs[0] - LIDAR_X, ys[0]) == pytest.approx(2.0)
+        assert xs[0] > LIDAR_X
+        assert clearance == pytest.approx(2.0)
+
+    def test_left_target_has_positive_y(self):
+        angles = degrees_grid(-90, 90)
+        ranges = np.full(angles.size, 0.6)
+        ranges[angles > np.radians(30.0)] = 3.0  # 왼쪽만 뚫렸다
+        valid, _, ys, _ = plan_gap(ranges, angles, PARAMS)
+        assert valid and ys[0] > 0.0
+
+    def test_no_gap_is_invalid(self):
+        angles = degrees_grid(-90, 90)
+        valid, xs, ys, _ = plan_gap(np.full(angles.size, np.nan), angles, PARAMS)
+        assert not valid and xs.size == 0 and ys.size == 0
 
 
 def dead_end(mirror=False):
@@ -209,7 +236,7 @@ class TestFollowGap:
 
     def drive(self, segments):
         angles = beam_angles()
-        return follow_gap(raycast(angles, segments), angles, PARAMS)
+        return follow_gap(raycast(angles, segments), angles)
 
     @pytest.mark.parametrize('side, sign', [(1.0, -1.0), (-1.0, 1.0)])
     def test_pillar_steers_to_the_wider_side(self, side, sign):
@@ -229,11 +256,11 @@ class TestFollowGap:
         # 정면의 먼 빔은 NaN이다. 막힘으로 처리하면 틈이 쪼개져 크게 꺾는다.
         steer, speed = self.drive(corridor(2.0))
         assert abs(steer) < np.radians(15.0)
-        assert speed == pytest.approx(PARAMS.max_speed)
+        assert speed == pytest.approx(TRACK.max_speed)
 
     def test_blocked_front_slows_down(self):
         _, speed = self.drive(np.vstack([corridor(2.0), [[0.7, -1.0, 0.7, 0.2]]]))
-        assert speed == pytest.approx(PARAMS.min_speed)
+        assert speed == pytest.approx(TRACK.min_speed)
 
     def test_box_too_close_to_wall_is_not_a_gap(self):
         # 벽과 박스 사이 틈(0.25 m)은 차가 못 지나간다. 그 틈으로 가면 안 되고, 박스의 안쪽
@@ -243,12 +270,12 @@ class TestFollowGap:
         assert 1.65 * np.tan(steer) <= 0.45 - 0.15
 
     def test_steering_is_limited(self):
-        params = GapParams(**{**PARAMS.__dict__, 'max_steer_deg': 5.0})
+        params = TrackParams(**{**TRACK.__dict__, 'max_steer_deg': 5.0})
         angles = beam_angles()
         steer, _ = follow_gap(raycast(angles, dead_end()), angles, params)
         assert abs(steer) <= np.radians(5.0) + 1e-9
 
     def test_no_gap_stops(self):
         angles = beam_angles()
-        steer, speed = follow_gap(np.full(angles.size, np.nan), angles, PARAMS)
+        steer, speed = follow_gap(np.full(angles.size, np.nan), angles)
         assert steer == 0.0 and speed == 0.0

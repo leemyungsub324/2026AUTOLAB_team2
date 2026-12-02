@@ -1,13 +1,13 @@
-"""Wall follow 계약 테스트. (라이다 담당) 구현하면 xfail이 pass나 fail로 바뀐다.
+"""Wall planner 계약 테스트. (라이다 담당) 구현하면 xfail이 pass나 fail로 바뀐다.
 
-마지막 TestFollowWalls는 Lab 3 채점 기준과 같은 상황이다: 직선 통로에서 한쪽 벽에 가까울 때와
+마지막 TestFollowWalls는 계획(plan_walls)과 추종(control 의 track, PID)을 이어서 본다. Lab 3 채점 기준과 같은 상황이다: 직선 통로에서 한쪽 벽에 가까울 때와
 한쪽 벽을 향해 돌아 있을 때, 어느 쪽이든 올바른 방향으로 꺾어야 한다.
 """
 import numpy as np
 import pytest
 
-from control.core.wall import (
-    PID, WallParams, center_error, follow_walls, speed_from_steer, wall_distance)
+from control.core.tracking import PID, TrackParams, track
+from local_planner.core.wall import WallParams, center_error, plan_walls, wall_distance
 from perception.core.synth import beam_angles, corridor, raycast, to_car_frame
 
 pytestmark = pytest.mark.xfail(raises=NotImplementedError)
@@ -16,9 +16,20 @@ THETA = 50.0
 WINDOW = 3.0
 MAX_DIST = 1.8
 WIDTH = 2.0
+LIDAR_X = 0.27
 PARAMS = WallParams(
-    theta_deg=THETA, lookahead=0.5, beam_window_deg=WINDOW, max_wall_dist=MAX_DIST, half_width=1.0, corner_front_dist=2.0, kp=1.0, ki=0.0, kd=0.1, i_limit=0.2,
-    max_steer_deg=20.0, steer_breaks_deg=[10.0, 20.0], speeds=[1.0, 0.7, 0.4])
+    theta_deg=THETA, lookahead=0.5, beam_window_deg=WINDOW, max_wall_dist=MAX_DIST, half_width=1.0,
+    corner_front_dist=2.0, lidar_x=LIDAR_X)
+# safe.yaml 의 wall_follow 와 같은 방식: center_error 에 PID, 조향각 표로만 감속
+TRACK = TrackParams(
+    steer_mode='pid', max_steer_deg=20.0, wheelbase=0.323, lidar_x=LIDAR_X, pursuit_max_dist=1.0,
+    kp=1.0, ki=0.0, kd=0.1, i_limit=0.2, min_speed=1.0, max_speed=1.0, slow_dist=0.8, fast_dist=2.5,
+    steer_breaks_deg=[10.0, 20.0], speeds=[1.0, 0.7, 0.4], lost_speed=0.4)
+
+
+def follow_walls(ranges, angles, pid, dt):
+    """계획 → 추종. 예전 control.core.wall.follow_walls 와 같은 (조향각, 속도)를 낸다."""
+    return track(*plan_walls(ranges, angles, PARAMS), pid, dt, TRACK)
 
 
 def scan(y=0.0, yaw_deg=0.0):
@@ -120,57 +131,34 @@ class TestCenterError:
         assert np.isnan(center_error(np.nan, np.nan, 1.0))
 
 
-class TestPID:
+class TestPlanWalls:
+    """계획 결과 자체의 약속: 중앙선 위 목표점, 코너는 옆 점, 벽이 없으면 valid=False."""
 
-    def test_proportional(self):
-        assert PID(2.0, 0.0, 0.0, 1.0).step(0.5, 0.05) == pytest.approx(1.0)
+    def test_target_is_on_the_centerline(self):
+        valid, xs, ys, _ = plan_walls(*scan(y=-0.3), PARAMS)  # 오른쪽으로 치우침 → 중앙선은 왼쪽
+        assert valid
+        assert xs[0] == pytest.approx(LIDAR_X + PARAMS.lookahead)
+        assert ys[0] == pytest.approx(0.3, abs=0.02)
 
-    def test_integral_accumulates(self):
-        pid = PID(0.0, 1.0, 0.0, 10.0)
-        pid.step(1.0, 0.1)
-        assert pid.step(1.0, 0.1) == pytest.approx(0.2)
+    def test_corner_target_is_beside_the_axle(self):
+        segments = [[-5.0, -1.0, 1.5, -1.0], [1.5, -1.0, 1.5, 6.0], [-5.0, 1.0, -1.0, 1.0]]
+        angles = beam_angles()
+        valid, xs, ys, clearance = plan_walls(raycast(angles, segments), angles, PARAMS)
+        assert valid and xs[0] == 0.0 and ys[0] > 0.0
+        assert clearance == pytest.approx(1.5, abs=0.01)
 
-    def test_integral_is_limited(self):
-        pid = PID(0.0, 1.0, 0.0, 0.15)
-        for _ in range(10):
-            output = pid.step(1.0, 0.1)
-        assert output == pytest.approx(0.15)
-
-    def test_derivative(self):
-        pid = PID(0.0, 0.0, 1.0, 1.0)
-        pid.step(0.0, 0.1)
-        assert pid.step(0.5, 0.1) == pytest.approx(5.0)
-
-    def test_zero_dt_does_not_blow_up(self):
-        pid = PID(1.0, 1.0, 1.0, 1.0)
-        assert pid.step(0.5, 0.0) == pytest.approx(0.5)
-
-    def test_reset_clears_state(self):
-        pid = PID(0.0, 1.0, 1.0, 10.0)
-        pid.step(1.0, 0.1)
-        pid.reset()
-        assert pid.step(0.0, 0.1) == pytest.approx(0.0)
-
-
-class TestSpeedFromSteer:
-    TABLE = (np.radians([10.0, 20.0]), [1.0, 0.7, 0.4])
-
-    @pytest.mark.parametrize('degrees, expected', [
-        (0.0, 1.0), (9.9, 1.0), (10.0, 0.7), (19.9, 0.7), (20.0, 0.4), (45.0, 0.4)])
-    def test_tiers(self, degrees, expected):
-        assert speed_from_steer(np.radians(degrees), self.TABLE) == pytest.approx(expected)
-
-    def test_left_and_right_are_the_same(self):
-        steer = np.radians(15.0)
-        assert speed_from_steer(-steer, self.TABLE) == speed_from_steer(steer, self.TABLE)
+    def test_no_walls_is_invalid(self):
+        angles = beam_angles()
+        valid, xs, _, clearance = plan_walls(np.full(angles.size, np.nan), angles, PARAMS)
+        assert not valid and xs.size == 0 and clearance == np.inf
 
 
 class TestFollowWalls:
     """Lab 3 채점 기준의 네 가지 상황."""
 
     def steer(self, y=0.0, yaw_deg=0.0):
-        pid = PID(PARAMS.kp, PARAMS.ki, PARAMS.kd, PARAMS.i_limit)
-        return follow_walls(*scan(y, yaw_deg), pid, 0.05, PARAMS)[0]
+        pid = PID(TRACK.kp, TRACK.ki, TRACK.kd, TRACK.i_limit)
+        return follow_walls(*scan(y, yaw_deg), pid, 0.05)[0]
 
     def test_too_close_to_right_wall_steers_left(self):
         assert self.steer(y=-0.5) > 0.0
@@ -189,21 +177,21 @@ class TestFollowWalls:
 
     def test_steering_is_limited(self):
         pid = PID(100.0, 0.0, 0.0, 1.0)
-        steer, _ = follow_walls(*scan(y=-0.8), pid, 0.05, PARAMS)
-        assert steer == pytest.approx(np.radians(PARAMS.max_steer_deg))
+        steer, _ = follow_walls(*scan(y=-0.8), pid, 0.05)
+        assert steer == pytest.approx(np.radians(TRACK.max_steer_deg))
 
     def test_one_wall_still_follows(self):
         angles = beam_angles()
         ranges = raycast(angles, [[-30.0, 0.5, 30.0, 0.5]])  # 왼쪽 벽만, half_width보다 가까움
-        pid = PID(PARAMS.kp, PARAMS.ki, PARAMS.kd, PARAMS.i_limit)
-        assert follow_walls(ranges, angles, pid, 0.05, PARAMS)[0] < 0.0
+        pid = PID(TRACK.kp, TRACK.ki, TRACK.kd, TRACK.i_limit)
+        assert follow_walls(ranges, angles, pid, 0.05)[0] < 0.0
 
     def test_far_wall_counts_as_missing(self):
         # 파이프가 끝나면 NaN이 아니라 멀리 있는 교실 벽이 잡힌다. 그쪽으로 꺾으면 안 된다.
         angles = beam_angles()
         ranges = raycast(angles, [[-30.0, 6.0, 30.0, 6.0], [-30.0, -1.0, 30.0, -1.0]])
-        pid = PID(PARAMS.kp, PARAMS.ki, PARAMS.kd, PARAMS.i_limit)
-        assert follow_walls(ranges, angles, pid, 0.05, PARAMS)[0] == pytest.approx(0.0, abs=0.02)
+        pid = PID(TRACK.kp, TRACK.ki, TRACK.kd, TRACK.i_limit)
+        assert follow_walls(ranges, angles, pid, 0.05)[0] == pytest.approx(0.0, abs=0.02)
 
     @pytest.mark.parametrize('mirror, sign', [(False, 1.0), (True, -1.0)])
     def test_corner_steers_toward_the_missing_wall(self, mirror, sign):
@@ -216,22 +204,22 @@ class TestFollowWalls:
         if mirror:
             segments[:, [1, 3]] *= -1.0
         angles = beam_angles()
-        pid = PID(PARAMS.kp, PARAMS.ki, PARAMS.kd, PARAMS.i_limit)
-        steer, speed = follow_walls(raycast(angles, segments), angles, pid, 0.05, PARAMS)
-        assert steer == pytest.approx(sign * np.radians(PARAMS.max_steer_deg))
-        assert speed == PARAMS.speeds[-1]
+        pid = PID(TRACK.kp, TRACK.ki, TRACK.kd, TRACK.i_limit)
+        steer, speed = follow_walls(raycast(angles, segments), angles, pid, 0.05)
+        assert steer == pytest.approx(sign * np.radians(TRACK.max_steer_deg))
+        assert speed == TRACK.speeds[-1]
 
     def test_pipe_gap_without_front_wall_is_not_a_corner(self):
         # Lab 3의 문과 같다. 앞에 벽이 없으면 꺾지 말고 남은 벽을 따라간다.
         angles = beam_angles()
         ranges = raycast(angles, [[-30.0, -1.0, 30.0, -1.0]])
-        pid = PID(PARAMS.kp, PARAMS.ki, PARAMS.kd, PARAMS.i_limit)
-        steer, _ = follow_walls(ranges, angles, pid, 0.05, PARAMS)
+        pid = PID(TRACK.kp, TRACK.ki, TRACK.kd, TRACK.i_limit)
+        steer, _ = follow_walls(ranges, angles, pid, 0.05)
         assert steer == pytest.approx(0.0, abs=0.02)
 
     def test_no_walls_goes_straight_and_slow(self):
         angles = beam_angles()
-        pid = PID(PARAMS.kp, PARAMS.ki, PARAMS.kd, PARAMS.i_limit)
-        steer, speed = follow_walls(np.full(angles.size, np.nan), angles, pid, 0.05, PARAMS)
+        pid = PID(TRACK.kp, TRACK.ki, TRACK.kd, TRACK.i_limit)
+        steer, speed = follow_walls(np.full(angles.size, np.nan), angles, pid, 0.05)
         assert steer == 0.0
-        assert speed == PARAMS.speeds[-1]
+        assert speed == TRACK.speeds[-1]

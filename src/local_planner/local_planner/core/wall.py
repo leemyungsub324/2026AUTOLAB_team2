@@ -1,21 +1,21 @@
-"""양쪽 벽 중앙 추종 (Lab 3 응용). rclpy import 금지. (담당: 라이다)
+"""양쪽 벽 중앙 추종의 계획 부분 (Lab 3 응용). rclpy import 금지. (담당: 라이다)
 
 참고: https://github.com/f1tenth/f1tenth_lab3_template
 Lab 3과 다른 점: 한쪽 벽까지의 목표 거리 대신 양쪽 벽의 중앙을 따른다.
-speed_from_steer 만 하드웨어·컨트롤 담당이다.
+
+여기서는 통로 중앙선 위의 목표점과 clearance 만 정한다.
+PID, 조향각, 속도는 control 패키지(control/core/tracking.py)가 이 결과로 계산한다.
 
 입력 스캔은 REP-103이다: 각도 0 = 정면, 왼쪽 +. 무효 빔은 NaN.
-조향각도 왼쪽이 + 이다. (ackermann_msgs 규칙)
 """
 from dataclasses import dataclass
-from typing import List
 
 import numpy as np
 
 
 @dataclass(frozen=True)
 class WallParams:
-    """wall_follow 노드 파라미터. 값은 bringup/config/*.yaml 에 있다."""
+    """wall_planner 노드 파라미터. 값은 bringup/config/*.yaml 에 있다."""
 
     theta_deg: float               # 두 빔 a, b 사이의 각. 0 < θ <= 70
     lookahead: float               # m, Lab 3의 L
@@ -23,13 +23,7 @@ class WallParams:
     max_wall_dist: float           # m, 이보다 먼 벽은 없는 것으로 친다
     half_width: float              # m, 한쪽 벽만 보일 때 그 벽에서 유지할 거리
     corner_front_dist: float       # m, 벽 한쪽이 없고 앞 벽이 이보다 가까우면 코너로 본다
-    kp: float
-    ki: float
-    kd: float
-    i_limit: float                 # 적분항 크기 제한
-    max_steer_deg: float           # 조향각 제한
-    steer_breaks_deg: List[float]  # 속도 구간 경계. 오름차순. 예: [10, 20]
-    speeds: List[float]            # m/s, 경계보다 1개 많다. 예: [1.0, 0.7, 0.4]
+    lidar_x: float                 # m, base_link(후륜축) → LiDAR 전방 거리. mount.yaml 과 맞춘다
 
 
 def wall_distance(ranges, angles, side, theta_deg, lookahead, window_deg, max_dist):
@@ -98,7 +92,7 @@ def wall_distance(ranges, angles, side, theta_deg, lookahead, window_deg, max_di
 def front_distance(ranges, angles, window_deg):
     """정면까지의 거리. 정면 ±window_deg/2 안 유효 값의 중앙값이고, 없으면 inf 이다.
 
-    조립 함수 follow_walls 가 코너를 판단할 때 쓴다.
+    조립 함수 plan_walls 가 코너를 판단하고 clearance 를 낼 때 쓴다.
     """
     vals = ranges[np.abs(angles) <= np.radians(window_deg) / 2.0]
     vals = vals[np.isfinite(vals)]
@@ -108,7 +102,7 @@ def front_distance(ranges, angles, window_deg):
 def center_error(d_left, d_right, half_width):
     """통로 중앙에 대한 오차를 구한다. (담당: 라이다)
 
-    오차가 + 이면 차가 중앙보다 오른쪽에 있다. 조향도 +(왼쪽)가 나와야 중앙으로 돌아간다.
+    오차가 + 이면 차가 중앙보다 오른쪽에 있다. 중앙선은 차의 왼쪽(y +)에 있다.
     (주의: LaneState.lateral_error 는 왼쪽이 + 라서 부호 의미가 반대다.)
 
     - 둘 다 있음: (d_left − d_right) / 2
@@ -133,84 +127,33 @@ def center_error(d_left, d_right, half_width):
     return np.nan
 
 
-class PID:
-    """이산 PID 제어기. (담당: 라이다)
+def plan_walls(ranges, angles, p):
+    """스캔 하나로 중앙선 위의 목표점과 clearance 를 정한다. 위 함수들을 조립한다.
 
-    u = kp·e + ki·∫e dt + kd·de/dt
-    - 적분항 ki·∫e dt 의 크기는 i_limit 으로 제한한다. (windup 방지)
-    - dt <= 0 이면(첫 프레임 등) 적분과 미분을 건너뛰고 kp·e 만 낸다.
-    """
-
-    def __init__(self, kp, ki, kd, i_limit):
-        self.kp = kp
-        self.ki = ki
-        self.kd = kd
-        self.i_limit = i_limit
-        self.reset()
-
-    def step(self, error, dt):
-        """오차 하나를 넣어 제어 입력을 돌려준다. 다음 호출을 위해 상태를 저장한다."""
-        if dt <= 0.0:
-            self._prev_error = error
-            return self.kp * error
-
-        # 적분: ki·∫e dt 가 ±i_limit 을 넘지 않도록 적분 상태 자체를 묶는다 (windup 방지).
-        self._integral += error * dt
-        if self.ki != 0.0:
-            bound = self.i_limit / abs(self.ki)
-            self._integral = float(np.clip(self._integral, -bound, bound))
-
-        # 미분: 이전 오차가 없으면(첫 호출, reset 직후) 0으로 둔다.
-        derivative = 0.0 if self._prev_error is None else (error - self._prev_error) / dt
-        self._prev_error = error
-
-        return self.kp * error + self.ki * self._integral + self.kd * derivative
-
-    def reset(self):
-        """적분값과 이전 오차를 지운다."""
-        self._integral = 0.0
-        self._prev_error = None
-
-
-def speed_from_steer(steer, table):
-    """조향각 구간별 속도를 고른다. (담당: 하드웨어·컨트롤)
-
-    table = ([10°, 20°를 rad로], [1.0, 0.7, 0.4]) 이면
-        |steer| < 10°          → 1.0
-        10° <= |steer| < 20°   → 0.7
-        20° <= |steer|         → 0.4
-
-    Args:
-        steer: 조향각 (rad). 왼쪽/오른쪽을 구분하지 않는다.
-        table: (breaks, speeds). breaks는 오름차순 rad, len(speeds) == len(breaks) + 1
+    목표점은 후륜축(base_link) 기준이다. x 전방, y 왼쪽 + (m).
+    - 보통: LiDAR 에서 lookahead 앞, 통로 중앙선 위의 점 (lidar_x + lookahead, center_error).
+      center_error 가 + 면 차가 중앙보다 오른쪽이므로 중앙선은 왼쪽(y +)에 있다.
+    - 코너: 벽 한쪽이 사라졌고 앞에 벽이 있다. 남은 벽을 따라가면 코너 정면으로 직진하므로,
+      사라진 쪽 바로 옆 (x = 0) 을 목표점으로 준다. control 은 옆이나 뒤의 목표점에는 최대로 꺾는다.
+      앞에 벽이 없으면 코너가 아니라 파이프가 잠깐 끊긴 곳이다.
+    - 양쪽 벽이 다 없으면 valid=False. control 이 곧고 느리게 가며 mode_manager 판단을 기다린다.
 
     Returns:
-        float: 속도 (m/s)
+        (valid, xs, ys, clearance): xs, ys 는 목표점 하나짜리 배열.
+        clearance 는 front_distance (정면에 아무것도 없으면 inf).
     """
-    # TODO(컨트롤 담당): 임시 구현. 담당자 버전이 오면 교체한다.
-    breaks, speeds = table
-    i = int(np.searchsorted(np.asarray(breaks, dtype=float), abs(steer), side='right'))
-    return float(speeds[i])
-
-
-def follow_walls(ranges, angles, pid, dt, p):
-    """스캔 하나로 (조향각, 속도)를 계산한다. 위 함수들을 순서대로 부르는 조립 함수다."""
     d_left, _ = wall_distance(
         ranges, angles, 'left', p.theta_deg, p.lookahead, p.beam_window_deg, p.max_wall_dist)
     d_right, _ = wall_distance(
         ranges, angles, 'right', p.theta_deg, p.lookahead, p.beam_window_deg, p.max_wall_dist)
-    max_steer = np.radians(p.max_steer_deg)
+    clearance = front_distance(ranges, angles, p.beam_window_deg)
+    reach = p.lidar_x + p.lookahead
 
-    # 코너: 벽 한쪽이 사라졌고 앞에 벽이 있다. 남은 벽을 따라가면 코너 정면으로 직진하므로,
-    # 사라진 쪽으로 꺾는다. 앞에 벽이 없으면 코너가 아니라 파이프가 잠깐 끊긴 곳이다.
-    if np.isnan(d_left) != np.isnan(d_right) and \
-            front_distance(ranges, angles, p.beam_window_deg) <= p.corner_front_dist:
-        return (max_steer if np.isnan(d_left) else -max_steer), p.speeds[-1]
+    if np.isnan(d_left) != np.isnan(d_right) and clearance <= p.corner_front_dist:
+        side = 1.0 if np.isnan(d_left) else -1.0
+        return True, np.array([0.0]), np.array([side * reach]), clearance
 
     error = center_error(d_left, d_right, p.half_width)
     if np.isnan(error):
-        return 0.0, p.speeds[-1]  # 양쪽 벽이 다 없다. 곧고 느리게 가며 mode_manager 판단을 기다린다.
-
-    steer = float(np.clip(pid.step(error, dt), -max_steer, max_steer))
-    speed = speed_from_steer(steer, (np.radians(p.steer_breaks_deg), p.speeds))
-    return steer, speed
+        return False, np.empty(0), np.empty(0), clearance
+    return True, np.array([reach]), np.array([error]), clearance

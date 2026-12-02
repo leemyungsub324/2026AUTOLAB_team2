@@ -43,7 +43,12 @@ lane_model:
     trt_fp16: true
     max_dist_ratio: 2.0
 
-wall_follow:
+# LiDAR 구간은 계획(local_planner)과 추종(control)으로 나뉜다.
+#   wall_planner, gap_planner: 스캔 → 목표점과 clearance (/path_wall, /path_gap)
+#   wall_follow,  gap_follow : 목표점 → 조향각과 속도 (/drive_wall, /drive_gap). 둘 다 TrackParams
+# lidar_x 는 네 곳이 같아야 한다 (test_config.py 가 검사). mount.yaml 의 LiDAR 위치와 맞춘다.
+
+wall_planner:
   ros__parameters:
     theta_deg: 50.0
     lookahead: 0.5
@@ -51,20 +56,29 @@ wall_follow:
     max_wall_dist: 1.5        # 실측: 트랙 폭보다 조금 넓게
     half_width: 0.6           # 실측: 트랙 폭의 절반
     corner_front_dist: 2.0    # 실측: 트랙 폭 + 최소 회전 반경 + 여유
+    lidar_x: 0.27
+
+wall_follow:
+  ros__parameters:
+    steer_mode: pid           # 목표점의 y(= center_error)에 PID
+    max_steer_deg: 20.0
+    wheelbase: 0.323          # 실측. vesc.yaml 과 같은 값 (pursuit 에서만 쓴다)
+    lidar_x: 0.27
+    pursuit_max_dist: 1.0
     kp: 1.0
     ki: 0.0
     kd: 0.1
     i_limit: 0.2
-    max_steer_deg: 20.0
+    min_speed: 1.0            # min = max = speeds[0] 이면 clearance 로는 감속하지 않는다
+    max_speed: 1.0
+    slow_dist: 0.8
+    fast_dist: 2.5
     steer_breaks_deg: [10.0, 20.0]
     speeds: [1.0, 0.7, 0.4]   # Lab 3 시작값(1.5, 1.0, 0.5)보다 낮게 시작
+    lost_speed: 0.4           # 양쪽 벽이 다 없을 때. 곧고 느리게 가며 mode_manager 판단을 기다린다
 
-gap_follow:
+gap_planner:
   ros__parameters:
-    steer_mode: angle
-    wheelbase: 0.323          # 실측. vesc.yaml, lane_follow.wheelbase 와 같은 값 (steer_mode: pursuit 에서만 쓴다)
-    lidar_x: 0.27
-    pursuit_max_dist: 1.0
     fov_deg: 180.0
     max_range: 3.0
     window: 3                 # 키우면 경계가 번진다. disparity_threshold 도 같이 낮춘다
@@ -73,11 +87,26 @@ gap_follow:
     half_width: 0.2           # 실측: 차 반폭 + 여유
     depth_ratio: 0.9
     front_half_deg: 10.0
+    lidar_x: 0.27
+
+gap_follow:
+  ros__parameters:
+    steer_mode: angle         # 목표점 각도 = 조향각
+    max_steer_deg: 20.0
+    wheelbase: 0.323          # 실측. vesc.yaml 과 같은 값 (pursuit 에서만 쓴다)
+    lidar_x: 0.27
+    pursuit_max_dist: 1.0
+    kp: 0.0                   # pid 에서만 쓴다
+    ki: 0.0
+    kd: 0.0
+    i_limit: 0.0
     min_speed: 0.4
     max_speed: 1.0
     slow_dist: 0.8
     fast_dist: 2.5
-    max_steer_deg: 20.0
+    steer_breaks_deg: [20.0]
+    speeds: [1.0, 1.0]        # max_speed 와 같으면 조향각으로는 감속하지 않는다
+    lost_speed: 0.0           # 틈이 없으면 선다
 
 lane_follow:
   ros__parameters:

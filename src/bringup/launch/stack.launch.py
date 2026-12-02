@@ -55,8 +55,10 @@ def generate_launch_description():
              extra_params=[{'model_dir': ParameterValue(
                  LaunchConfiguration('model_dir'), value_type=str)}],
              condition=IfCondition(LaunchConfiguration('use_model'))),
-        node('control', 'wall_follow'),
-        node('control', 'gap_follow'),
+        node('local_planner', 'wall_planner'),   # /scan_filtered → /path_wall
+        node('local_planner', 'gap_planner'),    # /scan_filtered → /path_gap
+        node('control', 'wall_follow'),          # /path_wall → /drive_wall
+        node('control', 'gap_follow'),           # /path_gap  → /drive_gap
         node('control', 'lane_follow'),
         node('mode_manager', 'mode_manager',
              extra_params=[{'force_mode': LaunchConfiguration('force_mode')}]),

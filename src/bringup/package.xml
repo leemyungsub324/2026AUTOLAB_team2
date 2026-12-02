@@ -11,6 +11,7 @@
   <exec_depend>python3-yaml</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
   <exec_depend>perception</exec_depend>
+  <exec_depend>local_planner</exec_depend>
   <exec_depend>control</exec_depend>
   <exec_depend>mode_manager</exec_depend>
   <!-- 드라이버(ydlidar_ros2_driver, spinnaker_camera_driver, vesc, ackermann_mux, joy_teleop)는

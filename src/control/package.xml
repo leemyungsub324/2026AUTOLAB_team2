@@ -2,7 +2,7 @@
 <package format="3">
   <name>control</name>
   <version>0.1.0</version>
-  <description>wall follow, gap follow, lane follow 제어기</description>
+  <description>경로 추종 제어기: gap follow, wall follow, lane follow</description>
   <maintainer email="leemyungsub@hanyang.ac.kr">Myungsub Lee</maintainer>
   <license>MIT</license>
 
