@@ -25,5 +25,6 @@ ros2 bag play bags/lap1 --topics /scan /flir_camera/image_raw /odom
 | 파일 | 상황 |
 | --- | --- |
 | `sim_autolab/scan_kink_stuck.npy` | 2026-12-02, (5.30, 1.31) 101°. 오른쪽 덕트 통로의 왼쪽 꺾임에서 바깥 덕트에 붙어 AEB 로 멈추고 풀리지 않았다 (앞 0.58 m). `test_recover.py` |
+| `sim_autolab/scan_kink_approach.npy` | 같은 꺾임 0.9 m 앞, (5.19, 0.46) 73°. 예전 wall 계획(정면 목표점)으로 다가가던 순간. ROS 없는 하네스(`tools/sim_check`)에서 저장. `test_wall.py` |
 
 아직 실제 트랙 데이터가 없어서 지금 테스트는 `perception/core/synth.py` 의 가짜 스캔을 쓴다.

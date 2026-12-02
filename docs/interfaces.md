@@ -27,7 +27,8 @@
 | 카메라 pitch | 아래로 숙인 각도가 + (도). IRCV 수업 코드와 같다 |
 | BEV 그림 | 위쪽 = 전방, 왼쪽 = 차 왼쪽. 380 × 300 px, 1 cm/px (x 0.2~4.0 m, y ±1.5 m) |
 | 목표점 `LocalPath.x`, `y` | 후륜축(base_link) 기준. x 전방, y **왼쪽** + (m). 마지막 점이 목표점 |
-| `center_error` 반환값 | 차가 통로 중앙보다 **오른쪽**이면 + (m). 중앙선이 왼쪽에 있으므로 wall 목표점의 y 와 같다 |
+| `center_error` 반환값 | 차가 통로 중앙보다 **오른쪽**이면 + (m). 중앙선이 왼쪽에 있으므로 wall 목표점의 y 와 같은 부호다 (`heading_gain` 0이면 값도 같다) |
+| `corridor_heading` 반환값 | 통로가 차 정면에서 돌아 있는 각도. **왼쪽** + (rad). wall 목표점은 이 방향으로 돌린다 |
 
 조향 식 (gap, wall, 차선 모두 같은 pure pursuit)
 - 목표점 (x, y) 가 왼쪽(y +)이면 왼쪽(+)으로 꺾는다. `steer = atan(wheelbase × 2y / (x² + y²))`
@@ -173,6 +174,7 @@ sector_stats(ranges, angles, sector_deg) -> list[dict]
 wall_distance(ranges, angles, side, theta_deg, lookahead, window_deg, max_dist) -> (dist, alpha)
 front_distance(ranges, angles, window_deg) -> float
 center_error(d_left, d_right, half_width) -> float
+corridor_heading(alpha_left, alpha_right) -> float   # 왼쪽 +, 벽이 없으면 nan
 plan_walls(ranges, angles, p) -> (valid, xs, ys, clearance)  # 위 함수들을 조립
 
 # local_planner/core/gap.py
@@ -229,4 +231,5 @@ rear_blocked(ranges, angles, rear_x, half_width) -> bool
 | `mount.yaml` 을 판 위치(실측) + 판 위 센서 위치(도면)로 분리 | 도면에서 온 값과 차에서 잴 값을 섞지 않기 위해서다. docs/hardware.md 참고. |
 | `ROS_DOMAIN_ID=2` 고정 | 같은 네트워크의 다른 팀과 토픽이 섞이면 다른 팀의 `/drive` 가 우리 차로 들어올 수 있다. |
 | gap·wall 을 local_planner(계획)와 control(추종)으로 분리, `/path_wall`, `/path_gap`, `LocalPath` 추가 (2026-12-02) | 한 함수가 목표점 선택부터 PID·속도까지 다 해서, 계획과 제어를 따로 고치거나 시험할 수 없었다. 차선과 같은 "경로 → 추종" 구조로 맞췄다. |
+| wall 목표점을 통로 방향(`corridor_heading`)으로 돌림, `heading_gain`·`max_heading_deg` 추가 (2026-12-02) | 목표점이 항상 정면 0.77 m 라서 꺾임 앞에서 조향이 3° 밖에 안 나왔다. autolab 시뮬 오른쪽 통로 꺾임에서 매번 바깥 덕트에 붙어 AEB 로 섰다. |
 | gap·wall 의 기본 추종을 pure pursuit 로, control 에서 `lidar_x` 제거 (2026-12-02) | 목표점이 후륜축 기준이면 추종은 센서 위치를 몰라도 된다. 벽 PID 는 `steer_mode: pid` 로 남겼다. |

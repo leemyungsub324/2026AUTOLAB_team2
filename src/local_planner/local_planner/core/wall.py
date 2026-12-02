@@ -24,6 +24,8 @@ class WallParams:
     half_width: float              # m, 한쪽 벽만 보일 때 그 벽에서 유지할 거리
     corner_front_dist: float       # m, 벽 한쪽이 없고 앞 벽이 이보다 가까우면 코너로 본다
     lidar_x: float                 # m, base_link(후륜축) → LiDAR 전방 거리. mount.yaml 과 맞춘다
+    heading_gain: float            # 통로 방향(벽 각도 α)을 목표점에 얼마나 반영할지. 0이면 예전처럼 정면 목표점
+    max_heading_deg: float         # 통로 방향의 상한 (드롭아웃으로 α 가 튈 때 대비)
 
 
 def wall_distance(ranges, angles, side, theta_deg, lookahead, window_deg, max_dist):
@@ -127,11 +129,31 @@ def center_error(d_left, d_right, half_width):
     return np.nan
 
 
+def corridor_heading(alpha_left, alpha_right):
+    """통로가 차 정면에서 몇 rad 돌아 있는지. 왼쪽이 + 이다. 벽이 하나도 없으면 nan.
+
+    wall_distance 의 α 는 "차가 그 벽에서 멀어지는 방향이면 +" 다.
+    - 왼쪽 벽에서 멀어진다 = 차가 통로보다 오른쪽을 본다 = 통로는 왼쪽(+α_left)
+    - 오른쪽 벽에서 멀어진다 = 차가 통로보다 왼쪽을 본다 = 통로는 오른쪽(−α_right)
+    꺾임 앞에서는 빔 a 가 꺾임을 먼저 본다. 안쪽 벽은 멀어지고(α +) 바깥 벽은 다가와서(α −)
+    두 값이 같은 쪽을 가리킨다. 양쪽이 다 보이면 평균, 한쪽만 보이면 그쪽 값이다.
+    """
+    terms = []
+    if not np.isnan(alpha_left):
+        terms.append(alpha_left)
+    if not np.isnan(alpha_right):
+        terms.append(-alpha_right)
+    return float(np.mean(terms)) if terms else np.nan
+
+
 def plan_walls(ranges, angles, p):
     """스캔 하나로 중앙선 위의 목표점과 clearance 를 정한다. 위 함수들을 조립한다.
 
     목표점은 후륜축(base_link) 기준이다. x 전방, y 왼쪽 + (m).
-    - 보통: LiDAR 에서 lookahead 앞, 통로 중앙선 위의 점 (lidar_x + lookahead, center_error).
+    - 보통: 통로 중앙선 위, 후륜축에서 reach = lidar_x + lookahead 떨어진 점.
+      중앙선은 지금 위치의 중앙 오차 e 만큼 옆에서 시작해 통로 방향 ψ (corridor_heading × heading_gain)
+      로 뻗는다. 목표점 = (reach·cosψ, e + reach·sinψ). 꺾임 앞에서 미리 그쪽으로 꺾는다.
+      heading_gain = 0 이면 예전 방식: (reach, D(t+1) 로 구한 center_error). 정면의 점이라 꺾임에서 덜 꺾는다.
       center_error 가 + 면 차가 중앙보다 오른쪽이므로 중앙선은 왼쪽(y +)에 있다.
     - 코너: 벽 한쪽이 사라졌고 앞에 벽이 있다. 남은 벽을 따라가면 코너 정면으로 직진하므로,
       사라진 쪽 바로 옆 (x = 0) 을 목표점으로 준다. control 은 옆이나 뒤의 목표점에는 최대로 꺾는다.
@@ -142,9 +164,9 @@ def plan_walls(ranges, angles, p):
         (valid, xs, ys, clearance): xs, ys 는 목표점 하나짜리 배열.
         clearance 는 front_distance (정면에 아무것도 없으면 inf).
     """
-    d_left, _ = wall_distance(
+    d_left, a_left = wall_distance(
         ranges, angles, 'left', p.theta_deg, p.lookahead, p.beam_window_deg, p.max_wall_dist)
-    d_right, _ = wall_distance(
+    d_right, a_right = wall_distance(
         ranges, angles, 'right', p.theta_deg, p.lookahead, p.beam_window_deg, p.max_wall_dist)
     clearance = front_distance(ranges, angles, p.beam_window_deg)
     reach = p.lidar_x + p.lookahead
@@ -156,4 +178,15 @@ def plan_walls(ranges, angles, p):
     error = center_error(d_left, d_right, p.half_width)
     if np.isnan(error):
         return False, np.empty(0), np.empty(0), clearance
-    return True, np.array([reach]), np.array([error]), clearance
+    if p.heading_gain <= 0.0:
+        return True, np.array([reach]), np.array([error]), clearance
+
+    limit = np.radians(p.max_heading_deg)
+    psi = float(np.clip(p.heading_gain * corridor_heading(a_left, a_right), -limit, limit))
+    # wall_distance 는 lookahead 만큼 앞의 거리 D(t+1) = D(t) + L·sinα 를 준다. 중앙선의 시작점은
+    # 지금 위치의 오차라야 하므로 D(t) 로 되돌린다. 앞쪽 변화는 ψ 가 맡는다.
+    now_left = d_left - p.lookahead * np.sin(a_left)
+    now_right = d_right - p.lookahead * np.sin(a_right)
+    e_now = center_error(now_left, now_right, p.half_width)
+    return (True, np.array([reach * np.cos(psi)]), np.array([e_now + reach * np.sin(psi)]),
+            clearance)

@@ -58,6 +58,10 @@ wall_planner:
     half_width: 0.6           # 실측: 트랙 폭의 절반
     corner_front_dist: 2.0    # 실측: 트랙 폭 + 최소 회전 반경 + 여유
     lidar_x: 0.27
+    # 통로 방향(양쪽 벽 각도의 평균)으로 목표점을 돌린다. 꺾임 앞에서 미리 꺾는다 (2026-12-02 시뮬 꺾임 정지).
+    # 실차에서 직선 통로가 출렁이면 줄인다. 0이면 예전 방식(정면 목표점)이다.
+    heading_gain: 1.0
+    max_heading_deg: 45.0     # 드롭아웃으로 α 가 튈 때 대비
 
 wall_follow:
   ros__parameters:

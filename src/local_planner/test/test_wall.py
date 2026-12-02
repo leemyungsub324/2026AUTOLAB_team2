@@ -3,11 +3,14 @@
 마지막 TestFollowWalls는 계획(plan_walls)과 추종(control 의 track, PID)을 이어서 본다. Lab 3 채점 기준과 같은 상황이다: 직선 통로에서 한쪽 벽에 가까울 때와
 한쪽 벽을 향해 돌아 있을 때, 어느 쪽이든 올바른 방향으로 꺾어야 한다.
 """
+import pathlib
+
 import numpy as np
 import pytest
 
 from control.core.tracking import PID, TrackParams, track
-from local_planner.core.wall import WallParams, center_error, plan_walls, wall_distance
+from local_planner.core.wall import (WallParams, center_error, corridor_heading, plan_walls,
+                                    wall_distance)
 from perception.core.synth import beam_angles, corridor, raycast, to_car_frame
 
 pytestmark = pytest.mark.xfail(raises=NotImplementedError)
@@ -19,7 +22,7 @@ WIDTH = 2.0
 LIDAR_X = 0.27
 PARAMS = WallParams(
     theta_deg=THETA, lookahead=0.5, beam_window_deg=WINDOW, max_wall_dist=MAX_DIST, half_width=1.0,
-    corner_front_dist=2.0, lidar_x=LIDAR_X)
+    corner_front_dist=2.0, lidar_x=LIDAR_X, heading_gain=1.0, max_heading_deg=45.0)
 # safe.yaml 의 wall_follow 와 같은 값. steer_mode 는 테스트마다 pursuit, pid 둘 다 본다.
 TRACK = TrackParams(
     steer_mode='pursuit', max_steer_deg=20.0, wheelbase=0.323, lookahead_max=1.3,
@@ -156,6 +159,93 @@ class TestPlanWalls:
         angles = beam_angles()
         valid, xs, _, clearance = plan_walls(np.full(angles.size, np.nan), angles, PARAMS)
         assert not valid and xs.size == 0 and clearance == np.inf
+
+
+OLD_STYLE = WallParams(**{**PARAMS.__dict__, 'heading_gain': 0.0})
+SAMPLES = pathlib.Path(__file__).parents[3] / 'data' / 'samples' / 'sim_autolab'
+
+
+def bend_left(deg, at, width):
+    """x = at 까지 곧다가 왼쪽으로 deg 만큼 꺾이는 통로 (차는 원점, 가운데).
+
+    빔 a(옆에서 θ=50° 앞쪽)는 벽에 x = (width/2)/tan(40°) 쯤에서 닿는다. 꺾임이 그보다 가까워야 a 가 본다.
+    """
+    h, t = width / 2.0, np.radians(deg)
+    d = np.array([np.cos(t), np.sin(t)])
+    segs = []
+    for side in (1, -1):
+        joint = np.array([at, side * h])
+        end = joint + 6.0 * d
+        segs += [[-6.0, side * h, joint[0], joint[1]], [joint[0], joint[1], end[0], end[1]]]
+    return np.array(segs)
+
+
+class TestCorridorHeading:
+    """통로 방향 ψ: 왼쪽 +. 꺾임 앞에서 목표점을 미리 돌리는 데 쓴다."""
+
+    @pytest.mark.parametrize('yaw', [-15.0, 15.0])
+    def test_turned_car_sees_the_corridor_turned_the_other_way(self, yaw):
+        ranges, angles = scan(yaw_deg=yaw)
+        _, a_left = wall_distance(ranges, angles, 'left', THETA, 0.5, WINDOW, MAX_DIST)
+        _, a_right = wall_distance(ranges, angles, 'right', THETA, 0.5, WINDOW, MAX_DIST)
+        assert np.degrees(corridor_heading(a_left, a_right)) == pytest.approx(-yaw, abs=1.0)
+
+    def test_one_wall_is_enough(self):
+        assert corridor_heading(0.2, np.nan) == pytest.approx(0.2)
+        assert corridor_heading(np.nan, 0.2) == pytest.approx(-0.2)
+
+    def test_no_walls_is_nan(self):
+        assert np.isnan(corridor_heading(np.nan, np.nan))
+
+
+class TestPlanWallsHeading:
+
+    def test_straight_corridor_target_is_unchanged(self):
+        for p in (PARAMS, OLD_STYLE):
+            valid, xs, ys, _ = plan_walls(*scan(y=-0.3), p)
+            assert valid and xs[0] == pytest.approx(LIDAR_X + p.lookahead)
+            assert ys[0] == pytest.approx(0.3, abs=0.02)
+
+    def test_turned_car_target_points_back_along_the_corridor(self):
+        # 차가 통로에서 왼쪽으로 15° 돌아 있다 → 통로는 차 기준 오른쪽(−15°)
+        valid, xs, ys, _ = plan_walls(*scan(yaw_deg=15.0), PARAMS)
+        reach = LIDAR_X + PARAMS.lookahead
+        assert valid
+        assert np.degrees(np.arctan2(ys[0], xs[0])) == pytest.approx(-15.0, abs=2.0)
+        assert np.hypot(xs[0], ys[0]) == pytest.approx(reach, abs=0.05)
+
+    def test_bend_ahead_moves_the_target_toward_it(self):
+        # 25° 완만한 꺾임. 더 급하면 왼쪽 빔 a 가 꺾임 너머로 빠져 코너 판단(옆 목표점)이 먼저 걸린다.
+        angles = beam_angles()
+        ranges = raycast(angles, bend_left(25.0, at=0.3, width=1.2))
+        p = WallParams(**{**PARAMS.__dict__, 'half_width': 0.6, 'max_wall_dist': 1.5})
+        old = WallParams(**{**p.__dict__, 'heading_gain': 0.0})
+        _, _, y_new, _ = plan_walls(ranges, angles, p)
+        _, _, y_old, _ = plan_walls(ranges, angles, old)
+        assert y_old[0] > 0.0                 # 예전 방식도 왼쪽이긴 하다
+        assert y_new[0] > y_old[0] + 0.05     # 통로 방향을 쓰면 더 일찍, 더 많이
+
+    def test_heading_is_clipped(self):
+        p = WallParams(**{**PARAMS.__dict__, 'max_heading_deg': 5.0})
+        valid, xs, ys, _ = plan_walls(*scan(yaw_deg=15.0), p)
+        assert np.degrees(np.arctan2(ys[0], xs[0])) == pytest.approx(-5.0, abs=1.0)
+
+    def test_autolab_kink_turns_left_early(self):
+        """2026-12-02 autolab 시뮬, (5.19, 0.46) 73°. 꺾임 0.9 m 앞.
+
+        예전 방식은 목표점이 거의 정면(조향 약 3°)이라 그대로 바깥 덕트에 붙어 AEB 로 섰다.
+        """
+        ranges, angles = np.load(SAMPLES / 'scan_kink_approach.npy').T.astype(float)
+        p = WallParams(**{**PARAMS.__dict__, 'half_width': 0.6, 'max_wall_dist': 1.5})
+        old = WallParams(**{**p.__dict__, 'heading_gain': 0.0})
+
+        def steer(params):
+            valid, xs, ys, _ = plan_walls(ranges, angles, params)
+            assert valid
+            return np.degrees(np.arctan(TRACK.wheelbase * 2.0 * ys[0] / (xs[0] ** 2 + ys[0] ** 2)))
+
+        assert steer(old) < 5.0
+        assert steer(p) > 8.0
 
 
 class TestFollowWalls:
