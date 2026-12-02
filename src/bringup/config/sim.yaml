@@ -1,6 +1,6 @@
 scan_filter: {ros__parameters: {yaw_offset_deg: 0.0, flip: false, fov_deg: 270.0, range_max: 30.0}}
 wall_planner: {ros__parameters: {half_width: 0.75, max_wall_dist: 1.8, lidar_x: 0.275}}
-wall_follow: {ros__parameters: {speeds: [2.0, 1.4, 0.8], min_speed: 2.0, max_speed: 2.0, lost_speed: 0.8, lidar_x: 0.275}}
+wall_follow: {ros__parameters: {speeds: [2.0, 1.4, 0.8], min_speed: 0.8, max_speed: 2.0, lost_speed: 0.8}}
 gap_planner: {ros__parameters: {half_width: 0.35, lidar_x: 0.275}}
-gap_follow: {ros__parameters: {max_speed: 1.0, steer_mode: pursuit, lidar_x: 0.275}}
+gap_follow: {ros__parameters: {max_speed: 1.0}}
 mode_manager: {ros__parameters: {odom_topic: /ego_racecar/odom, wall_max_dist: 1.8, alongside_half_width: 0.95, max_speed: 2.0}}

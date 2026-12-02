@@ -17,15 +17,15 @@ LIDAR_X = 0.27
 PARAMS = GapParams(
     fov_deg=180.0, max_range=3.0, window=3, bubble_radius=0.3, disparity_threshold=0.2,
     half_width=0.2, depth_ratio=0.9, front_half_deg=10.0, lidar_x=LIDAR_X)
-# safe.yaml 의 gap_follow 와 같은 방식: 목표점 각도로 조향, clearance 로만 감속
+# safe.yaml 의 gap_follow 와 같은 방식: pure pursuit, 속도 = min(clearance, 조향각 표)
 TRACK = TrackParams(
-    steer_mode='angle', max_steer_deg=45.0, wheelbase=0.323, lidar_x=LIDAR_X, pursuit_max_dist=1.0,
+    steer_mode='pursuit', max_steer_deg=45.0, wheelbase=0.323, lookahead_max=1.3,
     kp=0.0, ki=0.0, kd=0.0, i_limit=0.0, min_speed=0.4, max_speed=1.0, slow_dist=0.8, fast_dist=2.5,
-    steer_breaks_deg=[45.0], speeds=[1.0, 1.0], lost_speed=0.0)
+    steer_breaks_deg=[10.0, 20.0], speeds=[1.0, 0.7, 0.4], lost_speed=0.0)
 
 
 def follow_gap(ranges, angles, track_params=TRACK):
-    """계획 → 추종. 예전 control.core.gap.follow_gap 과 같은 (조향각, 속도)를 낸다."""
+    """계획 → 추종. 노드 두 개(gap_planner → gap_follow)를 이은 것과 같다."""
     return track(*plan_gap(ranges, angles, PARAMS), None, 0.0, track_params)
 
 
@@ -265,9 +265,12 @@ class TestFollowGap:
     def test_box_too_close_to_wall_is_not_a_gap(self):
         # 벽과 박스 사이 틈(0.25 m)은 차가 못 지나간다. 그 틈으로 가면 안 되고, 박스의 안쪽
         # 모서리(y=0.45, x=1.65)도 차 반폭(0.15 m)만큼은 비켜 가는 방향이어야 한다.
+        # 목표점의 방향(LiDAR 기준)을 본다. 조향각은 추종 방식에 따라 다르다.
         segments = np.vstack([corridor(2.0), box(1.5, 0.6, 0.3, 0.3)])
-        steer = self.drive(segments)[0]
-        assert 1.65 * np.tan(steer) <= 0.45 - 0.15
+        angles = beam_angles()
+        _, xs, ys, _ = plan_gap(raycast(angles, segments), angles, PARAMS)
+        bearing = np.arctan2(ys[0], xs[0] - LIDAR_X)
+        assert 1.65 * np.tan(bearing) <= 0.45 - 0.15
 
     def test_steering_is_limited(self):
         params = TrackParams(**{**TRACK.__dict__, 'max_steer_deg': 5.0})

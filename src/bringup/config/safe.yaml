@@ -46,7 +46,8 @@ lane_model:
 # LiDAR 구간은 계획(local_planner)과 추종(control)으로 나뉜다.
 #   wall_planner, gap_planner: 스캔 → 목표점과 clearance (/path_wall, /path_gap)
 #   wall_follow,  gap_follow : 목표점 → 조향각과 속도 (/drive_wall, /drive_gap). 둘 다 TrackParams
-# lidar_x 는 네 곳이 같아야 한다 (test_config.py 가 검사). mount.yaml 의 LiDAR 위치와 맞춘다.
+#   속도 = min(clearance 로 정한 속도, 조향각 표의 속도)
+# lidar_x 는 planner 두 곳이 같아야 한다 (test_config.py 가 검사). mount.yaml 의 LiDAR 위치와 맞춘다.
 
 wall_planner:
   ros__parameters:
@@ -60,16 +61,15 @@ wall_planner:
 
 wall_follow:
   ros__parameters:
-    steer_mode: pid           # 목표점의 y(= center_error)에 PID
+    steer_mode: pursuit       # pursuit | pid. pid 는 예전 방식(center_error 에 PID). 문제가 생기면 pid 로 되돌린다
     max_steer_deg: 20.0
-    wheelbase: 0.323          # 실측. vesc.yaml 과 같은 값 (pursuit 에서만 쓴다)
-    lidar_x: 0.27
-    pursuit_max_dist: 1.0
-    kp: 1.0
+    wheelbase: 0.323          # 실측. vesc.yaml 과 같은 값
+    lookahead_max: 1.3        # 후륜축 기준. 벽 목표점(lidar_x + lookahead ≈ 0.77 m)보다 멀다
+    kp: 1.0                   # kp~i_limit 은 pid 에서만 쓴다
     ki: 0.0
     kd: 0.1
     i_limit: 0.2
-    min_speed: 1.0            # min = max = speeds[0] 이면 clearance 로는 감속하지 않는다
+    min_speed: 0.4            # 앞 벽(코너)이 slow_dist 이내면
     max_speed: 1.0
     slow_dist: 0.8
     fast_dist: 2.5
@@ -91,11 +91,10 @@ gap_planner:
 
 gap_follow:
   ros__parameters:
-    steer_mode: angle         # 목표점 각도 = 조향각
+    steer_mode: pursuit
     max_steer_deg: 20.0
-    wheelbase: 0.323          # 실측. vesc.yaml 과 같은 값 (pursuit 에서만 쓴다)
-    lidar_x: 0.27
-    pursuit_max_dist: 1.0
+    wheelbase: 0.323          # 실측. vesc.yaml 과 같은 값
+    lookahead_max: 1.3        # 후륜축 기준. 예전 "LiDAR 에서 1.0 m" 와 비슷하다
     kp: 0.0                   # pid 에서만 쓴다
     ki: 0.0
     kd: 0.0
@@ -104,8 +103,8 @@ gap_follow:
     max_speed: 1.0
     slow_dist: 0.8
     fast_dist: 2.5
-    steer_breaks_deg: [20.0]
-    speeds: [1.0, 1.0]        # max_speed 와 같으면 조향각으로는 감속하지 않는다
+    steer_breaks_deg: [10.0, 20.0]
+    speeds: [1.0, 0.7, 0.4]   # 크게 꺾을 때도 감속한다
     lost_speed: 0.0           # 틈이 없으면 선다
 
 lane_follow:

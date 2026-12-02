@@ -83,13 +83,13 @@ def test_speed_table_shape(node, profile):
 @pytest.mark.parametrize('node', ['wall_follow', 'gap_follow'])
 @pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
 def test_steer_mode_is_known(node, profile):
-    assert value_in(profile, node, 'steer_mode') in ('angle', 'pursuit', 'pid')
+    assert value_in(profile, node, 'steer_mode') in ('pursuit', 'pid')
 
 
 @pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
-def test_lidar_x_is_the_same_in_planners_and_followers(profile):
-    # planner 는 LiDAR → 후륜축으로, follower 는 후륜축 → LiDAR 로 같은 값을 써서 되돌린다.
-    nodes = ('wall_planner', 'gap_planner', 'wall_follow', 'gap_follow')
+def test_lidar_x_is_the_same_in_both_planners(profile):
+    # 두 planner 가 같은 LiDAR 위치로 목표점을 후륜축 기준으로 옮겨야 한다.
+    nodes = ('wall_planner', 'gap_planner')
     assert len({value_in(profile, node, 'lidar_x') for node in nodes}) == 1
 
 

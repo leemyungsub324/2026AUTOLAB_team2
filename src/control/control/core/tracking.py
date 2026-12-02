@@ -18,11 +18,10 @@ import numpy as np
 class TrackParams:
     """gap_follow, wall_follow 노드 파라미터. 값은 bringup/config/*.yaml 에 있다."""
 
-    steer_mode: str                # 'angle' | 'pursuit' | 'pid'. 아래 track 함수 설명 참고
+    steer_mode: str                # 'pursuit' | 'pid'. 아래 track 함수 설명 참고
     max_steer_deg: float           # 조향각 제한
     wheelbase: float               # m, 축간 거리 (pursuit). vesc.yaml 의 wheelbase 와 같다
-    lidar_x: float                 # m, base_link → LiDAR 전방 거리 (angle, pursuit). planner 와 같은 값
-    pursuit_max_dist: float        # m, LiDAR 에서 목표점이 이보다 멀면 같은 방향 이 거리의 점을 쓴다
+    lookahead_max: float           # m, 후륜축에서 목표점이 이보다 멀면 같은 방향 이 거리의 점을 쓴다 (pursuit)
     kp: float                      # pid
     ki: float
     kd: float
@@ -108,19 +107,19 @@ def speed_from_steer(steer, table):
     return float(speeds[i])
 
 
-def pure_pursuit_steer(r, angle, wheelbase, lidar_x, max_dist):
-    """LiDAR 기준 목표점(거리 r, 각도 angle)을 pure pursuit 조향각으로 바꾼다.
+def pure_pursuit_steer(x, y, wheelbase, max_dist):
+    """후륜축 기준 목표점 (x, y) 를 pure pursuit 조향각으로 바꾼다.
 
-    1. 목표점이 max_dist 보다 멀면 같은 방향으로 max_dist 인 점을 쓴다 (lookahead 상한).
-    2. LiDAR 좌표 → base_link(후륜축) 좌표: x = lidar_x + r·cos(angle), y = r·sin(angle).
-    3. 후륜축에서 목표점을 지나는 원호: 곡률 κ = 2y / (x² + y²), 조향각 δ = atan(wheelbase·κ).
+    1. 목표점이 후륜축에서 max_dist 보다 멀면 같은 방향으로 max_dist 인 점을 쓴다 (lookahead 상한).
+       먼 목표점을 그대로 쓰면 꺾어야 할 곳에서 덜 꺾는다.
+    2. 후륜축에서 목표점을 지나는 원호: 곡률 κ = 2y / (x² + y²), 조향각 δ = atan(wheelbase·κ).
 
-    목표점 각도를 그대로 조향각으로 쓰면 가까운 점이든 먼 점이든 똑같이 꺾는다.
-    pure pursuit 은 먼 목표점에는 덜, 가까운 목표점에는 더 꺾고, 축간 거리와 LiDAR 위치가 들어간다.
+    먼 목표점에는 덜, 가까운 목표점에는 더 꺾는다. 차선(lane_ctrl.pure_pursuit)과 같은 식이다.
     """
-    d = min(float(r), float(max_dist))
-    x = lidar_x + d * np.cos(angle)
-    y = d * np.sin(angle)
+    x, y = float(x), float(y)
+    d = np.hypot(x, y)
+    if d > max_dist:
+        x, y = x * max_dist / d, y * max_dist / d
     return float(np.arctan(wheelbase * 2.0 * y / (x * x + y * y)))
 
 
@@ -132,9 +131,9 @@ def track(valid, xs, ys, clearance, pid, dt, p):
     2. 목표점이 후륜축 옆이나 뒤(x <= 0)면 그쪽으로 최대 조향한다. PID 는 건드리지 않는다.
        wall planner 가 코너에서 이렇게 준다.
     3. 아니면 steer_mode 에 따라 조향각을 구하고 ±max_steer_deg 로 자른다.
-       - 'angle':   LiDAR 에서 본 목표점 각도를 그대로 조향각으로 쓴다
-       - 'pursuit': pure_pursuit_steer
-       - 'pid':     PID(목표점의 y). y 는 중앙선까지의 옆 거리라서 wall 의 center_error 와 같다
+       - 'pursuit': pure_pursuit_steer (기본)
+       - 'pid':     PID(목표점의 y). y 는 중앙선까지의 옆 거리라서 wall 의 center_error 와 같다.
+                    예전 wall_follow 와 같은 방식이다. pursuit 이 말썽이면 yaml 에서 되돌린다
     4. 속도 = min(speed_from_front(clearance), speed_from_steer(조향각)).
        한쪽 규칙만 쓰려면 다른 쪽이 항상 더 빠르도록 파라미터를 둔다.
 
@@ -154,16 +153,12 @@ def track(valid, xs, ys, clearance, pid, dt, p):
     if x <= 0.0:
         steer = float(np.copysign(max_steer, y))
     else:
-        if p.steer_mode == 'angle':
-            raw = np.arctan2(y, x - p.lidar_x)
-        elif p.steer_mode == 'pursuit':
-            raw = pure_pursuit_steer(
-                np.hypot(x - p.lidar_x, y), np.arctan2(y, x - p.lidar_x),
-                p.wheelbase, p.lidar_x, p.pursuit_max_dist)
+        if p.steer_mode == 'pursuit':
+            raw = pure_pursuit_steer(x, y, p.wheelbase, p.lookahead_max)
         elif p.steer_mode == 'pid':
             raw = pid.step(y, dt)
         else:
-            raise ValueError(f"steer_mode must be 'angle', 'pursuit' or 'pid', got {p.steer_mode!r}")
+            raise ValueError(f"steer_mode must be 'pursuit' or 'pid', got {p.steer_mode!r}")
         steer = float(np.clip(raw, -max_steer, max_steer))
 
     speed = min(

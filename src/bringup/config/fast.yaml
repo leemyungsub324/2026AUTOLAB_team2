@@ -3,15 +3,15 @@
 wall_follow:
   ros__parameters:
     speeds: [1.5, 1.0, 0.5]   # Lab 3 시작값
-    min_speed: 1.5            # = speeds[0]
-    lost_speed: 0.5           # = speeds[-1]
+    min_speed: 0.5
     max_speed: 1.5
+    lost_speed: 0.5
 
 gap_follow:
   ros__parameters:
     min_speed: 0.5
     max_speed: 1.5
-    speeds: [1.5, 1.5]        # = max_speed
+    speeds: [1.5, 1.0, 0.5]
 
 lane_follow:
   ros__parameters:

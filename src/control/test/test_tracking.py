@@ -11,9 +11,9 @@ from control.core.tracking import (
 
 pytestmark = pytest.mark.xfail(raises=NotImplementedError)
 
-LIDAR_X = 0.27
+WHEELBASE = 0.323
 BASE = TrackParams(
-    steer_mode='angle', max_steer_deg=20.0, wheelbase=0.323, lidar_x=LIDAR_X, pursuit_max_dist=1.0,
+    steer_mode='pursuit', max_steer_deg=20.0, wheelbase=WHEELBASE, lookahead_max=1.3,
     kp=1.0, ki=0.0, kd=0.0, i_limit=0.2, min_speed=0.4, max_speed=1.0, slow_dist=0.8, fast_dist=2.5,
     steer_breaks_deg=[10.0, 20.0], speeds=[1.0, 0.7, 0.4], lost_speed=0.0)
 
@@ -22,10 +22,10 @@ def params(**changes):
     return TrackParams(**{**BASE.__dict__, **changes})
 
 
-def lidar_point(r, deg):
-    """LiDAR 기준 (거리, 각도) → 후륜축 기준 목표점 배열."""
+def point(d, deg):
+    """후륜축에서 거리 d, 각도 deg 인 목표점 배열."""
     a = np.radians(deg)
-    return np.array([LIDAR_X + r * np.cos(a)]), np.array([r * np.sin(a)])
+    return np.array([d * np.cos(a)]), np.array([d * np.sin(a)])
 
 
 class TestPID:
@@ -78,17 +78,36 @@ class TestSpeedFromSteer:
         assert speed_from_steer(-steer, self.TABLE) == speed_from_steer(steer, self.TABLE)
 
 
+class TestPurePursuitSteer:
+
+    def test_arc_through_the_target(self):
+        # 후륜축에서 (1, 0.2) 를 지나는 원호: κ = 2·0.2 / (1 + 0.04)
+        expected = np.arctan(WHEELBASE * 0.4 / 1.04)
+        assert pure_pursuit_steer(1.0, 0.2, WHEELBASE, 5.0) == pytest.approx(expected)
+
+    def test_left_target_steers_left(self):
+        assert pure_pursuit_steer(1.0, 0.3, WHEELBASE, 5.0) > 0.0
+        assert pure_pursuit_steer(1.0, -0.3, WHEELBASE, 5.0) < 0.0
+
+    def test_far_target_is_pulled_in_along_the_same_direction(self):
+        far = pure_pursuit_steer(4.0, 1.0, WHEELBASE, 1.0)
+        near = pure_pursuit_steer(4.0 / np.hypot(4.0, 1.0), 1.0 / np.hypot(4.0, 1.0), WHEELBASE, 5.0)
+        assert far == pytest.approx(near)
+
+    def test_closer_target_steers_harder(self):
+        assert pure_pursuit_steer(0.8, 0.2, WHEELBASE, 5.0) > pure_pursuit_steer(1.6, 0.4, WHEELBASE, 5.0)
+
+
 class TestTrack:
 
-    def test_angle_mode_steers_by_the_bearing_from_the_lidar(self):
-        steer, _ = track(True, *lidar_point(2.0, 7.0), 3.0, None, 0.0, BASE)
-        assert steer == pytest.approx(np.radians(7.0))
-
     def test_pursuit_mode_matches_pure_pursuit_steer(self):
-        p = params(steer_mode='pursuit')
-        steer, _ = track(True, *lidar_point(2.0, 7.0), 3.0, None, 0.0, p)
-        expected = pure_pursuit_steer(2.0, np.radians(7.0), p.wheelbase, LIDAR_X, p.pursuit_max_dist)
-        assert steer == pytest.approx(expected)
+        xs, ys = point(1.0, 7.0)
+        steer, _ = track(True, xs, ys, 3.0, None, 0.0, BASE)
+        assert steer == pytest.approx(pure_pursuit_steer(xs[0], ys[0], WHEELBASE, 1.3))
+
+    def test_uses_the_last_point(self):
+        steer, _ = track(True, [0.5, 1.0], [-0.3, 0.1], 3.0, None, 0.0, BASE)
+        assert steer == pytest.approx(pure_pursuit_steer(1.0, 0.1, WHEELBASE, 1.3))
 
     def test_pid_mode_uses_the_lateral_offset(self):
         pid = PID(1.0, 0.0, 0.0, 1.0)
@@ -103,14 +122,15 @@ class TestTrack:
         assert pid._prev_error is None  # 코너에서는 PID 상태를 건드리지 않는다
 
     def test_steering_is_limited(self):
-        steer, _ = track(True, *lidar_point(1.0, 60.0), 3.0, None, 0.0, BASE)
+        steer, _ = track(True, *point(0.6, 60.0), 3.0, None, 0.0, BASE)
         assert steer == pytest.approx(np.radians(20.0))
 
     def test_speed_is_the_slower_of_the_two_rules(self):
-        # clearance 1.65 m → 0.7, 조향 7° → 1.0
-        assert track(True, *lidar_point(2.0, 7.0), 1.65, None, 0.0, BASE)[1] == pytest.approx(0.7)
-        # clearance 충분 → 1.0, 조향 15° → 0.7
-        assert track(True, *lidar_point(2.0, 15.0), 3.0, None, 0.0, BASE)[1] == pytest.approx(0.7)
+        straight = (np.array([1.0]), np.array([0.0]))
+        # clearance 1.65 m → 0.7, 직진 → 1.0
+        assert track(True, *straight, 1.65, None, 0.0, BASE)[1] == pytest.approx(0.7)
+        # clearance 충분 → 1.0, 크게 꺾음(한계 20°) → 0.4
+        assert track(True, *point(0.6, 60.0), 3.0, None, 0.0, BASE)[1] == pytest.approx(0.4)
 
     def test_invalid_path_uses_lost_speed(self):
         assert track(False, [], [], 3.0, None, 0.0, params(lost_speed=0.4)) == (0.0, 0.4)
