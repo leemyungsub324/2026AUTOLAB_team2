@@ -6,8 +6,9 @@
 # 그래서 형상 값과 속도는 덮어쓰지 않는다. 실차와 같은 값으로 시뮬에서 먼저 통과시킨 뒤 올린다.
 # (예전 값은 Levine 복도·obstacle_sim_launch 의 270° 라이다용이었다.)
 #
-# 시뮬레이터에는 VESC 가 없다. AEB 속도는 시뮬레이터 odom 으로 받는다.
+# 시뮬레이터에는 VESC 가 없다. AEB 속도는 시뮬레이터 odom 으로 받고, 후진(RECOVER)은 시뮬레이터가 바로 따른다.
 
 mode_manager:
   ros__parameters:
     odom_topic: /ego_racecar/odom
+    recover_enable: true

@@ -8,6 +8,7 @@ class Mode(str, Enum):
     WALL = 'WALL'
     GAP = 'GAP'
     STOP = 'STOP'
+    RECOVER = 'RECOVER'  # AEB 교착에서 짧게 후진 중 (core/recover.py). FSM 전환에는 쓰지 않는다
 
 
 @dataclass(frozen=True)

@@ -176,3 +176,19 @@ def test_lookahead_is_one_of_the_waypoint_distances(profile):
     lookahead = section.get(
         'lookahead_m', load('safe.yaml')['lane_follow']['ros__parameters']['lookahead_m'])
     assert dists[0] <= lookahead <= dists[-1]
+
+
+def test_recover_is_off_on_the_real_car_until_reverse_is_checked():
+    # VESC 후진(음수 속도)을 실차에서 확인하기 전까지 safe, fast 는 후진하지 않는다 (docs/interfaces.md)
+    assert value_in('safe.yaml', 'mode_manager', 'recover_enable') is False
+    assert value_in('fast.yaml', 'mode_manager', 'recover_enable') is False
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_recover_is_short_and_slow(profile):
+    def v(key):
+        return value_in(profile, 'mode_manager', key)
+
+    assert 0.0 < v('recover_speed') <= v('max_speed')
+    assert v('recover_after_s') > v('aeb_hold_s')  # 저절로 풀릴 기회를 먼저 준다
+    assert v('recover_rear_x') > v('recover_dist')

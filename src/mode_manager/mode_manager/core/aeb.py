@@ -23,7 +23,10 @@ def min_ttc(ranges, angles, speed, fov_deg, margin):
     if not np.any(in_view):
         return np.inf
     gaps = np.maximum(ranges[in_view] - margin, 0.0)
-    return float(np.min(gaps / (speed * np.cos(angles[in_view]))))
+    # 서 있는 차의 odom 은 1e-323 같은 아주 작은 양수일 수 있다 (시뮬 실측). 그때 나눗셈은 inf 가 맞는 답이고
+    # 경고만 시끄러우므로 끈다.
+    with np.errstate(over='ignore', divide='ignore'):
+        return float(np.min(gaps / (speed * np.cos(angles[in_view]))))
 
 
 def front_distance(ranges, angles, half_width):

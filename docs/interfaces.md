@@ -46,11 +46,11 @@
 | `/lane_state` | msgs/LaneState | lane_detector(고전 검출) → lane_follow, mode_manager | 기본 |
 | `/lane_waypoints_model` | msgs/LaneState | lane_model(학습 모델) → lane_follow | 기본 |
 | `/drive_wall`, `/drive_gap`, `/drive_lane` | ackermann_msgs/AckermannDriveStamped | wall_follow, gap_follow, lane_follow → mode_manager | 기본 |
-| `/drive` | ackermann_msgs/AckermannDriveStamped | mode_manager → ackermann_mux | 기본 |
+| `/drive` | ackermann_msgs/AckermannDriveStamped | mode_manager → ackermann_mux | 기본. `speed` 는 0 이상이다. 음수(후진)는 `RECOVER` 일 때만 |
 | `/teleop` | ackermann_msgs/AckermannDriveStamped | joy_teleop → ackermann_mux | 기본 |
 | `/ackermann_cmd` | ackermann_msgs/AckermannDriveStamped | ackermann_mux → ackermann_to_vesc | 기본 |
 | `/odom` | nav_msgs/Odometry | vesc_to_odom → mode_manager (AEB 속도) | 기본. 부호: 전진하면 `twist.linear.x` +, 왼쪽(반시계)으로 돌면 `twist.angular.z` + (REP-103) |
-| `/mode` | std_msgs/String | mode_manager → 디버깅, rosbag | 기본 |
+| `/mode` | std_msgs/String | mode_manager → 디버깅, rosbag, `scripts/sim_watch.py` | 기본. 값은 `LANE`, `WALL`, `GAP`, `STOP`, `RECOVER` |
 
 LiDAR 구간은 계획과 추종을 나눈다. 계획은 "어디로 갈지"(목표점)와 "앞이 얼마나 비었는지"(clearance)만 정하고,
 조향각과 속도는 추종이 정한다. 차선 구간도 같은 모양이다 (lane_detector 가 계획, lane_follow 가 추종).
@@ -82,6 +82,17 @@ LiDAR 구간은 계획과 추종을 나눈다. 계획은 "어디로 갈지"(목�
 **AEB는 실제 LiDAR(`/scan_filtered`)만 본다.** 카메라 테이프를 벽으로 바꾼 가상 스캔으로는 급정거하지 않는다.
 테이프는 넘어가도 차가 부서지지 않지만, 테이프 앞에서 급정거하면 완주를 못 한다. `mode_manager` 는 이 토픽을
 코드에 고정해 두고(`AEB_SCAN_TOPIC`), `test_publish_on_command.py` 가 검사한다.
+
+**AEB로 선 뒤 앞이 계속 막혀 있으면 조금 후진한다 (`RECOVER`).** 차가 멈추면 앞이 `aeb_clear_dist` 보다 가까운 채로
+남을 수 있고, 그러면 AEB가 영원히 풀리지 않는다 (2026-12-02 시뮬: 앞 0.58 m 에서 정지, 해제 거리 0.6 m).
+- `recover_enable: true` 일 때만 한다. VESC 후진을 실차에서 확인하기 전까지 `safe.yaml` 은 `false`, `sim.yaml` 은 `true` 다.
+- AEB가 `recover_after_s` 넘게 풀리지 않으면 `recover_speed` 로 `recover_dist` 만큼(또는 `recover_max_s` 동안) 후진한다.
+  조향은 앞쪽 좌우 중 빈 쪽의 반대로 최대만큼 꺾는다. 후진하면서 차 머리가 빈 쪽으로 돈다.
+- 차 뒤 상자(`recover_rear_x`, `recover_rear_half_width`) 안에 점이 보이면 후진하지 않는다. TEA 는 뒤 60° 가 사각이라
+  바로 뒤는 못 본다. 대신 후진 거리를 짧게 두어, 방금 앞으로 지나온 길만 되돌아가게 한다.
+- 후진이 끝나면 멈추고 AEB 해제를 다시 판단한다. 풀리면 이전 모드로 돌아간다. AEB 한 번에 `recover_max_tries` 번
+  후진해도 안 풀리면 더는 후진하지 않고 STOP 으로 남는다.
+- `/mode` 는 `RECOVER`, 로그는 `RECOVER: ...` 이다. STOP 로그(`STOP: aeb`)와 구분된다.
 
 `mode_manager` 는 선택된 제어기의 명령이 도착하면 바로 `/drive` 를 낸다. 감시 타이머(`watchdog_rate_hz`)는
 마지막 발행 뒤 `republish_after_s` 가 지나면 다시 내서, 명령이 끊겼을 때도 STOP 이 계속 나가게 한다.
@@ -185,6 +196,10 @@ pure_pursuit(xs, ys, lookahead, wheelbase, max_steer) -> float
 
 # mode_manager/core/manager.py
 limit_speed(previous, target, min_speed, max_accel, max_decel, dt) -> float
+
+# mode_manager/core/recover.py
+free_side(ranges, angles, side_deg) -> +1.0 (왼쪽) | -1.0 (오른쪽)
+rear_blocked(ranges, angles, rear_x, half_width) -> bool
 ```
 
 ## 처음 계획([docs/plan_2026-11-08.md](plan_2026-11-08.md) 9.3절)에서 바뀐 것

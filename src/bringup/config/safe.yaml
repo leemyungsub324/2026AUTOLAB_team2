@@ -153,6 +153,19 @@ mode_manager:
     n_aeb_release: 5
     min_valid_ratio: 0.05
 
+    # RECOVER: AEB 로 선 채 앞이 계속 막혀 있으면 짧게 후진한다 (docs/interfaces.md).
+    # 실차는 VESC 후진(음수 속도)을 확인하기 전까지 끈다. sim.yaml 은 켠다.
+    recover_enable: false
+    recover_after_s: 1.5      # aeb_hold_s 보다 길게. 그 사이에 저절로 풀리면 후진하지 않는다
+    recover_speed: 0.4        # min_speed 보다 조금 빠르게
+    recover_dist: 0.3         # 방금 지나온 길만 되돌아간다 (뒤 60° 는 TEA 사각)
+    recover_max_s: 1.5        # 0.3 m / 0.4 m/s 의 두 배. 바퀴가 헛돌거나 odom 이 없을 때의 상한
+    recover_max_tries: 3
+    recover_reset_s: 3.0
+    recover_side_deg: 90.0
+    recover_rear_x: 0.8       # LiDAR → 뒤 범퍼 약 0.37 m + recover_dist + 여유
+    recover_rear_half_width: 0.25  # 차 반폭 + 여유
+
     # 선택된 제어기의 명령이 오면 바로 /drive 로 낸다. 타이머는 명령이 끊겼을 때 STOP 을 내는 감시용이다.
     watchdog_rate_hz: 50.0
     republish_after_s: 0.1    # 스캔 두 주기. 한 주기(0.05)면 명령 사이마다 한 번 더 낸다. mux 타임아웃(0.2초)보다 짧게

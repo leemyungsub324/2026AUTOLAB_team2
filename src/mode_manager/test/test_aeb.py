@@ -29,6 +29,12 @@ class TestMinTtc:
     def test_not_moving_forward_is_infinite(self, speed):
         assert min_ttc(np.ones(3), self.ANGLES, speed, 180.0, 0.0) == np.inf
 
+    def test_denormal_speed_is_infinite_without_warning(self):
+        # 서 있는 시뮬 차의 odom 이 1e-323 으로 들어와 overflow 경고가 쏟아졌다 (2026-12-02)
+        ranges = np.array([np.nan, 0.5, np.nan])
+        with np.errstate(all='raise'):
+            assert min_ttc(ranges, self.ANGLES, 1e-323, 180.0, 0.0) == np.inf
+
     def test_nan_is_ignored(self):
         assert min_ttc(np.full(3, np.nan), self.ANGLES, 2.0, 180.0, 0.0) == np.inf
 
