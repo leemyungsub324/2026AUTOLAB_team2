@@ -56,19 +56,43 @@ echo "alias race='cd \$HOME/2026AUTOLAB_team2 && source install/setup.bash && ex
 echo 'export ROS_DOMAIN_ID=2' >> ~/.bashrc   # zsh는 ~/.zshrc
 ```
 
-## 1. 처음 한 번만
+## 1. 최신 코드 받아 빌드하기
+
+Jetson 에는 레포가 `~/2026AUTOLAB_team2` 에 이미 있다. 달리기 전에 GitHub 의 최신 코드를 받아 빌드한다. 첫 줄의 `BRANCH` 에 받을 브랜치 이름을 넣는다 (`main`, `reactive` 등).
 
 ```bash
-git clone https://github.com/leemyungsub324/2026AUTOLAB_team2.git ~/2026AUTOLAB_team2   # 레포를 받는다
+BRANCH=main                                    # 받을 브랜치
 cd ~/2026AUTOLAB_team2
-./scripts/setup.sh    # 드라이버와 의존성 설치, 도메인 설정. sudo 비밀번호를 물어볼 수 있다
-./scripts/build.sh    # 전체 빌드. 카메라 드라이버는 apt 버전을 쓰므로 빌드하지 않는다
+git status -s                                  # 로컬에서 바뀐 파일 목록. 비어 있으면 다음 두 줄은 건너뛴다
+git add -A                                     # 바뀐 파일과 새 파일을 모두 스테이징한다
+git stash push -m "jetson $(date +%m%d-%H%M)"  # 스테이징한 것을 따로 보관하고 작업 폴더를 비운다
+git fetch origin                               # GitHub 의 최신 상태를 받아 온다
+git switch $BRANCH                             # 그 브랜치로 옮긴다
+git pull --ff-only origin $BRANCH              # 최신 커밋으로 맞춘다
+./scripts/build.sh                             # 전체 빌드
+source install/setup.bash && export ROS_DOMAIN_ID=2
+```
+
+- **로컬 변경을 지우지 않는다.** `git reset --hard`, `git clean -fd` 는 커밋하지 않은 수정을 되돌릴 수 없게 지운다 (12/1 에 실제로 잃었다). 위처럼 stash 에 보관하면 나중에 꺼낼 수 있다.
+- 보관한 것 보기: `git stash list`. 내용 보기: `git stash show -p stash@{0}`. 다시 꺼내기: `git stash pop`. 필요 없으면 `git stash drop stash@{0}`.
+- `pull --ff-only` 가 `Not possible to fast-forward` 로 멈추면 Jetson 에 그 브랜치의 로컬 커밋이 있다는 뜻이다. 지우지 말고 먼저 백업 브랜치로 올린다: `git branch jetson-backup && git push -u origin jetson-backup`.
+- 끝나면 원격과 같은지 확인한다. 첫 줄에 `[ahead]`, `[behind]` 가 없고 두 해시가 같으면 된다.
+
+```bash
+git fetch origin && git status -sb && git rev-parse HEAD origin/$BRANCH
+```
+
+- `bringup` 만 바뀌었으면 전체 대신 `./scripts/build.sh --packages-select bringup` 으로 충분하다.
+- **새 Jetson 에 처음 설치할 때만** 레포를 받고 `./scripts/setup.sh`(드라이버와 의존성 설치, 도메인 설정, sudo 비밀번호를 물을 수 있다)를 먼저 실행한다. 카메라 드라이버는 apt 버전을 쓰므로 빌드하지 않는다.
+
+```bash
+git clone https://github.com/leemyungsub324/2026AUTOLAB_team2.git ~/2026AUTOLAB_team2 && cd ~/2026AUTOLAB_team2 && ./scripts/setup.sh
 ```
 
 - 다른 PC의 폴더를 통째로 복사하지 않는다. `build/`, `install/` 은 그 PC 전용이라 Jetson에서 꼬인다.
 - 노트북에서 젯슨에 접속해 작업하려면(VS Code Remote-SSH, 비밀번호 없이 git push) [TODO/vscode_ubuntu.md](TODO/vscode_ubuntu.md) 또는 [TODO/vscode_wsl.md](TODO/vscode_wsl.md) 를 따른다.
 - 하드웨어 연결과 보정은 [차량 구동 체크리스트](docs/car_bringup.md)를 순서대로 따른다. 고정 IP, VESC udev 규칙, LiDAR 방향, 모터 게인, 트랙 실측값이 여기 들어간다. **이 값을 맞추기 전에는 자율주행하지 않는다.**
-- 코드를 받아 오면(`git pull`) 다시 `./scripts/build.sh` 한다. `config/*.yaml` 이나 `launch/*.py` 만 바뀌었어도 다시 빌드한다. 이 파일들은 `install/` 에 복사본으로 들어가서(12/1 Jetson 에서 확인), 빌드하지 않으면 launch 가 옛 값을 읽는다. bringup 만 바뀌었으면 `./scripts/build.sh --packages-select bringup` 으로 충분하다.
+- `config/*.yaml` 이나 `launch/*.py` 만 바뀌었어도 다시 빌드한다. 이 파일들은 `install/` 에 복사본으로 들어가서(12/1 Jetson 에서 확인), 빌드하지 않으면 launch 가 옛 값을 읽는다.
 - 조이스틱을 쓰는 계정은 `input` 그룹에 있어야 한다. ssh 로만 접속하면 권한이 없어 `/joy` 가 나오지 않는다 ([문제 해결](#문제-해결)). 한 번만 하면 된다.
 
 ```bash
