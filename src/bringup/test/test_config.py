@@ -192,3 +192,12 @@ def test_recover_is_short_and_slow(profile):
     assert 0.0 < v('recover_speed') <= v('max_speed')
     assert v('recover_after_s') > v('aeb_hold_s')  # 저절로 풀릴 기회를 먼저 준다
     assert v('recover_rear_x') > v('recover_dist')
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_fsm_leaves_lane_before_lane_follow_stops_commanding(profile):
+    # 차선을 잃으면 lane_follow 는 lost_hold_s 뒤 명령을 끊는다. 그 전에 FSM 이 WALL 로 넘어가야
+    # 'no command from LANE' 으로 서지 않는다. 스캔은 실차 TEA 20 Hz 가 가장 느리다.
+    slowest_scan_period = 1.0 / 20.0
+    lost = value_in(profile, 'mode_manager', 'n_lane_lost') * slowest_scan_period
+    assert lost < value_in(profile, 'lane_follow', 'lost_hold_s')

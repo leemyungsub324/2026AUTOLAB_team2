@@ -28,7 +28,8 @@ class ManagerParams:
     n_obstacle: int              # WALL → GAP
     n_clear: int                 # GAP → WALL
     n_lane: int                  # WALL → LANE
-    n_walls: int                 # LANE → WALL
+    n_walls: int                 # LANE → WALL (양쪽 벽)
+    n_lane_lost: int             # LANE → WALL (차선을 잃음). lane_follow 의 lost_hold_s 보다 짧게
 
     # 장애물 판정
     break_dist: float            # m
@@ -99,7 +100,7 @@ class ModeManager:
         self.p = p
         self.forced = p.force_mode != AUTO
         initial = Mode(p.force_mode if self.forced else p.initial_mode)
-        self.fsm = ModeFSM(initial, p.n_obstacle, p.n_clear, p.n_lane, p.n_walls)
+        self.fsm = ModeFSM(initial, p.n_obstacle, p.n_clear, p.n_lane, p.n_walls, p.n_lane_lost)
         self.aeb = AebLatch(
             p.ttc_engage_s, p.n_aeb_engage, p.aeb_hold_s, p.aeb_clear_dist, p.n_aeb_release)
         self.recover = Recovery(

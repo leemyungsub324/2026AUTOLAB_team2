@@ -133,6 +133,7 @@ mode_manager:
     n_clear: 5
     n_lane: 5
     n_walls: 5
+    n_lane_lost: 15           # 20 Hz 스캔 기준 0.75초. lane_follow.lost_hold_s(1.0)보다 짧아야 명령이 안 끊긴다
 
     break_dist: 0.1
     break_ratio: 0.05
