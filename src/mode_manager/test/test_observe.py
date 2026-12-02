@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from mode_manager.core.observe import obstacle_alongside, observe, side_wall_visible
+from mode_manager.core.observe import obstacle_alongside, observe, side_wall_visible, walls_ahead
 from mode_manager_test_params import make_params
 from perception.core.scan_utils import Cluster
 from perception.core.synth import beam_angles, box, corridor, raycast, to_car_frame
@@ -60,6 +60,32 @@ class TestObstacleAlongside:
 
     def test_no_clusters(self):
         assert not obstacle_alongside([], **self.ARGS)
+
+
+
+class TestWallsAhead:
+    """덕트 입구 판정. autolab 트랙 오른쪽 통로 아래 끝: 덕트 끝 (3.85, -2.8), (5.25, -2.8) 에서 위로."""
+
+    DUCTS = np.array([[3.85, -2.8, 3.90, -1.0], [5.25, -2.8, 5.30, -1.0]])
+    ANGLES = beam_angles()
+
+    def seen_from(self, x, y, yaw_deg):
+        ranges = raycast(self.ANGLES, to_car_frame(self.DUCTS, x=x, y=y, yaw_deg=yaw_deg))
+        return walls_ahead(ranges, self.ANGLES, 10.0, 90.0, 1.5)
+
+    def test_duct_mouth_ahead(self):
+        # 2026-12-02 시뮬: 차선을 잃은 자리. 두 덕트 끝이 앞 왼쪽·앞 오른쪽에 보인다
+        assert self.seen_from(4.83, -3.44, 107.0)
+
+    def test_facing_out_of_the_track(self):
+        # RECOVER 뒤 동쪽(트랙 밖)을 본 자리. 앞 오른쪽이 비어 있다 → WALL 로 넘기지 않는다
+        assert not self.seen_from(5.16, -3.33, 4.0)
+
+    def test_far_from_the_ducts(self):
+        assert not self.seen_from(4.55, -4.9, 90.0)
+
+    def test_nan_is_ignored(self):
+        assert not walls_ahead(np.full(self.ANGLES.size, np.nan), self.ANGLES, 10.0, 90.0, 1.5)
 
 
 @pytest.mark.xfail(raises=NotImplementedError)

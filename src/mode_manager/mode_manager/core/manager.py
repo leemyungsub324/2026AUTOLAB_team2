@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from mode_manager.core.aeb import AebLatch, front_distance, min_ttc, valid_ratio
+from mode_manager.core.aeb import AebLatch, front_distance, path_ttc, valid_ratio
 from mode_manager.core.fsm import Mode, ModeFSM
 from mode_manager.core.observe import observe
 from mode_manager.core.recover import Recovery, free_side, rear_blocked
@@ -46,9 +46,17 @@ class ManagerParams:
     wall_max_dist: float         # m
     wall_min_ratio: float        # 0~1
 
+    # 덕트 입구 판정 (LANE → WALL, 차선을 잃었을 때). observe.walls_ahead
+    ahead_min_deg: float
+    ahead_max_deg: float
+    ahead_max_dist: float        # m
+
     # AEB
-    ttc_fov_deg: float
-    ttc_margin: float            # m
+    ttc_fov_deg: float           # LiDAR blind 판정에 쓰는 정면 시야
+    ttc_margin: float            # m, LiDAR → 차 앞끝
+    ttc_half_width: float        # m, TTC 를 볼 길의 반폭 (차 반폭 + 여유)
+    wheelbase: float             # m, 조향각 → 곡률. wall_follow 의 wheelbase 와 같다
+    lidar_x: float               # m, 후륜축 → LiDAR. planner 의 lidar_x 와 같다
     ttc_engage_s: float          # s
     n_aeb_engage: int
     aeb_hold_s: float            # s
@@ -151,7 +159,9 @@ class ModeManager:
         self.blind = valid_ratio(ranges, angles, p.ttc_fov_deg) < p.min_valid_ratio
 
         was_active = self.aeb.active
-        ttc = min_ttc(ranges, angles, self._current_speed(now), p.ttc_fov_deg, p.ttc_margin)
+        curvature = np.tan(self._last_steer) / p.wheelbase  # 지금 바퀴 각도로 갈 길
+        ttc = path_ttc(ranges, angles, self._current_speed(now), curvature,
+                       p.ttc_half_width, p.lidar_x, p.ttc_margin)
         front = front_distance(ranges, angles, p.aeb_clear_half_width)
         aeb_active = self.aeb.update(ttc, front, now)
         if self.recover.active:

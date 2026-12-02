@@ -56,7 +56,7 @@ wall_planner:
     beam_window_deg: 3.0
     max_wall_dist: 1.5        # 실측: 트랙 폭보다 조금 넓게
     half_width: 0.6           # 실측: 트랙 폭의 절반
-    corner_front_dist: 2.0    # 실측: 트랙 폭 + 최소 회전 반경 + 여유
+    corner_front_dist: 1.5    # 통로 방향(heading_gain)이 먼저 꺾는다. 2.0 이면 코너 안쪽 덕트에 4 cm 까지 붙어 AEB (2026-12-02 시뮬)
     lidar_x: 0.27
     # 통로 방향(양쪽 벽 각도의 평균)으로 목표점을 돌린다. 꺾임 앞에서 미리 꺾는다 (2026-12-02 시뮬 꺾임 정지).
     # 실차에서 직선 통로가 출렁이면 줄인다. 0이면 예전 방식(정면 목표점)이다.
@@ -88,7 +88,7 @@ gap_planner:
     window: 3                 # 키우면 경계가 번진다. disparity_threshold 도 같이 낮춘다
     bubble_radius: 0.3
     disparity_threshold: 0.2  # window=3 이면 약 0.6 m 이상의 점프를 경계로 잡는다
-    half_width: 0.2           # 실측: 차 반폭 + 여유
+    half_width: 0.3           # 차 반폭 0.155 + 여유. mode_manager.ttc_half_width 보다 넓어야 박스 옆을 지날 때 AEB 가 안 걸린다
     depth_ratio: 0.9
     front_half_deg: 10.0
     lidar_x: 0.27
@@ -148,8 +148,18 @@ mode_manager:
     wall_max_dist: 1.5        # 실측: 트랙 폭보다 조금 넓게
     wall_min_ratio: 0.5
 
-    ttc_fov_deg: 60.0
+    # 덕트 입구: 앞 왼쪽·앞 오른쪽 양쪽에 이 거리 안의 점이 있어야 차선을 잃었을 때 WALL 로 넘어간다
+    ahead_min_deg: 10.0
+    ahead_max_deg: 90.0
+    ahead_max_dist: 1.5       # 실측: 트랙 폭 정도. 입구 0.3 m 앞에서 두 덕트 끝이 0.8~1.2 m
+
+    ttc_fov_deg: 60.0         # LiDAR blind 판정용 정면 시야
     ttc_margin: 0.15          # LiDAR 중심에서 차 앞쪽 돌출부까지 약 0.15 m
+    # TTC 는 지금 조향으로 갈 원호 위, 반폭 ttc_half_width 안의 점만 본다 (core/aeb.py path_ttc).
+    # 옆으로 지나칠 박스·벽 모서리에 서지 않는다 (2026-12-02 시뮬).
+    ttc_half_width: 0.2       # 차 반폭 0.155 + 여유. 0.25 는 좁은 코너 안쪽 덕트(실제로는 안 닿는 점)에 걸렸다
+    wheelbase: 0.323          # 실측. wall_follow 와 같은 값
+    lidar_x: 0.27             # wall_planner, gap_planner 와 같은 값
     ttc_engage_s: 0.6          # 0.4 m/s 바닥 제동 시험에서 확인
     n_aeb_engage: 2           # 20 Hz 스캔 기준 0.1초
     aeb_hold_s: 1.0

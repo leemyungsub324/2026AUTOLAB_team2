@@ -89,7 +89,7 @@ def test_steer_mode_is_known(node, profile):
 @pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
 def test_lidar_x_is_the_same_in_both_planners(profile):
     # 두 planner 가 같은 LiDAR 위치로 목표점을 후륜축 기준으로 옮겨야 한다.
-    nodes = ('wall_planner', 'gap_planner')
+    nodes = ('wall_planner', 'gap_planner', 'mode_manager')  # mode_manager 는 AEB 경로에 쓴다
     assert len({value_in(profile, node, 'lidar_x') for node in nodes}) == 1
 
 
@@ -201,3 +201,14 @@ def test_fsm_leaves_lane_before_lane_follow_stops_commanding(profile):
     slowest_scan_period = 1.0 / 20.0
     lost = value_in(profile, 'mode_manager', 'n_lane_lost') * slowest_scan_period
     assert lost < value_in(profile, 'lane_follow', 'lost_hold_s')
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_aeb_uses_the_same_wheelbase_as_the_controllers(profile):
+    assert value_in(profile, 'mode_manager', 'wheelbase') == value_in(profile, 'wall_follow', 'wheelbase')
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_gap_passes_wider_than_the_aeb_path(profile):
+    # gap 이 박스 옆을 지나는 여유가 AEB 경로 반폭과 같으면 지날 때마다 AEB 가 걸린다 (2026-12-02 시뮬)
+    assert value_in(profile, 'gap_planner', 'half_width') > value_in(profile, 'mode_manager', 'ttc_half_width')

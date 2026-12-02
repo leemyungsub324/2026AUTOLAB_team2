@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from mode_manager.core.aeb import AebLatch, front_distance, min_ttc, valid_ratio
+from mode_manager.core.aeb import AebLatch, front_distance, min_ttc, path_ttc, valid_ratio
 from perception.core.synth import beam_angles, box, corridor, raycast
 
 
@@ -46,6 +46,79 @@ class TestMinTtc:
         angles = beam_angles()
         ranges = raycast(angles, corridor(1.2))
         assert min_ttc(ranges, angles, 1.5, 60.0, 0.1) > 0.4
+
+
+
+class TestPathTtc:
+    """지금 조향으로 갈 길(원호, 반폭 HW) 안의 점만 보는 TTC. 2026-12-02 시뮬에서 박스 옆을 지나는데
+    min_ttc 가 0.6 s 로 AEB 를 건 일을 막는다."""
+
+    LIDAR_X = 0.27
+    MARGIN = 0.15
+    HW = 0.2
+    WHEELBASE = 0.323
+
+    def ttc(self, ranges, angles, speed=1.0, steer_deg=0.0):
+        curvature = np.tan(np.radians(steer_deg)) / self.WHEELBASE
+        return path_ttc(ranges, angles, speed, curvature, self.HW, self.LIDAR_X, self.MARGIN)
+
+    def test_head_on(self):
+        angles = np.radians(np.array([0.0]))
+        assert self.ttc(np.array([1.15]), angles) == pytest.approx(1.0)  # 1.15 - 0.15 m, 1 m/s
+
+    def test_box_beside_the_path_is_ignored(self):
+        # 차 옆 0.35 m 를 지나칠 박스. 예전 min_ttc 는 0.6 s 안쪽으로 잡았다
+        angles = beam_angles()
+        ranges = raycast(angles, box(0.85, 0.47, 0.25, 0.25))
+        assert min_ttc(ranges, angles, 1.0, 60.0, self.MARGIN) < 0.8
+        assert self.ttc(ranges, angles) == np.inf
+
+    def test_box_on_the_path_is_seen(self):
+        angles = beam_angles()
+        ranges = raycast(angles, box(0.85, 0.1, 0.25, 0.25))
+        assert self.ttc(ranges, angles) == pytest.approx(0.85 - 0.125 - self.MARGIN, abs=0.02)
+
+    @pytest.mark.parametrize('side', [1.0, -1.0])
+    def test_point_on_the_turning_arc_is_seen_only_when_turning(self, side):
+        # 20° 로 꺾으면 R = 0.887 m. 후륜축에서 45° 돈 지점 (R sin45, R(1 - cos45))
+        radius = self.WHEELBASE / np.tan(np.radians(20.0))
+        x = radius * np.sin(np.pi / 4) - self.LIDAR_X
+        y = side * radius * (1.0 - np.cos(np.pi / 4))
+        ranges, angles = np.array([np.hypot(x, y)]), np.array([np.arctan2(y, x)])
+        assert self.ttc(ranges, angles, steer_deg=0.0) == np.inf
+        arc = radius * np.pi / 4
+        expected = arc - self.LIDAR_X - self.MARGIN
+        assert self.ttc(ranges, angles, steer_deg=side * 20.0) == pytest.approx(expected, abs=1e-6)
+
+    def test_point_inside_the_turning_circle_is_ignored(self):
+        # 왼쪽으로 크게 돌 때, 안쪽 덕트 모서리는 차 몸체(반지름 R - 0.155 밖)보다 안에 있어 닿지 않는다
+        radius = self.WHEELBASE / np.tan(np.radians(20.0))
+        r_point = radius - self.HW - 0.05
+        x, y = r_point * np.sin(0.6), radius - r_point * np.cos(0.6)
+        ranges = np.array([np.hypot(x - self.LIDAR_X, y)])
+        angles = np.array([np.arctan2(y, x - self.LIDAR_X)])
+        assert self.ttc(ranges, angles, steer_deg=20.0) == np.inf
+
+    def test_points_beside_the_car_body_are_ignored(self):
+        # LiDAR 보다 뒤(차체 옆)의 벽은 부딪힐 앞이 아니다
+        angles = np.radians(np.array([100.0, -100.0]))
+        assert self.ttc(np.array([0.18, 0.18]), angles) == np.inf
+
+    @pytest.mark.parametrize('speed', [0.0, -0.4])
+    def test_not_moving_forward_is_infinite(self, speed):
+        assert self.ttc(np.array([0.5]), np.array([0.0]), speed=speed) == np.inf
+
+    def test_denormal_speed_is_infinite_without_warning(self):
+        with np.errstate(all='raise'):
+            assert self.ttc(np.array([0.5]), np.array([0.0]), speed=1e-323) == np.inf
+
+    def test_nan_is_ignored(self):
+        assert self.ttc(np.array([np.nan]), np.array([0.0])) == np.inf
+
+    def test_driving_along_a_corridor_does_not_look_like_a_crash(self):
+        angles = beam_angles()
+        ranges = raycast(angles, corridor(0.8))
+        assert self.ttc(ranges, angles, speed=2.0) == np.inf
 
 
 class TestFrontDistance:

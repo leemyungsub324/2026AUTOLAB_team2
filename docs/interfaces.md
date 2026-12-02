@@ -199,6 +199,9 @@ pure_pursuit(xs, ys, lookahead, wheelbase, max_steer) -> float
 # mode_manager/core/manager.py
 limit_speed(previous, target, min_speed, max_accel, max_decel, dt) -> float
 
+# mode_manager/core/aeb.py
+path_ttc(ranges, angles, speed, curvature, half_width, lidar_x, margin) -> float  # 지금 조향의 원호 안 점만
+
 # mode_manager/core/recover.py
 free_side(ranges, angles, side_deg) -> +1.0 (왼쪽) | -1.0 (오른쪽)
 rear_blocked(ranges, angles, rear_x, half_width) -> bool
@@ -232,4 +235,5 @@ rear_blocked(ranges, angles, rear_x, half_width) -> bool
 | `ROS_DOMAIN_ID=2` 고정 | 같은 네트워크의 다른 팀과 토픽이 섞이면 다른 팀의 `/drive` 가 우리 차로 들어올 수 있다. |
 | gap·wall 을 local_planner(계획)와 control(추종)으로 분리, `/path_wall`, `/path_gap`, `LocalPath` 추가 (2026-12-02) | 한 함수가 목표점 선택부터 PID·속도까지 다 해서, 계획과 제어를 따로 고치거나 시험할 수 없었다. 차선과 같은 "경로 → 추종" 구조로 맞췄다. |
 | wall 목표점을 통로 방향(`corridor_heading`)으로 돌림, `heading_gain`·`max_heading_deg` 추가 (2026-12-02) | 목표점이 항상 정면 0.77 m 라서 꺾임 앞에서 조향이 3° 밖에 안 나왔다. autolab 시뮬 오른쪽 통로 꺾임에서 매번 바깥 덕트에 붙어 AEB 로 섰다. |
+| AEB TTC 를 `min_ttc`(정면 ±30° 모든 점, 직진 가정)에서 `path_ttc`(지금 조향의 원호, 반폭 `ttc_half_width` 안의 점)로 (2026-12-02) | 옆으로 지나칠 박스와 꺾인 벽 모서리에 매 바퀴 AEB 가 걸렸다. `mode_manager` 에 `ttc_half_width`, `wheelbase`, `lidar_x` 추가 |
 | gap·wall 의 기본 추종을 pure pursuit 로, control 에서 `lidar_x` 제거 (2026-12-02) | 목표점이 후륜축 기준이면 추종은 센서 위치를 몰라도 된다. 벽 PID 는 `steer_mode: pid` 로 남겼다. |

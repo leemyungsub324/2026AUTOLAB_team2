@@ -20,6 +20,7 @@ class Observation:
     left_wall: bool
     right_wall: bool
     lane_valid: bool
+    walls_ahead: bool = False  # 앞쪽 좌우 양쪽에 가까운 벽(덕트 입구). observe.walls_ahead
 
 
 class ModeFSM:
@@ -48,7 +49,9 @@ class ModeFSM:
                 # 테이프가 끝나 차선을 잃었는데 덕트는 아직 옆에 안 보이는 입구 (2026-12-02 시뮬).
                 # lane_follow 는 lost_hold_s 뒤 명령을 끊으므로 그 전에 WALL 로 넘긴다. WALL 은 벽이 없으면
                 # 곧고 느리게(lost_speed) 가다가 덕트가 보이면 따라간다. GAP 은 열린 곳에서 트랙 밖으로 나간다.
-                (Mode.WALL, n_lane_lost, lambda o: not o.lane_valid),
+                # 앞쪽 좌우에 덕트가 보일 때만 넘긴다. 열린 곳에서 차선을 잃고 WALL 로 가면 트랙 밖으로 곧게
+                # 나갔다 (RECOVER 가 머리를 바깥으로 돌린 뒤). 그때는 LANE 에 남아 lane_follow 가 끊기면 선다.
+                (Mode.WALL, n_lane_lost, lambda o: not o.lane_valid and o.walls_ahead),
             ],
         }
         self._counts = {}

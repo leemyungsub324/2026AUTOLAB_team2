@@ -20,6 +20,19 @@ def side_wall_visible(ranges, angles, side, window_deg, max_dist, min_ratio):
     return bool(np.mean(near) >= min_ratio)
 
 
+def walls_ahead(ranges, angles, min_deg, max_deg, max_dist):
+    """앞쪽 왼쪽 [min_deg, max_deg] 과 오른쪽 [-max_deg, -min_deg] 양쪽에 max_dist 이내의 점이 있는가.
+
+    덕트 입구에서는 두 덕트 끝이 앞 왼쪽과 앞 오른쪽에 보인다. 열린 차선 구간에서는 한쪽 이상이 비어 있다.
+    """
+    deg = np.degrees(angles)
+    with np.errstate(invalid='ignore'):
+        near = np.isfinite(ranges) & (ranges <= max_dist)
+    left = near & (deg >= min_deg) & (deg <= max_deg)
+    right = near & (deg <= -min_deg) & (deg >= -max_deg)
+    return bool(np.any(left) and np.any(right))
+
+
 def obstacle_alongside(clusters, x_behind, x_ahead, half_width, max_len):
     """짧은 클러스터(장애물)가 아직 차 옆에 있는지 본다.
 
@@ -48,4 +61,6 @@ def observe(ranges, angles, lane_valid, p):
         right_wall=side_wall_visible(
             ranges, angles, 'right', p.wall_window_deg, p.wall_max_dist, p.wall_min_ratio),
         lane_valid=lane_valid,
+        walls_ahead=walls_ahead(
+            ranges, angles, p.ahead_min_deg, p.ahead_max_deg, p.ahead_max_dist),
     )
