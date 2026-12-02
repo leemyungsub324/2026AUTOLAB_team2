@@ -79,6 +79,8 @@ source install/setup.bash
 ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 ```
 
+차의 Jetson 에서는 위 마지막 세 줄 대신 단축 명령 `race` 를 쓴다. 기존 `f110`(f1tenth 기본 스택)과는 **동시에 켜지 않는다**. 두 명령의 내용과 다른 Jetson 에 `race` 를 만드는 법은 [FULLSTACK.md](FULLSTACK.md#단축-명령-race-와-f110).
+
 풀스택 구동 절차와 문제 해결은 [FULLSTACK.md](FULLSTACK.md), 시뮬레이터는 [SIM_STACK.md](SIM_STACK.md) 에 있다. 시뮬레이터용 numpy 2 를 `~/.local` 에 깐 개발 PC에서는 우리 launch 앞에 `PYTHONNOUSERSITE=1` 을 붙인다 (이유는 SIM_STACK.md). 차를 처음 올릴 때는 [차량 구동 체크리스트](docs/car_bringup.md)를 순서대로 따른다.
 
 **ROS 도메인**: 2조는 `ROS_DOMAIN_ID=2` 를 쓴다. 같은 네트워크의 다른 팀과 토픽이 섞이지 않게 하기 위해서다. launch와 `record_bag.sh` 는 이 값을 직접 지정하고, `ros2 topic`, rviz, 시뮬레이터는 터미널 값을 따른다. 매번 치기 번거로우면 `echo 'export ROS_DOMAIN_ID=2' >> ~/.bashrc` (zsh는 `~/.zshrc`).
