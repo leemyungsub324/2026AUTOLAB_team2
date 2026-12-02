@@ -93,7 +93,7 @@ def test_lidar_x_is_the_same_in_both_planners(profile):
     assert len({value_in(profile, node, 'lidar_x') for node in nodes}) == 1
 
 
-@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml'])
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
 def test_no_controller_is_faster_than_the_manager_limit(profile):
     safe = load('safe.yaml')
     overrides = load(profile)
