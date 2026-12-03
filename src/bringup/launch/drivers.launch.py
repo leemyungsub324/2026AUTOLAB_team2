@@ -1,6 +1,6 @@
 """차량 드라이버를 띄운다: TEA, 카메라, VESC, ackermann_mux, 조이스틱, static TF.
 
-    ros2 launch bringup drivers.launch.py camera_serial:=12345678
+    ros2 launch bringup drivers.launch.py   (카메라 시리얼 기본값 25320907, 다른 카메라면 camera_serial:=번호)
 
 rosbag 수집처럼 자율주행 없이 수동으로 달릴 때는 이 파일만 띄운다.
 조이스틱: 아무것도 안 누름 = 정지, LB(4번) = 수동 주행, RB(5번) = 자율주행 허용.
@@ -49,8 +49,8 @@ def generate_launch_description():
         DeclareLaunchArgument('motor', default_value='3300',
                               description='3300 | 4100 (kV, 모터별 게인)'),
         DeclareLaunchArgument('use_camera', default_value='true'),
-        DeclareLaunchArgument('camera_serial', default_value='',
-                              description='카메라 시리얼. 모르면 아무 값을 넣어 드라이버 오류 메시지로 확인'),
+        DeclareLaunchArgument('camera_serial', default_value='25320907',
+                              description='카메라 시리얼. 기본값은 이 차의 FLIR. 다른 카메라면 아무 값을 넣어 드라이버 오류 메시지로 확인'),
 
         # LiDAR. /scan 을 best-effort로 낸다.
         # 시동 직후 깨진 패킷("Checksum error" 뒤 "YdDataStream: read past end of buffer")에

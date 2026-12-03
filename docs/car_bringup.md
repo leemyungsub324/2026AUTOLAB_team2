@@ -112,7 +112,7 @@ export ROS_DOMAIN_ID=2
 source install/setup.bash
 ros2 run perception scan_filter_node --ros-args --params-file install/bringup/share/bringup/config/safe.yaml
 
-# 터미널 3: 기록. 도메인은 스크립트가 맞춘다. 프리셋: camera | lidar | motor | all
+# 터미널 3: 기록. 도메인은 스크립트가 맞춘다. 프리셋: camera | lidar | motor | all | noimage(영상만 뺌)
 ./scripts/record_bag.sh all lap1
 
 # 수집 후 샘플 추출. bag 파일만 읽으므로 도메인과 상관없다

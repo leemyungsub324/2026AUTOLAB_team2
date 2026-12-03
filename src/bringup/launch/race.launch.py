@@ -1,6 +1,6 @@
 """실차 전체: 드라이버 + 우리 노드.
 
-    ros2 launch bringup race.launch.py profile:=safe camera_serial:=12345678
+    ros2 launch bringup race.launch.py profile:=safe   (카메라 시리얼 기본값 25320907, 다른 카메라면 camera_serial:=번호)
 
 자율주행은 조이스틱 RB를 누르고 있는 동안에만 차로 전달된다. 손을 떼면 멈춘다.
 drivers.launch.py 와 stack.launch.py 가 각각 ROS_DOMAIN_ID=2 를 지정한다. 자세한 절차는 FULLSTACK.md.
@@ -29,7 +29,8 @@ def generate_launch_description():
         DeclareLaunchArgument('model_dir', default_value='models/current'),
         DeclareLaunchArgument('motor', default_value='3300', description='3300 | 4100 (kV)'),
         DeclareLaunchArgument('use_camera', default_value='true'),
-        DeclareLaunchArgument('camera_serial', default_value=''),
+        DeclareLaunchArgument('camera_serial', default_value='25320907',
+                              description='카메라 시리얼. 기본값은 이 차의 FLIR'),
         include('drivers.launch.py', 'motor', 'use_camera', 'camera_serial'),
         include('stack.launch.py', 'profile', 'force_mode', 'use_model', 'model_dir'),
     ])
