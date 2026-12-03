@@ -1,0 +1,44 @@
+{
+  "architecture": "U-Net decoder on ResNet-18 encoder, 7 heatmaps 95x75 + soft-argmax",
+  "seed": 1,
+  "epochs": 40,
+  "unfreeze_epoch": 6,
+  "heatmap_ce_weight": 0.01,
+  "label_version": "1201-7point-reviewed-w1.17",
+  "lane_width_m": 1.17,
+  "train_bags": [
+    "1201_2021",
+    "1201_2022",
+    "1201_2023"
+  ],
+  "validation_bags": [
+    "1201_2024"
+  ],
+  "test_bags": [
+    "1201_2025"
+  ],
+  "n_train": 252,
+  "n_validation": 28,
+  "n_test": 27,
+  "train_points_outside_bev_masked": 26,
+  "validation": "1201_2024, selects best epoch",
+  "test": "1201_2025, evaluated once after training",
+  "qualified_for_vehicle": false,
+  "waypoint_dists_m": [
+    1.0,
+    1.25,
+    1.5,
+    1.75,
+    2.0,
+    2.25,
+    2.5
+  ],
+  "device": "cpu",
+  "input_color": "BGR",
+  "input_shape": [
+    1,
+    3,
+    380,
+    300
+  ]
+}
