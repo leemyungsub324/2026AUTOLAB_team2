@@ -6,10 +6,11 @@
   ros__parameters:
     speed_to_erpm_gain: 3600.0
     speed_to_erpm_offset: 0.0
-    # 2026-12-03 f1tenth 기본값 −1.2135 에서 바꿨다. 11/30 받침대 영상에서 서보 1단위당 바퀴가 약 72.4° 돌았다
-    # (왼쪽 0.15 → 앞바퀴 평균 30.8°, 오른쪽 0.85 → 20.0°). 1 ÷ (72.4° in rad) = 0.791.
-    # 바닥 회전 반경(TODO/week12_MOTOR_CONTROL.md 6-2)으로 다시 재면 그 값으로 바꾼다.
-    steering_angle_to_servo_gain: -0.791
+    # 2026-12-03 바닥 원돌이(bag 1203_1654, 0.5 m/s, 반경 = odom 속도 ÷ 자이로)로 맞췄다. scripts/circle_report.py
+    #   서보 0.296 → 왼쪽 18.4°, 0.225 → 21.6°, 0.150 → 24.7°, 0.849 → 오른쪽 17.2°. 서보 1단위당 약 61°.
+    #   네 점 최소제곱 −0.934, 남는 오차 ±1.4°. 끝으로 갈수록 덜 꺾인다(0.15 근처 58°/단위).
+    #   예전 −0.791 은 11/30 받침대(바퀴 띄움) 영상 값이라 바닥에서 10~20% 덜 꺾였다. 그 전 f1tenth 기본값 −1.2135.
+    steering_angle_to_servo_gain: -0.934
     steering_angle_to_servo_offset: 0.5728
 
 # 설치된 vesc_to_odom은 변환 전에 측정한 ERPM의 부호를 뒤집는다.

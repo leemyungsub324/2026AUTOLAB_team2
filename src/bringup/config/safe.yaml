@@ -66,7 +66,7 @@ wall_planner:
 wall_follow:
   ros__parameters:
     steer_mode: pursuit       # pursuit | pid. pid 는 예전 방식(center_error 에 PID). 문제가 생기면 pid 로 되돌린다
-    max_steer_deg: 30.0        # 12/3 bag 1203_1554: 20° 에서 90° 코너 안쪽 덕트에 걸렸다. 실제 왼쪽 약 30.6° (vesc.yaml servo_min 0.15)
+    max_steer_deg: 25.0        # 바닥 실측 왼쪽 끝 24.7° (bag 1203_1654). 오른쪽 25° 는 서보 약 0.98 (servo_max 1.0, 아직 실측 전)
     wheelbase: 0.323          # 실측. vesc.yaml 과 같은 값
     lookahead_max: 1.3        # 후륜축 기준. 벽 목표점(lidar_x + lookahead ≈ 0.77 m)보다 멀다
     kp: 1.0                   # kp~i_limit 은 pid 에서만 쓴다
@@ -96,7 +96,7 @@ gap_planner:
 gap_follow:
   ros__parameters:
     steer_mode: pursuit
-    max_steer_deg: 30.0        # 12/3 bag 1203_1554: 20° 에서 90° 코너 안쪽 덕트에 걸렸다. 실제 왼쪽 약 30.6° (vesc.yaml servo_min 0.15)
+    max_steer_deg: 25.0        # 바닥 실측 왼쪽 끝 24.7° (bag 1203_1654). 오른쪽 25° 는 서보 약 0.98 (servo_max 1.0, 아직 실측 전)
     wheelbase: 0.323          # 실측. vesc.yaml 과 같은 값
     lookahead_max: 1.3        # 후륜축 기준. 예전 "LiDAR 에서 1.0 m" 와 비슷하다
     kp: 0.0                   # pid 에서만 쓴다
@@ -185,7 +185,7 @@ lane_follow:
   ros__parameters:
     wheelbase: 0.323          # 실측. vesc.yaml 의 wheelbase 와 같은 값
     lookahead_m: 1.5          # waypoint 1.0~2.5 m 의 가운데쯤. 폭 1.5 m 차선이면 양쪽 테이프가 실제로 보이는 거리
-    max_steer_deg: 30.0        # 12/3 bag 1203_1554: 20° 에서 90° 코너 안쪽 덕트에 걸렸다. 실제 왼쪽 약 30.6° (vesc.yaml servo_min 0.15)
+    max_steer_deg: 25.0        # 바닥 실측 왼쪽 끝 24.7° (bag 1203_1654). 오른쪽 25° 는 서보 약 0.98 (servo_max 1.0, 아직 실측 전)
     speed: 0.8
     lost_hold_s: 1.0          # 실측: 테이프 끝과 파이프 시작 사이 거리 / lost_speed 보다 크게
     lost_speed: 0.4
@@ -262,6 +262,6 @@ mode_manager:
     min_speed: 0.3            # 실측: 3300 kV 모터가 고르게 도는 가장 느린 속도
     max_accel: 1.5            # 모터 a_max 보다 작게. tools/motor_sim 결과로 정한다
     max_decel: 3.0
-    max_steer_deg: 30.0        # 12/3 bag 1203_1554: 20° 에서 90° 코너 안쪽 덕트에 걸렸다. 실제 왼쪽 약 30.6° (vesc.yaml servo_min 0.15)
+    max_steer_deg: 25.0        # 바닥 실측 왼쪽 끝 24.7° (bag 1203_1654). 오른쪽 25° 는 서보 약 0.98 (servo_max 1.0, 아직 실측 전)
     transition_s: 0.5
     max_steer_rate_deg: 90.0
