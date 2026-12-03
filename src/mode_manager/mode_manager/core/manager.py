@@ -91,6 +91,9 @@ class ManagerParams:
     max_steer_deg: float
     transition_s: float          # 모드 전환 후 조향 변화율을 제한할 시간
     max_steer_rate_deg: float    # deg/s
+    # 속도 상한 = 지금 조향으로 갈 길의 빈 거리 / ttc_cap_s. 박스·코너 앞에서 AEB(ttc_engage_s) 전에 미리 줄인다.
+    # ttc_engage_s 보다 크게 둔다. 0 이면 끈다
+    ttc_cap_s: float             # s
 
 
 @dataclass(frozen=True)
@@ -122,6 +125,7 @@ class ModeManager:
         self._odom_speed = 0.0
         self._odom_t = -np.inf
         self._scan_t = -np.inf
+        self._scan = None
         self._transition_t = -np.inf
         self._last_output_t = None
         self._last_steer = 0.0
@@ -155,6 +159,7 @@ class ModeManager:
     def on_scan(self, ranges, angles, now):
         """스캔 하나로 AEB와 모드를 갱신한다."""
         self._scan_t = now
+        self._scan = (ranges, angles)
         p = self.p
         self.blind = valid_ratio(ranges, angles, p.ttc_fov_deg) < p.min_valid_ratio
 
@@ -225,6 +230,7 @@ class ModeManager:
             steer = limit_rate(
                 self._last_steer, steer, np.radians(self.p.max_steer_rate_deg), dt)
         self._last_steer = steer
+        speed = min(speed, self._speed_cap(steer))
         self._last_speed = limit_speed(
             self._last_speed, float(np.clip(speed, 0.0, self.p.max_speed)),
             self.p.min_speed, self.p.max_accel, self.p.max_decel, dt)
@@ -249,6 +255,18 @@ class ModeManager:
         if command is None or now - command[2] > self.p.command_timeout_s:
             return f'no command from {self.fsm.mode.value}'
         return ''
+
+    def _speed_cap(self, steer):
+        """이 조향으로 갈 길의 빈 거리를 ttc_cap_s 에 가는 속도 (m/s). 꺼져 있으면 inf.
+
+        path_ttc 에 속도 1 을 넣으면 TTC 가 곧 빈 거리(m)다. AEB 와 같은 길 모양(반폭, 여유)을 본다.
+        """
+        p = self.p
+        if p.ttc_cap_s <= 0.0 or self._scan is None:
+            return np.inf
+        free = path_ttc(*self._scan, 1.0, np.tan(steer) / p.wheelbase,
+                        p.ttc_half_width, p.lidar_x, p.ttc_margin)
+        return free / p.ttc_cap_s
 
     def _current_speed(self, now):
         """AEB에 쓸 속도. odom이 끊겼으면 선택된 제어기의 명령 속도로 대신한다."""
