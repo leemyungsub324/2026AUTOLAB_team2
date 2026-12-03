@@ -37,3 +37,5 @@ ros2 bag play bags/lap1 --topics /scan /flir_camera/image_raw /odom
 | `1201_2024/scan_01655.npy` | 16.5 s. 넓어진 코너(바깥 움푹, 박스) 앞, 왼쪽으로 꺾어 통과한 방향. `test_dwa.py` (goal 이 방향을 정한다) |
 | `1201_2025/scan_05302.npy` | 53.0 s. 같은 코너를 반대로, 오른쪽으로 꺾어야 하는 방향. 이 직후 움푹한 곳으로 들어가 54.8 s 에 갇혔다. `test_dwa.py` |
 | `1203_1554/scan_03440.npy` | 12/3 주행 34.4 s. 덕트 입구, 정면 약 0.8 m 에 대각 벽, 통로는 왼쪽 앞. wall_planner 는 벽을 못 찾아(valid=false) lost_speed 로 직진해 35.8 s 에 0.23 m 앞에서 AEB. `test_dwa.py` (DWA 는 왼쪽으로 튼다) |
+| `1203_1727/odom_check.npz` | 12/3 bag 0~100 s 의 servo, odom, imu, core, cmd (odom·imu·core 는 25 Hz 로 솎음). 조향 게인 −0.934 로 주행 중 odom yaw ÷ 자이로 ≈ 1.05, 70~80 s 사람이 들고 돌림. `tools/odom_check/test_odom_check.py` |
+| `1203_1554/odom_check.npz` | 같은 형식, 25~80 s. 조향 게인 −0.791 (odom yaw 1.2배), 71.7 s 0.4 m/s 코너 스톨(ERPM ±350, 73 A). `tools/odom_check/test_odom_check.py` |
