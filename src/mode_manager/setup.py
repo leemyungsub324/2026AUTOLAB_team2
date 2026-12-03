@@ -20,6 +20,7 @@ setup(
     entry_points={
         'console_scripts': [
             'mode_manager_node = mode_manager.mode_manager_node:main',
+            'joy_toggle = mode_manager.joy_toggle_node:main',
         ],
     },
 )

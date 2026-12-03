@@ -34,6 +34,8 @@ def generate_launch_description():
         DeclareLaunchArgument('use_camera', default_value='true'),
         DeclareLaunchArgument('camera_serial', default_value='25320907',
                               description='카메라 시리얼. 기본값은 이 차의 FLIR'),
-        include('drivers.launch.py', 'motor', 'use_camera', 'camera_serial'),
+        DeclareLaunchArgument('rb_toggle', default_value='true',
+                              description='true: RB 한 번 누르면 자율 ON/OFF. false: RB 누르는 동안만 자율'),
+        include('drivers.launch.py', 'motor', 'use_camera', 'camera_serial', 'rb_toggle'),
         include('stack.launch.py', 'profile', 'force_mode', 'use_model', 'model_dir', 'planner', 'course'),
     ])

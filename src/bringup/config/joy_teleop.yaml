@@ -1,19 +1,37 @@
 # 조이스틱 설정. f1tenth_stack 의 config/joy_teleop.yaml 을 기준으로 했다. (Logitech F710, 뒷면 스위치 X 모드)
 # X 모드 축: 0 왼쪽 스틱 좌우, 1 왼쪽 스틱 위아래, 2 LT(손 떼면 1.0), 3 오른쪽 스틱 좌우, 4 오른쪽 스틱 위아래, 5 RT. 버튼 LB 4, RB 5.
 #
-# 동작 방식
+# 기본(rb_toggle:=true)은 joy_toggle 노드가 동작한다. joy_teleop 은 rb_toggle:=false 일 때만 뜬다.
+#
+# joy_toggle (RB 토글)
+#   RB(5번) 한 번      → 자율 ON. /teleop 이 조용해지고 0.2초 뒤 mux가 /drive 를 통과시킨다.
+#   RB 다시 한 번      → 자율 OFF, 정지.
+#   LB(4번) 누른 채    → 수동 주행. 자율도 OFF 된다 (손 떼면 정지, 자율로 돌아가지 않는다).
+#   /joy 가 joy_timeout_s 동안 안 옴 → 자율 OFF, 속도 0을 계속 낸다.
+#   자율 상태는 /autonomy (std_msgs/Bool) 로 나온다.
+#
+# joy_teleop (rb_toggle:=false, 옛 방식)
 #   아무 버튼도 안 누름 → default 가 속도 0을 /teleop 으로 계속 낸다. mux가 이쪽을 골라 차가 멈춘다.
 #   LB(4번)            → human_control. 스틱으로 수동 주행.
-#   RB(5번)            → /teleop 이 조용해지고 0.2초 뒤 mux가 /drive(자율주행)를 통과시킨다.
-#
-# 즉 RB가 자율주행의 데드맨이다. 손을 떼면 멈춘다.
-# 주의: 조이스틱 연결이 끊기면 /teleop 이 끊겨서 mux가 /drive 를 통과시킨다. docs/car_bringup.md 참고.
+#   RB(5번)            → 누르고 있는 동안만 자율. 손을 떼면 멈춘다.
+#   주의: 조이스틱 연결이 끊기면 /teleop 이 끊겨서 mux가 /drive 를 통과시킨다. docs/car_bringup.md 참고.
 joy:
   ros__parameters:
     device_id: 0
     deadzone: 0.01
     autorepeat_rate: 20.0
     coalesce_interval: 0.01
+
+joy_toggle:
+  ros__parameters:
+    auto_button: 5          # RB
+    manual_button: 4        # LB
+    speed_axis: 1           # 왼쪽 스틱 위아래
+    steer_axis: 3           # 오른쪽 스틱 좌우 (X 모드. D 모드는 2)
+    speed_scale: 2.0        # human_control 과 같은 값
+    steer_scale: 0.34
+    joy_timeout_s: 0.5      # joy 는 autorepeat_rate 20 Hz 로 계속 낸다
+    publish_rate_hz: 20.0
 
 joy_teleop:
   ros__parameters:

@@ -13,7 +13,7 @@ from bringup.domain import ROS_DOMAIN_ID
 from bringup.mount import load_mount, sensor_pose
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -49,6 +49,8 @@ def generate_launch_description():
         DeclareLaunchArgument('motor', default_value='3300',
                               description='3300 | 4100 (kV, 모터별 게인)'),
         DeclareLaunchArgument('use_camera', default_value='true'),
+        DeclareLaunchArgument('rb_toggle', default_value='true',
+                              description='true: RB 한 번 누르면 자율 ON/OFF. false: RB 누르는 동안만 자율'),
         DeclareLaunchArgument('camera_serial', default_value='25320907',
                               description='카메라 시리얼. 기본값은 이 차의 FLIR. 다른 카메라면 아무 값을 넣어 드라이버 오류 메시지로 확인'),
 
@@ -85,8 +87,14 @@ def generate_launch_description():
              output='screen', parameters=[PathJoinSubstitution([config, 'mux.yaml'])]),
 
         Node(package='joy', executable='joy_node', name='joy', parameters=joy_params),
+        # rb_toggle:=true  → RB 한 번에 자율 ON, 다시 누르면 OFF (mode_manager/joy_toggle)
+        # rb_toggle:=false → RB 를 누르고 있는 동안만 자율 (joy_teleop 데드맨)
+        Node(package='mode_manager', executable='joy_toggle', name='joy_toggle',
+             output='screen', parameters=joy_params,
+             condition=IfCondition(LaunchConfiguration('rb_toggle'))),
         Node(package='joy_teleop', executable='joy_teleop', name='joy_teleop',
-             parameters=joy_params),
+             parameters=joy_params,
+             condition=UnlessCondition(LaunchConfiguration('rb_toggle'))),
 
         static_tf('static_tf_laser', mount['laser_frame'], sensor_pose(mount, 'laser')),
         static_tf('static_tf_camera', mount['camera_frame'], sensor_pose(mount, 'camera')),

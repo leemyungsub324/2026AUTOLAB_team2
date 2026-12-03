@@ -13,7 +13,7 @@ source /opt/ros/humble/setup.bash
 export ROS_DOMAIN_ID=2  # launch와 같은 도메인이어야 토픽이 보인다
 
 # 모든 bag 에 넣는다: 누가 어떤 명령을 냈는지와 실제 속도, 센서 위치
-COMMON="/odom /teleop /ackermann_cmd /joy /tf_static"
+COMMON="/odom /teleop /ackermann_cmd /joy /autonomy /tf_static"
 CAMERA="/flir_camera/image_raw /flir_camera/camera_info"
 LIDAR="/scan /scan_filtered"
 # vesc_driver 가 내는 원본: ERPM·전류·전압·듀티(core), 서보 명령. ackermann_to_vesc 가 낸 모터·서보 명령

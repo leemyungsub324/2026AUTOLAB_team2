@@ -20,7 +20,7 @@ bringup/
 ## launch 파일의 관계
 
 ```text
-race.launch.py ─┬─ drivers.launch.py ── TEA, 카메라, VESC 3개 노드, ackermann_mux, joy, joy_teleop, static TF 2개
+race.launch.py ─┬─ drivers.launch.py ── TEA, 카메라, VESC 3개 노드, ackermann_mux, joy, joy_toggle(또는 joy_teleop), static TF 2개
                 └─ stack.launch.py ──── scan_filter, lane_detector, (lane_model), wall_planner, gap_planner, wall_follow, gap_follow, lane_follow, mode_manager
 ```
 
@@ -66,7 +66,7 @@ config/safe.yaml  (모든 값의 기본)
 | `vesc.yaml` | VESC 노드 3개 | 공통 설정 |
 | `motor_3300.yaml`, `motor_4100.yaml` | VESC 노드 | 모터별 ERPM 게인, 서보 오프셋. `motor:=` 로 고른다 |
 | `mux.yaml` | ackermann_mux | `/drive`(자율)와 `/teleop`(조이스틱)의 우선순위 |
-| `joy_teleop.yaml` | joy, joy_teleop | 조이스틱 버튼 매핑. LB 수동, RB 자율 허용 |
+| `joy_teleop.yaml` | joy, joy_toggle, joy_teleop | 조이스틱 버튼 매핑. LB 수동, RB 한 번에 자율 ON/OFF |
 
 ## 센서 위치 → static TF
 

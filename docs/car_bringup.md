@@ -82,9 +82,11 @@ ros2 launch bringup drivers.launch.py use_camera:=false
 
 | 조이스틱 입력 | 동작 |
 | --- | --- |
-| 아무것도 안 누름 | 정지. `default` 가 `/teleop` 으로 속도 0을 계속 낸다 |
-| LB(4번) 누른 채 스틱 | 수동 주행 |
-| RB(5번) 누른 채 | 자율주행 허용. `/teleop` 이 조용해지고 0.2초 뒤 mux가 `/drive` 를 통과시킨다 |
+| 아무것도 안 누름 | 정지. `joy_toggle` 이 `/teleop` 으로 속도 0을 계속 낸다 |
+| LB(4번) 누른 채 스틱 | 수동 주행. 자율도 OFF |
+| RB(5번) 한 번 | 자율주행 ON. `/teleop` 이 조용해지고 0.2초 뒤 mux가 `/drive` 를 통과시킨다. 다시 누르면 OFF |
+
+`rb_toggle:=false` 를 붙이면 옛 방식(joy_teleop, RB 누르는 동안만 자율)으로 뜬다.
 
 - [ ] 조이스틱 버튼 번호가 표와 맞는가? (F710 X 모드 기준. D 모드면 조향 축이 2. 다른 패드는 `joy_teleop.yaml` 수정)
 - [ ] 조향 부호: 왼쪽 명령에 바퀴가 왼쪽으로 꺾인다. 반대면 `steering_angle_to_servo_gain` 의 부호를 바꾼다.
@@ -95,8 +97,9 @@ ros2 launch bringup drivers.launch.py use_camera:=false
 - [ ] 축간 거리 ____ m → `vesc.yaml` 의 `wheelbase` 와 `safe.yaml` 의 `lane_follow.wheelbase` (두 값이 같아야 한다)
 - [ ] 최대 조향각: 서보 끝까지 돌렸을 때의 각도 ____ ° → `safe.yaml` 의 `max_steer_deg`
 
-**알아 둘 위험**: RB 데드맨은 조이스틱이 살아 있을 때만 동작한다. 조이스틱 배터리가 떨어지거나 연결이 끊기면
-`/teleop` 이 조용해져서 mux가 `/drive` 를 통과시키고, 버튼을 안 눌러도 자율주행이 된다.
+**알아 둘 위험**: RB 토글은 손을 떼도 멈추지 않는다. `/joy` 가 끊기면 joy_toggle 이 정지를 내지만,
+F710 패드만 꺼지고 수신기가 마지막 값을 계속 내면 알아채지 못한다. 그때는 launch 터미널에서 `Ctrl-C` 한다.
+(`rb_toggle:=false` 의 joy_teleop 은 연결이 끊기면 `/teleop` 이 조용해져서 버튼을 안 눌러도 자율주행이 된다.)
 자율주행 시험 전에 배터리를 확인하고, 차 옆에 사람을 둔다.
 
 ## 5. 데이터 수집

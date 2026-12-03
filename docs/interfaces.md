@@ -51,7 +51,8 @@
 | `/lane_waypoints_model` | msgs/LaneState | lane_model(학습 모델) → lane_follow | 기본 |
 | `/drive_wall`, `/drive_gap`, `/drive_lane` | ackermann_msgs/AckermannDriveStamped | wall_follow, gap_follow, lane_follow → mode_manager | 기본 |
 | `/drive` | ackermann_msgs/AckermannDriveStamped | mode_manager → ackermann_mux | 기본. `speed` 는 0 이상이다. 음수(후진)는 `RECOVER` 일 때만 |
-| `/teleop` | ackermann_msgs/AckermannDriveStamped | joy_teleop → ackermann_mux | 기본 |
+| `/teleop` | ackermann_msgs/AckermannDriveStamped | joy_toggle (mode_manager 패키지. `rb_toggle:=false` 면 joy_teleop) → ackermann_mux | 기본. 자율 ON 일 때는 내지 않는다 |
+| `/autonomy` | std_msgs/Bool | joy_toggle → 디버깅, rosbag | 기본. RB 토글 상태. true 면 자율 ON |
 | `/ackermann_cmd` | ackermann_msgs/AckermannDriveStamped | ackermann_mux → ackermann_to_vesc | 기본 |
 | `/odom` | nav_msgs/Odometry | vesc_to_odom → mode_manager (AEB 속도), dwa_planner (이동 거리) | 기본. 부호: 전진하면 `twist.linear.x` +, 왼쪽(반시계)으로 돌면 `twist.angular.z` + (REP-103) |
 | `/mode` | std_msgs/String | mode_manager → 디버깅, rosbag, `scripts/sim_watch.py`, dwa_planner (LANE → WALL/GAP 에서 코스 기억을 다시 맞춘다) | 기본. 값은 `LANE`, `WALL`, `GAP`, `STOP`, `RECOVER` |
