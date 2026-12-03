@@ -5,13 +5,16 @@ ROS 패키지가 아니다. slam_toolbox 는 apt 로 깔린 것(`ros-humble-slam
 
 스크립트는 `ROS_LOCALHOST_ONLY=1` 로 이 컴퓨터 안에서만 돈다. 같은 네트워크의 차(도메인 2)와 섞이지 않는다.
 
-## 왜 bag 을 다시 만드나
+<details>
+<summary>왜 bag 을 다시 만드나</summary>
 
 - 녹화 bag 에는 `/tf` 가 없다.
 - `/odom` 의 회전은 서보 명령으로 계산한 값이라 크게 틀어진다.
 
 그래서 `make_slam_bag.py` 가 odom → base_link 를 **odom 속도 + VESC IMU 자이로**로 다시 적분해 `/tf` 로 넣는다.
 `/tf_static` 은 재생할 때 transient_local 로 내보내야 TF 리스너가 받는다 (`qos_overrides.yaml`).
+
+</details>
 
 ## 쓰는 법
 
@@ -29,7 +32,8 @@ PYTHONNOUSERSITE=1 python3 tools/slam_test/plot_result.py $B/slam/1203_1554_slam
 PYTHONNOUSERSITE=1 python3 tools/slam_test/compare_loc.py $B/slam/1554_lap2_loc.npz $B/slam/1203_1554_slam.npz
 ```
 
-## 2026-12-03 결과 (개발 PC)
+<details>
+<summary>2026-12-03 결과 (개발 PC): 지도·측위 오차와 한계</summary>
 
 | 시험 | 결과 |
 | --- | --- |
@@ -45,3 +49,5 @@ PYTHONNOUSERSITE=1 python3 tools/slam_test/compare_loc.py $B/slam/1554_lap2_loc.
 - 같은 날 같은 bag 을 나눈 시험이다. 다른 날(파이프가 밀린 뒤) 지도를 다시 써도 되는지는 아직 모른다.
 - Orin CPU 에서 실시간으로 도는지 아직 안 쟀다. 개발 PC 는 2 배속으로 따라왔다.
 - 1201_2258 bag 은 파일이 깨져서 열리지 않는다.
+
+</details>

@@ -171,7 +171,7 @@ ros2 topic hz /lane_state                # 고전 검출
 
 ### 3-3. 재학습용 데이터만 모아 둔다
 
-- 직각 코너, 테이프 하나만 보이는 장면, 덕트 입구(테이프 끝) 장면을 실차 bag 에서 표시해 둔다 ([week13_rosbag.md](week13_rosbag.md) 3-3 처럼 구간을 적는다).
+- 직각 코너, 테이프 하나만 보이는 장면, 덕트 입구(테이프 끝) 장면을 실차 bag 에서 표시해 둔다 ([week13_rosbag.md](../docs/archive/week13_rosbag.md) 3-3 처럼 구간을 적는다).
 - 2절에서 고전 검출을 고치면 **라벨도 바뀐다** (고전이 라벨러다). 그래서 재학습은 2절이 끝난 뒤 한 번에 한다.
 
 ### 3-4. 주력 결정
@@ -191,7 +191,7 @@ ros2 topic hz /lane_state                # 고전 검출
 | 직각 코너 수와 위치 | 2절 시험 위치 | 시뮬 4곳 | ____ |
 | 테이프 끝 ~ 덕트 시작 거리 | `lane_follow.lost_hold_s` 근거 | 0 (시뮬) | ____ m |
 
-`lane_width_m` 을 바꾸면 BEV 정지 구간에서 두 테이프 간격이 실측과 같은지 다시 본다 ([week13_rosbag.md](week13_rosbag.md) 5절).
+`lane_width_m` 을 바꾸면 BEV 정지 구간에서 두 테이프 간격이 실측과 같은지 다시 본다 ([week13_rosbag.md](../docs/archive/week13_rosbag.md) 5절).
 
 ---
 

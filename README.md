@@ -2,9 +2,141 @@
 
 한양대학교 미래자동차공학과 2026 자동차공학실험 2조. RoboRacer 자율주행.
 
-폐루프 트랙 한 바퀴를 맵 없이 센서에 바로 반응해서 달린다. 카메라 구간은 waypoint 추종(고전 검출 + 학습 모델), LiDAR 구간은 wall follow와 gap follow를 함께 쓴다. 최종 시연은 12/17이다. 전략과 일정은 [미션 계획서](docs/mission_plan.md)에 있다.
+폐루프 트랙을 맵 없이 센서에 바로 반응해서 달린다. 카메라 구간은 노란 테이프 차선의 waypoint 를 따라가고(고전 검출 + 학습 모델), LiDAR(덕트) 구간은 wall/gap 또는 DWA 로 계획한다. 모드 전환과 AEB 는 `mode_manager` 한 곳에서 한다. **최종 시연은 12/17** 이다. 전략과 일정은 [미션 계획서](docs/mission_plan.md).
 
-## 팀원: 내 함수 구현하기
+## 지금 상태 (12/3)
+
+| 무엇 | 상태 |
+| --- | --- |
+| 실차 | 12/1 부터 트랙 주행. 조향 한계 ±25°, RB 한 번에 자율 ON/OFF |
+| 시뮬레이터 | 12/2 `autolab_track` 에서 AUTO 3바퀴 연속 완주 ([SIM_STACK.md](SIM_STACK.md)) |
+| LiDAR 계획 | wall + gap (기본), DWA + 코스 기억 (`planner:=dwa course:=cw`) |
+| 차선 모델 | U-Net v1, ResNet-18 v3 ([결과](training/week13/RESULTS_1201.md)). 실차 검증 중 |
+| 남은 일 | odom 거리 약 9 % 과대(ERPM 게인), 코스 기억 구간 길이 실측, 담당별 [TODO/](TODO/) week14 문서 |
+
+## 빠르게 시작하기
+
+| 하려는 것 | 볼 문서 |
+| --- | --- |
+| 차를 띄워 달리기 | **[FULLSTACK.md](FULLSTACK.md)** |
+| 차 없이 시뮬레이터로 시험 | [SIM_STACK.md](SIM_STACK.md) |
+| 차를 처음 올리기, 보정 | [docs/car_bringup.md](docs/car_bringup.md) |
+| 토픽 이름, 좌표 부호, 메시지 | [docs/interfaces.md](docs/interfaces.md) |
+| 이번 주 할 일 | [TODO/](TODO/) (`week14_*.md`) |
+
+```bash
+export ROS_DOMAIN_ID=2                     # 2조 도메인. 터미널마다 먼저
+./scripts/build.sh                         # 빌드 (개발 PC 는 --packages-up-to bringup)
+source install/setup.bash                  # zsh는 setup.zsh
+ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907   # 실차 전체
+python3 scripts/live_watch.py              # 다른 터미널: 주행 상태를 0.5초마다
+python3 -m pytest                          # 테스트 (ROS 없이 돈다)
+```
+
+차의 Jetson 에서는 단축 명령 `race` 를 쓴다. 기존 `f110`(f1tenth 기본 스택)과는 **동시에 켜지 않는다** ([FULLSTACK.md](FULLSTACK.md#한눈에-보기)).
+
+<details>
+<summary>단축 명령과 스크립트가 대신 하는 ROS 명령</summary>
+
+자주 쓰는 일을 스크립트로 묶었다. 각 스크립트는 아래 원래 명령을 차례로 실행하고, 실수하기 쉬운 부분(도메인, 빌드 옵션, 남은 노드, 녹화 토픽)을 대신 맞춘다. 자세한 설명은 FULLSTACK.md 의 각 절 토글에 있다.
+
+| 단축 | 원래 명령 | 대신 맞춰 주는 것 |
+| --- | --- | --- |
+| `race` (Jetson alias) | `cd ~/2026AUTOLAB_team2 && source install/setup.bash && export ROS_DOMAIN_ID=2 && ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907` | 워크스페이스, 도메인, 카메라 시리얼 |
+| [`scripts/build.sh`](scripts/build.sh) | `source /opt/ros/humble/setup.bash && colcon build --base-paths src --symlink-install --packages-skip f1tenth_stack` | 쓰지 않는 f1tenth_stack 제외, Python 링크 설치 |
+| [`scripts/setup.sh`](scripts/setup.sh) | `vcs import --recursive src/external < dependencies.repos`, `apt install ros-humble-spinnaker-camera-driver`, `rosdep install --from-paths src ...` | 도메인을 `~/.bashrc` 에 추가, 옛 카메라 드라이버 치우기 |
+| [`scripts/check_car.sh`](scripts/check_car.sh) | `ls /opt/ros`, `ping 192.168.0.11`, `lsusb`, `ls /dev/sensors/vesc`, `df -h` 등 | 8가지 점검을 한 번에, 읽기만 한다 |
+| [`scripts/stop_stack.sh`](scripts/stop_stack.sh) | `pkill -INT -f "ros2 launch bringup"`, 남은 노드 끄기, `ros2 daemon stop && ros2 daemon start` | 고아 노드까지 찾아 끄기 |
+| [`scripts/record_bag.sh`](scripts/record_bag.sh) | `ros2 bag record --storage sqlite3 --qos-profile-overrides-path scripts/recording_qos.yaml -o bags/<이름> <프리셋 토픽 20여 개>` | 프리셋별 토픽 목록, 도메인, 설정·커밋 기록 남기기 |
+| [`scripts/live_watch.py`](scripts/live_watch.py) | `ros2 topic echo /autonomy`, `/mode`, `/scan_filtered`, `/odom`, `/drive`, `/sensors/core` … 를 한꺼번에 | 장애물 거리·평균속도·실제 조향 계산, 0.5초 갱신 |
+
+```bash
+export ROS_DOMAIN_ID=2
+ros2 launch bringup race.launch.py --show-args   # race 가 받는 인자 목록을 직접 확인
+```
+
+</details>
+
+**조이스틱**: RB 한 번 = 자율 ON, 다시 한 번 = OFF. LB 를 누른 채 스틱 = 수동 (자율 OFF). 아무것도 안 누르면 정지.
+
+**ROS 도메인**: 2조는 `ROS_DOMAIN_ID=2` 를 쓴다. launch 와 `record_bag.sh` 는 이 값을 직접 지정하고, `ros2 topic`, rviz, 시뮬레이터는 터미널 값을 따른다. 매번 치기 번거로우면 `echo 'export ROS_DOMAIN_ID=2' >> ~/.bashrc` (zsh는 `~/.zshrc`).
+
+<details>
+<summary>launch 인자 전체</summary>
+
+| 인자 | 값 | 뜻 |
+| --- | --- | --- |
+| `profile` | `safe`, `fast`, `sim` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 (`sim` 은 `stack` 만) |
+| `planner` | `wall_gap`, `dwa` | LiDAR 계획기. 기본 `wall_gap` |
+| `course` | `none`, `cw`, `ccw` | DWA 코스 기억의 트랙 방향. `planner:=dwa` 일 때만 |
+| `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | 모드 고정. 제어기 하나만 시험할 때 쓴다. AEB는 항상 동작한다 |
+| `use_model` | `true`, `false` | waypoint 모델 사용. 기본 false = 고전 검출만 |
+| `model_dir` | 폴더 | `model.onnx`, `meta.json` 위치. 기본 `models/current` |
+| `motor` | `3300`, `4100` | 모터별 게인. 기본 3300 kV (`race`, `drivers`) |
+| `use_camera` | `true`, `false` | 카메라 드라이버 사용 여부 (`race`, `drivers`) |
+| `camera_serial` | 숫자 | 카메라 시리얼. 이 차는 `25320907` (`race`, `drivers`) |
+| `rb_toggle` | `true`, `false` | true: RB 한 번에 ON/OFF (기본). false: RB 누르는 동안만 자율 |
+
+</details>
+
+## 구조
+
+```text
+/scan → scan_filter → /scan_filtered ─┬→ wall_planner → /path_wall → wall_follow → /drive_wall ┐
+                                      ├→ gap_planner  → /path_gap  → gap_follow  → /drive_gap  ┤
+                                      └→ dwa_planner  → /path_dwa  ↗ (planner:=dwa 일 때 위 두 계획 대신)
+/flir_camera/image_raw → lane_detector → /lane_state → lane_follow → /drive_lane ─────────────┼→ mode_manager → /drive → ackermann_mux → VESC
+                              └ /lane_bev → lane_model → /lane_waypoints_model ↗               │   (모드 선택, AEB, RECOVER)
+/joy → joy_toggle → /teleop, /autonomy ──────────────────────────────────────── ackermann_mux ┘
+```
+
+| 폴더 | 하는 일 |
+| --- | --- |
+| [`src/bringup`](src/bringup/README.md) | launch 파일과 파라미터 (`config/`). 숫자는 전부 여기 |
+| [`src/msgs`](src/msgs/README.md) | `LaneState`, `LocalPath` 메시지 |
+| [`src/perception`](src/perception/README.md) | 스캔 정규화, 카메라 → BEV, 차선 검출, waypoint 모델 추론 |
+| [`src/local_planner`](src/local_planner/README.md) | LiDAR 계획. 스캔 → 목표점 (wall, gap, DWA + 코스 기억) |
+| [`src/control`](src/control/README.md) | 추종. 목표점·waypoint → 조향각과 속도 (wall, gap, lane) |
+| [`src/mode_manager`](src/mode_manager/README.md) | 모드 선택, AEB, RECOVER, 조이스틱 토글. 차로 나가는 명령은 여기서만 나온다 |
+| `scripts/` | 빌드, 녹화(`record_bag.sh`), 상태 화면(`live_watch.py`), bag 분석 |
+| `tools/` | ROS 패키지가 아닌 도구. 아래 표 |
+| [`training`](training/README.md) | waypoint 모델 학습 (ROS 패키지 아님) |
+| [`data/samples`](data/samples/README.md) | 테스트용 스캔·이미지 샘플 |
+| [`docs`](docs/README.md) | 약속(토픽·부호), 하드웨어, 체크리스트, 계획, 설정 안내, 지난 기록(`archive/`). 문서 지도는 docs/README.md |
+| [`TODO`](TODO/) | 이번 주 담당별 할 일 (`week14_*.md`). 지난 주 것은 `docs/archive/` |
+| `src/external` | 외부 드라이버. `dependencies.repos` 로 받고 수정하지 않는다 (커밋 안 함) |
+
+<details>
+<summary>tools/ 와 scripts/ 목록</summary>
+
+| 도구 | 하는 일 |
+| --- | --- |
+| [`tools/lane_viewer`](tools/lane_viewer/README.md) | 카메라·BEV·waypoint 실시간 확인 화면 (브라우저) |
+| [`tools/bag_viz`](tools/bag_viz/README.md) | bag → 주행 로그 뷰어 파일 |
+| [`tools/odom_check`](tools/odom_check/README.md) | odom 거리·회전·스톨 점검 |
+| [`tools/slam_test`](tools/slam_test/README.md) | bag 으로 slam_toolbox 지도·측위 시험 |
+| [`tools/speed_profile`](tools/speed_profile/README.md) | 코스 위치별 속도 상한 설계 (아직 차에 안 들어감) |
+| [`tools/motor_sim`](tools/motor_sim/README.md) | 모터·기어비별 v_max, a_max, 랩타임 비교표 |
+| `tools/sim_check`, `tools/sim_watch` | 시뮬레이터 하네스, 랩·멈춤 판정 (`scripts/sim_watch.py`) |
+
+| 스크립트 | 하는 일 |
+| --- | --- |
+| [`setup.sh`](scripts/setup.sh), [`build.sh`](scripts/build.sh), [`check_car.sh`](scripts/check_car.sh) | 처음 설치, 빌드, 설치·하드웨어 점검 |
+| [`stop_stack.sh`](scripts/stop_stack.sh) | 남은 노드까지 모두 끄기 |
+| [`record_bag.sh`](scripts/record_bag.sh) | 프리셋별 rosbag 녹화 |
+| [`live_watch.py`](scripts/live_watch.py) | 주행 상태 터미널 화면 |
+| [`latency_report.py`](scripts/latency_report.py), [`scan_report.py`](scripts/scan_report.py), [`speed_report.py`](scripts/speed_report.py), [`circle_report.py`](scripts/circle_report.py), [`odom_sign_check.py`](scripts/odom_sign_check.py) | bag·실시간 분석 |
+| [`extract_samples.py`](scripts/extract_samples.py) | bag → `data/samples/` |
+| [`sim_watch.py`](scripts/sim_watch.py) | 시뮬레이터 랩 타임·멈춤 감시 |
+
+</details>
+
+## 코드 규칙
+
+알고리즘은 `core/` 폴더의 순수 함수로 작성하고(rclpy 금지), ROS 노드는 메시지를 옮기기만 한다. 숫자는 코드에 쓰지 않고 `config/*.yaml` 에 둔다. 토픽과 부호는 [docs/interfaces.md](docs/interfaces.md) 를 따른다. 전체 규칙은 [AGENTS.md](AGENTS.md) (Claude Code 와 Codex 가 같이 읽는다).
+
+<details>
+<summary>팀원 담당 함수와 테스트 (11월 구현 과제)</summary>
 
 Ubuntu나 ROS가 없어도 된다. Python만 있으면 시작할 수 있다.
 
@@ -15,108 +147,33 @@ pip install -r requirements-dev.txt                                  # numpy, Op
 python3 -m pytest                                                    # 전체 테스트 실행
 ```
 
-| 담당 | 파일 | 함수 | 내 테스트 |
+`tools/motor_sim/limits.py` 의 `v_max`, `a_max` 만 아직 stub 이다. 나머지는 모두 구현됐다.
+
+| 담당 | 파일 | 함수 | 테스트 |
 | --- | --- | --- | --- |
-| 라이다 | `src/local_planner/local_planner/core/gap.py` | `preprocess`, `safety_bubble`, `disparity_extend`, `find_max_gap`, `best_point` | `python3 -m pytest src/local_planner/test/test_gap.py` |
-| 라이다 | `src/local_planner/local_planner/core/wall.py` | `wall_distance`, `center_error` | `python3 -m pytest src/local_planner/test/test_wall.py` |
-| 라이다 | `src/control/control/core/tracking.py` | `PID` | `python3 -m pytest src/control/test/test_tracking.py` |
-| 라이다 | `src/perception/perception/core/scan_utils.py` | `cluster_scan`, `find_obstacles` | `python3 -m pytest src/perception/test/test_scan_utils.py` |
-| 카메라 | `src/perception/perception/core/lane.py` | `lane_mask`, `lane_waypoints` | `python3 -m pytest src/perception/test/test_lane.py` |
-| 카메라 | `src/control/control/core/lane_ctrl.py` | `pure_pursuit` | `python3 -m pytest src/control/test/test_lane_ctrl.py` |
-| 하드웨어·컨트롤 | `tools/motor_sim/limits.py` | `v_max`, `a_max` | `python3 -m pytest tools/motor_sim` |
-| 하드웨어·컨트롤 | `src/control/control/core/tracking.py` | `speed_from_front`, `speed_from_steer` | 위의 `test_tracking.py` |
+| 라이다 | `src/local_planner/local_planner/core/gap.py` | `preprocess`, `safety_bubble`, `disparity_extend`, `find_max_gap`, `best_point` | `test_gap.py` |
+| 라이다 | `src/local_planner/local_planner/core/wall.py` | `wall_distance`, `center_error` | `test_wall.py` |
+| 라이다 | `src/control/control/core/tracking.py` | `PID` | `test_tracking.py` |
+| 라이다 | `src/perception/perception/core/scan_utils.py` | `cluster_scan`, `find_obstacles` | `test_scan_utils.py` |
+| 카메라 | `src/perception/perception/core/lane.py` | `lane_mask`, `lane_waypoints` | `test_lane.py` |
+| 카메라 | `src/control/control/core/lane_ctrl.py` | `pure_pursuit` | `test_lane_ctrl.py` |
+| 하드웨어·컨트롤 | `tools/motor_sim/limits.py` | `v_max`, `a_max` (**stub**) | `python3 -m pytest tools/motor_sim` |
+| 하드웨어·컨트롤 | `src/control/control/core/tracking.py` | `speed_from_front`, `speed_from_steer` | `test_tracking.py` |
 
-하드웨어·컨트롤 담당은 함수 외에 [mount.yaml](src/bringup/config/mount.yaml), `vesc.yaml`, `motor_3300.yaml` 의 실측값과 `safe.yaml`, `fast.yaml` 의 속도·가속 한계를 맡는다. 치수의 출처는 [하드웨어 문서](docs/hardware.md)에 있다.
+하드웨어·컨트롤 담당은 [mount.yaml](src/bringup/config/mount.yaml), `vesc.yaml`, `motor_3300.yaml` 의 실측값과 `safe.yaml`, `fast.yaml` 의 속도·가속 한계도 맡는다. 치수의 출처는 [하드웨어 문서](docs/hardware.md).
 
-구현 방법은 각 함수의 docstring에 있다. `raise NotImplementedError(...)` 줄을 지우고 작성한다. Claude Code를 쓴다면 `/check` 로 테스트 결과를 쉬운 말로 설명받을 수 있다.
+테스트 결과 읽는 법
 
-테스트 결과 읽는 법:
-
-- `xfailed`: 아직 구현 안 함. 시작할 때는 전부 이 상태다.
+- `xfailed`: 아직 구현 안 함.
 - `xpassed`: 구현했고 통과.
 - `failed`: 구현했는데 기대와 다르다. 메시지를 읽고 고친다. 목표는 failed 0개다.
 
-코드를 올리는 법: 내 브랜치를 만들고, VS Code의 소스 제어 탭에서 커밋한 뒤, GitHub에서 PR을 연다. 한 명이 승인하면 병합한다.
+코드를 올리는 법: 내 브랜치를 만들고, VS Code의 소스 제어 탭에서 커밋한 뒤, GitHub에서 PR을 연다. 한 명이 승인하면 병합한다. Claude Code를 쓴다면 `/check` 로 테스트 결과를 쉬운 말로 설명받을 수 있다.
 
-### 이번 주 할 일과 작업 환경
+읽을거리: [Lab 3 Wall Following](https://github.com/f1tenth/f1tenth_lab3_template/tree/2c559dad05ac06d2352794e4e37ec243d95e4b5f), [Lab 4 Follow the Gap](https://github.com/f1tenth/f1tenth_lab4_template/tree/68bda6b1346b741e3d10da68736ae47dbe7c6743)
 
-함수 구현 말고 해야 할 일(데이터 수집, 학습, 시뮬레이터, 보정)은 [TODO/](TODO/) 에 담당별로 있다.
-
-| 문서 | 내용 |
-| --- | --- |
-| [week12_CAMERA.md](TODO/week12_CAMERA.md) | rosbag 녹화 → BEV·waypoint 라벨 → PyTorch 학습 → 차에서 모델 실행 |
-| [week12_LIDAR.md](TODO/week12_LIDAR.md) | 지금 파이프라인, 벽/장애물 클러스터링, wall·gap 플래닝, f1tenth_gym 시뮬레이터 검증 |
-| [week12_MOTOR_CONTROL.md](TODO/week12_MOTOR_CONTROL.md) | VESC Tool, 서보 센터, ERPM 게인, 조향 한계, 모터 비교표 |
-| [vscode_ubuntu.md](TODO/vscode_ubuntu.md), [vscode_wsl.md](TODO/vscode_wsl.md) | 노트북 VS Code로 젯슨에 접속하고 비밀번호 없이 git push 하기 |
-
-카메라 담당은 IRCV 3주차 `camsim/real.py`, `camsim/pure_pursuit.py` 가 같은 일을 한다. 좌표 변환은 `perception/core/camera.py` 에 이미 있다.
-
-읽을거리: [Lab 3 Wall Following](https://github.com/f1tenth/f1tenth_lab3_template/tree/2c559dad05ac06d2352794e4e37ec243d95e4b5f), [Lab 4 Follow the Gap](https://github.com/f1tenth/f1tenth_lab4_template/tree/68bda6b1346b741e3d10da68736ae47dbe7c6743), [부호와 토픽 약속](docs/interfaces.md)
-
-## 빌드와 실행
-
-Ubuntu 22.04와 ROS 2 Humble이 필요하다.
-
-```bash
-# 2조의 ROS 도메인. 터미널마다 먼저 실행한다
-export ROS_DOMAIN_ID=2
-
-# 개발 PC: 우리 패키지만 빌드
-./scripts/build.sh --packages-up-to bringup
-source install/setup.bash      # zsh는 setup.zsh
-
-# 시뮬레이터에서 제어기 하나 시험 (f1tenth_gym_ros도 도메인 2로 띄운 상태)
-ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP
-
-# 차량 풀스택: 드라이버까지 전부
-./scripts/setup.sh             # 처음 한 번
-./scripts/build.sh
-source install/setup.bash
-ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
-```
-
-차의 Jetson 에서는 위 마지막 세 줄 대신 단축 명령 `race` 를 쓴다. 기존 `f110`(f1tenth 기본 스택)과는 **동시에 켜지 않는다**. 두 명령의 내용과 다른 Jetson 에 `race` 를 만드는 법은 [FULLSTACK.md](FULLSTACK.md#단축-명령-race-와-f110).
-
-풀스택 구동 절차와 문제 해결은 [FULLSTACK.md](FULLSTACK.md)에 있다. 차를 처음 올릴 때는 [차량 구동 체크리스트](docs/car_bringup.md)를 순서대로 따른다.
-
-**ROS 도메인**: 2조는 `ROS_DOMAIN_ID=2` 를 쓴다. 같은 네트워크의 다른 팀과 토픽이 섞이지 않게 하기 위해서다. launch와 `record_bag.sh` 는 이 값을 직접 지정하고, `ros2 topic`, rviz, 시뮬레이터는 터미널 값을 따른다. 매번 치기 번거로우면 `echo 'export ROS_DOMAIN_ID=2' >> ~/.bashrc` (zsh는 `~/.zshrc`).
-
-| launch 인자 | 값 | 뜻 |
-| --- | --- | --- |
-| `profile` | `safe`, `fast`, `sim` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 |
-| `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | 모드 고정. 제어기 하나만 시험할 때 쓴다. AEB는 항상 동작한다 |
-| `motor` | `3300`, `4100` | 모터별 게인. 기본값 3300 kV (`race`, `drivers`) |
-| `use_model` | `true`, `false` | waypoint 모델 사용. 기본값 false = 고전 검출만 (`race`, `stack`) |
-| `model_dir` | 폴더 | `model.onnx`, `meta.json` 위치. 기본값 `models/current` |
-| `use_camera` | `true`, `false` | 카메라 드라이버 사용 여부 (`race`, `drivers`) |
-| `camera_serial` | 숫자 | 카메라 시리얼. 이 차는 `25320907` (`race`, `drivers`) |
-
-**조이스틱**: 아무것도 안 누르면 정지, LB를 누르면 수동, RB를 누르고 있는 동안만 자율주행이다. 주의할 점은 [체크리스트](docs/car_bringup.md#4-vesc와-조이스틱)에 있다.
-
-## 구조
-
-```text
-/scan → scan_filter → /scan_filtered ─┬→ wall_planner → /path_wall → wall_follow → /drive_wall ┐
-                                      ├→ gap_planner  → /path_gap  → gap_follow  → /drive_gap  ┼→ mode_manager → /drive → ackermann_mux → VESC
-/flir_camera/image_raw → lane_detector → /lane_state → lane_follow → /drive_lane ┘
-                              └ /lane_bev → lane_model → /lane_waypoints_model ↗   (use_model:=true 일 때)
-```
-
-| 패키지 | 하는 일 |
-| --- | --- |
-| [`bringup`](src/bringup/README.md) | launch 파일과 파라미터 (`config/`) |
-| [`msgs`](src/msgs/README.md) | `LaneState`, `LocalPath` 메시지 |
-| [`perception`](src/perception/README.md) | 스캔 정규화, 카메라 → BEV, 차선 검출, waypoint 모델 추론 |
-| [`local_planner`](src/local_planner/README.md) | LiDAR 계획. 스캔 → wall, gap 목표점 (`/path_wall`, `/path_gap`) |
-| [`control`](src/control/README.md) | 추종. 목표점·waypoint → 조향각과 속도 (wall, gap, lane) |
-| [`mode_manager`](src/mode_manager/README.md) | 모드 선택과 AEB. 차로 나가는 명령은 여기서만 나온다 |
-| [`tools/motor_sim`](tools/motor_sim/README.md) | 모터(kV)·기어비별 v_max, a_max, 랩타임 비교표. ROS 없이 돈다 |
-| [`training`](training/README.md) | waypoint 모델 학습 절차 (ROS 패키지 아님) |
-| `TODO` | 담당별 이번 주 할 일과 작업 환경 설명서 (코드 아님) |
-| `external` | 외부 드라이버. `dependencies.repos` 로 받고 수정하지 않는다 (커밋 안 함) |
-
-알고리즘은 `core/` 폴더의 순수 함수로 작성하고, ROS 노드는 메시지를 옮기기만 한다. 규칙은 [CLAUDE.md](CLAUDE.md)에 있다.
+</details>
 
 ## 데이터
 
-rosbag 원본은 커밋하지 않고 `bags/` 에 둔다. 녹화는 `./scripts/record_bag.sh <camera|lidar|motor|all> <이름>` 으로 하고, 공유 드라이브에 올린 뒤 링크를 여기에 적는다 (11/19 첫 수집). 테스트용 샘플은 [data/samples](data/samples/README.md)에 있다.
+rosbag 원본은 커밋하지 않는다. 녹화는 `./scripts/record_bag.sh <camera|lidar|motor|all|noimage> <이름>` 으로 `bags/` 에 하고, 팀 공유 드라이브에 올린다. 모델(`models/`)도 커밋하지 않고 공유 드라이브로 주고받는다. 테스트용 샘플은 [data/samples](data/samples/README.md).

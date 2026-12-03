@@ -1,44 +1,66 @@
 # 테스트 샘플
 
-rosbag에서 뽑은 작은 스캔과 이미지다. pytest에서 쓰고, 레포에 커밋한다. rosbag 원본은 커밋하지 않는다.
+rosbag에서 뽑은 작은 스캔·주행 기록이다. pytest에서 쓰고, 레포에 커밋한다. rosbag 원본은 커밋하지 않는다.
+core 함수를 바꾸면 여기 샘플을 쓰는 테스트를 함께 쓴다 ([AGENTS.md](../../AGENTS.md) 규칙 6).
 
 ```bash
-python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30
+python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스캔·이미지 샘플
 ```
 
-**ROS 도메인**: 샘플 추출은 bag 파일만 읽으므로 도메인과 상관없다. 기록은 `scripts/record_bag.sh` 가 도메인 2로 맞춘다. bag을 우리 노드에 다시 넣어 볼 때는 도메인을 맞춘다. 센서 토픽만 재생해야 기록된 `/drive` 가 차로 나가지 않는다.
+| 파일 | 형식 | 읽는 법 |
+| --- | --- | --- |
+| `<bag>/scan_*.npy` | (N, 2) 배열, 각 행은 [거리 m, 각도 rad]. `/scan_filtered` 라 REP-103 좌표, 무효 빔 NaN | `ranges, angles = np.load(path).T` |
+| `<bag>/image_*.png` | 카메라 원본을 BGR 로 바꾼 것 (BEV 가 아니다) | `img = cv2.imread(path)` |
+| `<bag>/*.npz` | 여러 토픽을 시각과 함께 배열로 (아래 표) | `np.load(path)` |
+
+폴더 이름은 bag 이름(`월일_시분`)이다. `sim_autolab/` 은 bag 이 아니라 f1sim_ms autolab 시뮬에서 바로 저장한 것이다.
+가짜 스캔이 필요하면 `perception/core/synth.py` 로 만든다.
+
+<details>
+<summary>실차 스캔 (12/1, 12/3)</summary>
+
+12/1 것은 bag 뷰어 내보내기(10 Hz, mm 단위)에서 한 장씩 뽑았다. 형식은 같다.
+
+| 파일 | 상황 | 쓰는 테스트 |
+| --- | --- | --- |
+| `1201_2018/scan_03605.npy` | 36.0 s. 검은 덕트 직선, 유효 빔 47 %. 녹화 당시 /mode 가 GAP↔STOP 을 깜빡이며 기어가던 곳 | `test_dwa.py` (DWA 가 멈추지 않는다) |
+| `1201_2024/scan_01655.npy` | 16.5 s. 넓어진 코너(바깥 움푹, 박스) 앞, 왼쪽으로 꺾어 통과한 방향 | `test_dwa.py` (goal 이 방향을 정한다) |
+| `1201_2025/scan_05302.npy` | 53.0 s. 같은 코너를 반대로, 오른쪽으로 꺾어야 하는 방향. 이 직후 움푹한 곳으로 들어가 54.8 s 에 갇혔다 | `test_dwa.py` |
+| `1203_1554/scan_03440.npy` | 34.4 s. 덕트 입구, 정면 약 0.8 m 에 대각 벽, 통로는 왼쪽 앞. wall_planner 는 벽을 못 찾아(valid=false) lost_speed 로 직진해 35.8 s 에 0.23 m 앞에서 AEB | `test_dwa.py` (DWA 는 왼쪽으로 튼다) |
+| `1203_1726/scan_duct_fast.npy` | fast+DWA 5.96 s. 폭 1 m 검은 덕트 직선(유효 빔 78 %). 2.5 m/s 에서 DWA 가 +13° 를 내 AEB | `test_steer_guard.py` (필터가 거의 직진으로 바꿔 지나간다) |
+| `1203_1727/scan_corner_inside.npy` | safe+wall_gap 17.7 s. 왼쪽 코너 안쪽 덕트에 0.3 m 로 붙은 채 +25° → 안쪽 모서리에 AEB 5번 반복. +10~15° 는 비어 있다 | `test_steer_guard.py` |
+| `1203_1727/scan_corner_deadend.npy` | 175.4 s. 오른쪽 직각 코너 정면 벽 0.45 m, 어느 조향도 0.3 m 안에서 막혀 12.7 s 동안 못 빠져나왔다 (후진이 필요) | `test_steer_guard.py` |
+
+</details>
+
+<details>
+<summary>시뮬 스캔 (<code>sim_autolab/</code>)</summary>
+
+| 파일 | 상황 | 쓰는 테스트 |
+| --- | --- | --- |
+| `scan_kink_stuck.npy` | 12/2, (5.30, 1.31) 101°. 오른쪽 덕트 통로의 왼쪽 꺾임에서 바깥 덕트에 붙어 AEB 로 멈추고 풀리지 않았다 (앞 0.58 m) | `test_recover.py` |
+| `scan_kink_approach.npy` | 같은 꺾임 0.9 m 앞, (5.19, 0.46) 73°. 예전 wall 계획(정면 목표점)으로 다가가던 순간. `tools/sim_check` 에서 저장 | `test_wall.py` |
+
+</details>
+
+<details>
+<summary>주행 기록 배열 (<code>*.npz</code>, <code>*_path.npy</code>)</summary>
+
+| 파일 | 내용 | 쓰는 곳 |
+| --- | --- | --- |
+| `1124_2058/drive.npz` | 11/24 사람이 조이스틱으로 앞으로 몬 34초의 속도 명령과 odom. odom 부호를 고치기 전 (`speed_report.py --save-npz`) | `test_drive_stats.py`, `test_odom_sign.py` |
+| `1203_1727/odom_check.npz` | 0~100 s 의 servo, odom, imu, core, cmd (odom·imu·core 는 25 Hz 로 솎음). 조향 게인 −0.934 로 주행 중 odom yaw ÷ 자이로 ≈ 1.05, 70~80 s 사람이 들고 돌림 | `tools/odom_check/test_odom_check.py` |
+| `1203_1554/odom_check.npz` | 같은 형식, 25~80 s. 조향 게인 −0.791 (odom yaw 1.2배), 71.7 s 0.4 m/s 코너 스톨(ERPM ±350, 73 A) | `tools/odom_check/test_odom_check.py` |
+| `1203_1554/slam_lap1_path.npy` | SLAM 으로 얻은 한 바퀴 경로 (`tools/slam_test`) | `test_speed_profile.py`, `tools/speed_profile/plan.py` |
+
+</details>
+
+## bag 을 우리 노드에 다시 넣어 보기
+
+샘플 추출은 bag 파일만 읽으므로 도메인과 상관없다. bag 을 우리 노드에 다시 넣어 볼 때는 도메인을 맞춘다.
+**센서 토픽만 재생해야** 기록된 `/drive` 가 차로 나가지 않는다.
 
 ```bash
 export ROS_DOMAIN_ID=2
 ros2 bag play bags/lap1 --topics /scan /flir_camera/image_raw /odom
 ```
-
-| 파일 | 형식 | 읽는 법 |
-| --- | --- | --- |
-| `<bag>/scan_0000.npy` | (N, 2) 배열, 각 행은 [거리 m, 각도 rad] | `ranges, angles = np.load(path).T` |
-| `<bag>/image_0000.png` | 카메라 원본을 BGR 로 바꾼 것 (BEV 가 아니다) | `img = cv2.imread(path)` |
-
-기본값은 `/scan_filtered` 를 저장하므로 스캔은 REP-103 좌표이고 무효 빔은 NaN이다.
-
-`sim_autolab/` 은 rosbag 이 아니라 f1sim_ms autolab 시뮬에서 `/scan_filtered` 한 장을 바로 저장한 것이다. 형식은 같다.
-
-| 파일 | 상황 |
-| --- | --- |
-| `sim_autolab/scan_kink_stuck.npy` | 2026-12-02, (5.30, 1.31) 101°. 오른쪽 덕트 통로의 왼쪽 꺾임에서 바깥 덕트에 붙어 AEB 로 멈추고 풀리지 않았다 (앞 0.58 m). `test_recover.py` |
-| `sim_autolab/scan_kink_approach.npy` | 같은 꺾임 0.9 m 앞, (5.19, 0.46) 73°. 예전 wall 계획(정면 목표점)으로 다가가던 순간. ROS 없는 하네스(`tools/sim_check`)에서 저장. `test_wall.py` |
-
-아직 실제 트랙 데이터가 없어서 지금 테스트는 `perception/core/synth.py` 의 가짜 스캔을 쓴다.
-
-`1201_*/` 는 12/1 실차 bag 의 `/scan_filtered` 를 bag 뷰어 내보내기(10 Hz, mm 단위)에서 한 장씩 뽑은 것이다. 형식은 같다 (무효 빔 NaN).
-
-| 파일 | 상황 |
-| --- | --- |
-| `1201_2018/scan_03605.npy` | 36.0 s. 검은 덕트 직선, 유효 빔 47 %. 녹화 당시 /mode 가 GAP↔STOP 을 깜빡이며 기어가던 곳. `test_dwa.py` (DWA 가 멈추지 않는다) |
-| `1201_2024/scan_01655.npy` | 16.5 s. 넓어진 코너(바깥 움푹, 박스) 앞, 왼쪽으로 꺾어 통과한 방향. `test_dwa.py` (goal 이 방향을 정한다) |
-| `1201_2025/scan_05302.npy` | 53.0 s. 같은 코너를 반대로, 오른쪽으로 꺾어야 하는 방향. 이 직후 움푹한 곳으로 들어가 54.8 s 에 갇혔다. `test_dwa.py` |
-| `1203_1554/scan_03440.npy` | 12/3 주행 34.4 s. 덕트 입구, 정면 약 0.8 m 에 대각 벽, 통로는 왼쪽 앞. wall_planner 는 벽을 못 찾아(valid=false) lost_speed 로 직진해 35.8 s 에 0.23 m 앞에서 AEB. `test_dwa.py` (DWA 는 왼쪽으로 튼다) |
-| `1203_1726/scan_duct_fast.npy` | 12/3 fast+DWA 5.96 s. 폭 1 m 검은 덕트 직선(유효 빔 78 %). 2.5 m/s 에서 DWA 가 +13° 를 내 AEB. `test_steer_guard.py` (필터가 거의 직진으로 바꿔 지나간다) |
-| `1203_1727/scan_corner_inside.npy` | 12/3 safe+wall_gap 17.7 s. 왼쪽 코너 안쪽 덕트에 0.3 m 로 붙은 채 +25° → 안쪽 모서리에 AEB 5번 반복. +10~15° 는 비어 있다. `test_steer_guard.py` |
-| `1203_1727/odom_check.npz` | 12/3 bag 0~100 s 의 servo, odom, imu, core, cmd (odom·imu·core 는 25 Hz 로 솎음). 조향 게인 −0.934 로 주행 중 odom yaw ÷ 자이로 ≈ 1.05, 70~80 s 사람이 들고 돌림. `tools/odom_check/test_odom_check.py` |
-| `1203_1554/odom_check.npz` | 같은 형식, 25~80 s. 조향 게인 −0.791 (odom yaw 1.2배), 71.7 s 0.4 m/s 코너 스톨(ERPM ±350, 73 A). `tools/odom_check/test_odom_check.py` |
-| `1203_1727/scan_corner_deadend.npy` | 같은 bag 175.4 s. 오른쪽 직각 코너 정면 벽 0.45 m, 어느 조향도 0.3 m 안에서 막혀 12.7 s 동안 못 빠져나왔다 (후진이 필요). `test_steer_guard.py` |

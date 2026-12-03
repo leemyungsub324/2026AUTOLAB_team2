@@ -6,7 +6,7 @@
     python3 scripts/odom_sign_check.py --live            # 10초 동안 듣는다. 그동안 앞으로 명령
     python3 scripts/odom_sign_check.py bags/odom_sign_1  # 녹화한 bag (record_bag.sh motor)
 
-세 값의 부호를 보고 경우 번호를 출력한다 (TODO/week13_CONTROL.md 1-1 표).
+세 값의 부호를 보고 경우 번호를 출력한다 (docs/archive/week13_CONTROL.md 1-1 표).
   ① /commands/motor/speed        보낸 ERPM
   ② /sensors/core state.speed    VESC 가 잰 ERPM
   ③ /odom twist.twist.linear.x   odom 속도

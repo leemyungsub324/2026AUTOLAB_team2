@@ -20,7 +20,8 @@ python3 tools/odom_check/report.py stall    bags/stall_before
 
 개발 PC 에서는 `PYTHONNOUSERSITE=1` 을 앞에 붙인다 (numpy 2 충돌).
 
-## 2026-12-03 결과 (총괄)
+<details>
+<summary>2026-12-03 결과 (조향 게인, odom 거리, 스톨)</summary>
 
 | bag | 녹화 당시 조향 게인 | 주행 중 odom yaw ÷ 자이로 | 게인 × 비율 |
 | --- | --- | --- | --- |
@@ -31,3 +32,5 @@ python3 tools/odom_check/report.py stall    bags/stall_before
 - 1203_1727 의 bag 전체 누적 회전은 odom −968°, 자이로 +6° 로 크게 달랐다. 하지만 자이로의 +933° 는 모두 모터 명령이 0 인 정지 중에 생겼다. 사람이 차를 들어 옮긴 것이다 (자이로 최대 190 °/s). 주행 중만 비교하면 4 % 차이라서 odom 계산 문제가 아니다.
 - 세 bag 이 모두 게인 약 −0.96 을 가리킨다. 다만 odom 속도가 9 % 길게 잰다(SLAM 1.089). 거리 게인을 고치면 odom yaw 도 9 % 줄어든다. 그러면 맞는 조향 게인은 약 −0.88 이 된다. **거리 게인을 먼저 고치고, 줄자 원돌이로 확정한다.**
 - 스톨: 0.4 m/s 코너(1203_1554 71.7 s)에서 ERPM 이 ±350 흔들리고 전류가 73 A 까지 튄다. 0.8 m/s 이상은 대부분 ±200 안이다.
+
+</details>

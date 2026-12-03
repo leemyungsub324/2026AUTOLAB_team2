@@ -6,7 +6,7 @@
     python3 scripts/speed_report.py bags/erpm_1 --bin 1.0       # 1초 표
     python3 scripts/speed_report.py bags/erpm_1 --save-npz data/samples/erpm_1/drive.npz   # 테스트 샘플
 
-볼 것 (TODO/week13_CONTROL.md 1절)
+볼 것 (docs/archive/week13_CONTROL.md 1절)
 - odom 부호: + 여야 한다. − 면 AEB 가 꺼진다
 - 지연: 명령을 바꾼 뒤 odom 이 따라오는 시간
 - 추종 비율: 일정한 명령에서 odom ÷ 명령. 1 에서 멀면 VESC 가 명령 ERPM 을 못 낸다

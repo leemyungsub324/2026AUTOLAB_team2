@@ -23,10 +23,13 @@ bash -c 'source install/setup.bash && python3 tools/bag_viz/export_bag.py ~/2026
 | `--image-every` | 4 | 영상 N 장마다 1장 통계 |
 | `--config` | `src/bringup/config` | 리플레이와 차선 재검출에 쓸 safe.yaml 폴더 |
 
-## 담기는 것
+<details>
+<summary>파일에 담기는 것</summary>
 
 - 라이다 `/scan_filtered` 의 실제 거리 (mm, 0 = 무효 빔)
 - `/mode`, `/drive`, `/ackermann_cmd`, `/odom`, VESC IMU 자이로 z, `/lane_state`, 조이스틱 RB·LB
 - **지금 체크아웃된 코드**로 mode_manager core 를 다시 돌린 결과: 모드, 멈춘 이유, 벽·장애물 판단, 경로 TTC.
   녹화된 명령을 그대로 넣으므로 바뀐 판단 때문에 차가 다르게 움직이는 효과는 없다.
 - 카메라는 영상 없이 통계만: 바닥 포화 비율, 밝기, 테이프 후보 픽셀, 지금 HSV 로 다시 돌린 차선 검출
+
+</details>

@@ -46,6 +46,7 @@ float32   clearance      # m, 정면으로 비어 있는 거리. 속도를 정�
 | --- | --- | --- |
 | `/path_wall` | local_planner/wall_planner | control/wall_follow |
 | `/path_gap` | local_planner/gap_planner | control/gap_follow |
+| `/path_dwa` | local_planner/dwa_planner (`planner:=dwa` 일 때) | control/wall_follow, gap_follow (launch 가 위 두 토픽 대신 연결) |
 
 ## 메시지를 바꾸려면
 

@@ -133,7 +133,7 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 - [ ] 미들섀시 AutoCAD 도면 (TEA + 카메라 마운트) → 3D 프린트 → 조립
 - [ ] 12 V 전원 분배(TEA), 이더넷, Orin 전원 안정성 확인
 - [ ] 3300 kV 모터 장착, VESC Tool에서 모터 디텍션·전류 제한 설정
-- [ ] ERPM gain·steering offset 캘리브레이션 (AILAB 3주차 절차) → `motor_3300.yaml` 반영 ([TODO/week12_MOTOR_CONTROL.md](../TODO/week12_MOTOR_CONTROL.md))
+- [ ] ERPM gain·steering offset 캘리브레이션 (AILAB 3주차 절차) → `motor_3300.yaml` 반영 ([archive/week12_MOTOR_CONTROL.md](archive/week12_MOTOR_CONTROL.md))
 - [ ] `dynamic_models.py`에 3300/4100 kV 파라미터 적용, 시뮬레이션 비교표 작성
 - [ ] 카메라 높이·pitch 실측값을 카메라 담당에게 전달
 - [ ] 후반: 실차 테스트 운영(배터리, 데드맨, 주행 기록표), 속도 프로파일 튜닝

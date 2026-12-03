@@ -433,4 +433,4 @@ python3 -m pytest src/bringup/test/test_config.py src/control/test/test_lane_ctr
 - [ ] 테스트 샘플을 부호 고친 bag으로 교체 (`data/samples/<bag>/drive.npz`)
 - [ ] config 커밋, bag 공유 드라이브
 
-막히면: [FULLSTACK.md 문제 해결 표](../FULLSTACK.md#문제-해결)
+막히면: [FULLSTACK.md 문제 해결 표](../../FULLSTACK.md#문제-해결)

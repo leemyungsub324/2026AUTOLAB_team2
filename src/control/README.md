@@ -12,6 +12,8 @@
 출력은 모두 `ackermann_msgs/AckermannDriveStamped` 이고, 조향각은 왼쪽 + (rad), 속도는 m/s 다.
 목표점이 어디서 오는지는 [local_planner](../local_planner/README.md) 에 있다.
 
+`planner:=dwa` 면 launch 가 `wall_follow`, `gap_follow` 의 입력을 둘 다 `/path_dwa` 로 바꾼다. 이때 wall_follow 의 `lost_speed` 는 0 이라, DWA 가 길이 없다고 하면 선다.
+
 ## 폴더 구성
 
 ```text
@@ -24,7 +26,9 @@ control/
 │   ├── ros_utils.py           make_drive(): (조향, 속도) → 구동 메시지
 │   └── core/                  알고리즘. 순수 함수, rclpy 없음
 │       ├── tracking.py        PID, pure pursuit, 속도 규칙 → track (gap, wall)
-│       └── lane_ctrl.py       경로 선택, pure pursuit (lane)
+│       ├── lane_ctrl.py       경로 선택, pure pursuit (lane)
+│       ├── drive_stats.py     명령 속도와 odom 비교 (scripts/speed_report.py 가 쓴다. 주행에는 안 씀)
+│       └── odom_sign.py       odom 부호가 어디서 뒤집히는지 판정 (scripts/odom_sign_check.py)
 └── test/
 ```
 
@@ -37,7 +41,9 @@ control/
 /lane_waypoints_model ┘
 ```
 
-### wall_follow, gap_follow (`core/tracking.py` 의 `track`)
+<details>
+<summary>wall_follow, gap_follow 가 하는 일 (<code>core/tracking.py</code> 의 <code>track</code>)</summary>
+
 
 두 노드는 같은 코드에 파라미터(`safe.yaml` 의 `wall_follow`, `gap_follow` 절)만 다르다. 경로가 올 때마다:
 
@@ -48,7 +54,11 @@ control/
    - `pid`: 목표점의 y (= wall 의 center_error) 에 `PID`. 예전 wall_follow 방식이다. pursuit 이 말썽이면 yaml 에서 이것으로 되돌린다.
 4. 속도 = min(`speed_from_front(clearance)`, `speed_from_steer(조향각)`). 앞이 막혔거나 크게 꺾을수록 느리다.
 
-### lane_follow (`core/lane_ctrl.py`)
+</details>
+
+<details>
+<summary>lane_follow 가 하는 일 (<code>core/lane_ctrl.py</code>)</summary>
+
 
 `/lane_state` 가 올 때마다:
 
@@ -57,6 +67,8 @@ control/
    - 모델 출력이 `model_timeout_s` 안에 왔고 고전과 `max_model_dev_m` 이내로 맞으면 모델 경로, 아니면 고전 경로.
 2. `pure_pursuit`: `lookahead_m` 거리의 waypoint 를 향하는 조향각 `atan(wheelbase × 2y / L²)` 를 구한다.
 3. 경로를 잠깐 잃으면 `lost_hold_s` 동안 마지막 조향과 `lost_speed` 로 천천히 간다. 그보다 길면 명령을 내지 않고, mode_manager 가 명령이 끊긴 것을 보고 차를 세운다.
+
+</details>
 
 ## 노드 하나만 띄워 보기
 
@@ -69,15 +81,15 @@ ros2 launch bringup stack.launch.py profile:=sim force_mode:=WALL  # wall_follow
 ros2 topic echo /drive_gap                                         # 다른 터미널: gap_follow 의 명령 보기
 ```
 
-## 담당 함수와 테스트
+## 테스트
 
-| 담당 | 함수 | 테스트 |
-| --- | --- | --- |
-| 라이다 | `tracking.PID` | `test_tracking.py` |
-| 카메라 | `lane_ctrl.pure_pursuit` | `test_lane_ctrl.py` |
-| 하드웨어·컨트롤 | `tracking.speed_from_steer`, `tracking.speed_from_front` | `test_tracking.py` |
+모두 구현되어 있고 ROS 없이 돈다.
 
-`track`, `pure_pursuit_steer`, `select_path` 는 구현되어 있다. 조립 함수가 부르는 순서를 보면 내 함수가 어디에 쓰이는지 알 수 있다.
+| 테스트 | 보는 것 |
+| --- | --- |
+| `test_tracking.py` | `PID`(라이다 담당), `speed_from_steer`, `speed_from_front`(하드웨어·컨트롤 담당), `track` |
+| `test_lane_ctrl.py` | `pure_pursuit`(카메라 담당), `select_path` |
+| `test_drive_stats.py`, `test_odom_sign.py` | bag 분석용 함수 |
 
 ```bash
 python3 -m pytest src/control     # control 전체 테스트

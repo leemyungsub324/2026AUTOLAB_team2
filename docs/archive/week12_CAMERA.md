@@ -20,7 +20,7 @@
 참고 자료
 - 교안: **IRCV 3주차 PDF** 25–39쪽 (rosbag, IPM, 자동 라벨링), **IRCV 2주차 PDF** Part 05 (Colab, waypoint 모델 학습)
 - 수업 코드: [`github.com/jhcho-53/HYU_AEL_3week`](https://github.com/jhcho-53/HYU_AEL_3week). 실습 노트북 [`real_ipm_lab.ipynb`](https://colab.research.google.com/github/jhcho-53/HYU_AEL_3week/blob/main/notebooks/real_ipm_lab.ipynb)
-- 우리 레포: [training/README.md](../training/README.md) (학습 절차), [docs/interfaces.md](../docs/interfaces.md) (좌표·토픽 약속)
+- 우리 레포: [training/README.md](../../training/README.md) (학습 절차), [docs/interfaces.md](../interfaces.md) (좌표·토픽 약속)
 
 ---
 
@@ -97,7 +97,7 @@ mkdir -p ~/2026AUTOLAB_team2/bags
 scp -r <차 사용자이름>@<차 IP>:~/2026AUTOLAB_team2/bags/lane_1 ~/2026AUTOLAB_team2/bags/   # 차의 bag 폴더를 통째로 복사
 ```
 
-차 IP는 차 터미널에서 `hostname -I` 로 본다. [vscode_ubuntu.md](vscode_ubuntu.md) 대로 `car` 접속 설정을 해 두었으면 `scp -r car:~/2026AUTOLAB_team2/bags/lane_1 ~/2026AUTOLAB_team2/bags/` 로 짧게 쓸 수 있다.
+차 IP는 차 터미널에서 `hostname -I` 로 본다. [vscode_ubuntu.md](../setup/vscode_ubuntu.md) 대로 `car` 접속 설정을 해 두었으면 `scp -r car:~/2026AUTOLAB_team2/bags/lane_1 ~/2026AUTOLAB_team2/bags/` 로 짧게 쓸 수 있다.
 와이파이가 없으면 USB 메모리로 옮긴다.
 Colab에서 학습할 거면 bag 폴더를 **구글 드라이브**에 올린다.
 
@@ -139,7 +139,7 @@ IPM은 카메라 높이와 아래로 숙인 각도(pitch)를 정확히 알아야
 | `lane_width_m` | 0.8 | ____ |
 
 > [!WARNING]
-> 수업 노트북의 pitch는 부호가 반대일 수 있다 (교안 예시 θ = −4.25°). 우리 약속은 **아래로 숙이면 +** 다 ([interfaces.md](../docs/interfaces.md)).
+> 수업 노트북의 pitch는 부호가 반대일 수 있다 (교안 예시 θ = −4.25°). 우리 약속은 **아래로 숙이면 +** 다 ([interfaces.md](../interfaces.md)).
 > 값을 넣은 뒤 `python3 -m pytest src/bringup/test/test_mount.py` 가 도면 값과 너무 다르다고 하면, 마운트가 움직였거나 부호가 틀린 것이다.
 
 ### 3-3. 고전 검출 함수 구현 (카메라 담당 몫)
@@ -149,9 +149,9 @@ IPM은 카메라 높이와 아래로 숙인 각도(pitch)를 정확히 알아야
 
 | 파일 | 함수 | 하는 일 |
 | --- | --- | --- |
-| [lane.py](../src/perception/perception/core/lane.py) | `lane_mask` | BEV에서 노란 테이프만 흰색(255)으로. HSV 범위는 `safe.yaml` 의 `hsv_low`, `hsv_high` |
-| [lane.py](../src/perception/perception/core/lane.py) | `lane_waypoints` | 마스크 → 왼쪽/오른쪽 선 → 중심선 → 1.0~2.5 m의 7점 |
-| [lane_ctrl.py](../src/control/control/core/lane_ctrl.py) | `pure_pursuit` | waypoint → 조향각 |
+| [lane.py](../../src/perception/perception/core/lane.py) | `lane_mask` | BEV에서 노란 테이프만 흰색(255)으로. HSV 범위는 `safe.yaml` 의 `hsv_low`, `hsv_high` |
+| [lane.py](../../src/perception/perception/core/lane.py) | `lane_waypoints` | 마스크 → 왼쪽/오른쪽 선 → 중심선 → 1.0~2.5 m의 7점 |
+| [lane_ctrl.py](../../src/control/control/core/lane_ctrl.py) | `pure_pursuit` | waypoint → 조향각 |
 
 ```bash
 cd ~/2026AUTOLAB_team2
@@ -177,7 +177,7 @@ dataset/
 
 ## 4. PyTorch로 학습하기 (Colab)
 
-교안 IRCV 2주차 Part 05와 같은 흐름이다. 다른 점은 [training/README.md](../training/README.md) 의 표에 정리돼 있다.
+교안 IRCV 2주차 Part 05와 같은 흐름이다. 다른 점은 [training/README.md](../../training/README.md) 의 표에 정리돼 있다.
 
 | 항목 | 수업 | 우리 |
 | --- | --- | --- |
@@ -224,7 +224,7 @@ ros2 run rqt_image_view rqt_image_view /lane_bev               # 차가 보는 B
 ```
 
 모델이 고전 검출과 15 cm 넘게 다르면 `lane_follow` 가 자동으로 고전 경로를 쓴다. 모델이 죽어도 차는 계속 달린다.
-TensorRT FP16으로 빠르게 돌리는 방법은 [training/README.md](../training/README.md) 마지막 절에 있다.
+TensorRT FP16으로 빠르게 돌리는 방법은 [training/README.md](../../training/README.md) 마지막 절에 있다.
 
 ---
 
@@ -240,4 +240,4 @@ TensorRT FP16으로 빠르게 돌리는 방법은 [training/README.md](../traini
 - [ ] Colab 학습, val 1 m 횡오차 ____ cm
 - [ ] `models/current` 로 차에서 30 Hz 이상
 
-막히면: [FULLSTACK.md 문제 해결 표](../FULLSTACK.md#문제-해결)
+막히면: [FULLSTACK.md 문제 해결 표](../../FULLSTACK.md#문제-해결)

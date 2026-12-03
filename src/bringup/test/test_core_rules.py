@@ -1,4 +1,4 @@
-"""CLAUDE.md 규칙 1을 코드로 검사한다: core/ 는 numpy와 OpenCV만 쓴다."""
+"""AGENTS.md 규칙 1을 코드로 검사한다: core/ 는 numpy와 OpenCV만 쓴다."""
 import ast
 import pathlib
 import sys

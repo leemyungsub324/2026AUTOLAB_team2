@@ -34,12 +34,18 @@ cd ~/2026AUTOLAB_team2
 ./scripts/stop_stack.sh --sim     # 우리 노드 + 시뮬레이터. 우리 노드만이면 --sim 을 뺀다
 ```
 
+<details>
+<summary>두 터미널이 띄우는 노드</summary>
+
 | 띄우는 것 | 노드 |
 | --- | --- |
 | 터미널 1 `autolab_sim_launch.py` (f1sim_ms) | gym_bridge(차량 동역학, 라이다, 충돌), fake_camera(3D 장면 → 카메라 영상), track_markers(rviz 3D), map_server, rviz |
-| 터미널 2 `stack.launch.py` (우리 레포) | scan_filter, lane_detector, wall_planner, gap_planner, wall_follow, gap_follow, lane_follow, mode_manager |
+| 터미널 2 `stack.launch.py` (우리 레포) | scan_filter, lane_detector, wall_follow, gap_follow, lane_follow, mode_manager + 기본은 wall_planner, gap_planner / `planner:=dwa` 면 dwa_planner |
 
-실차와 다른 점
+</details>
+
+<details>
+<summary>실차와 다른 점 (트랙, LiDAR, 카메라, /drive, odom, RECOVER, 파라미터)</summary>
 
 | | 실차 (`race.launch.py`) | 시뮬레이터 (`autolab_sim_launch.py`) |
 | --- | --- | --- |
@@ -50,6 +56,8 @@ cd ~/2026AUTOLAB_team2
 | 속도 측정 (AEB용) | `/odom` (VESC) | `/ego_racecar/odom` |
 | AEB 뒤 후진 (RECOVER) | 꺼짐 (`recover_enable: false`, VESC 후진 확인 전) | 켜짐 |
 | 파라미터 | `safe.yaml` + `fast.yaml` | `safe.yaml` + `sim.yaml` (형상·속도는 safe 와 같고 odom 토픽과 RECOVER 만 다르다) |
+
+</details>
 
 **시뮬 통과 = 실차 통과가 아니다.** 같은 파라미터로 시뮬에서 먼저 통과시키고, 실차 bag 으로 다시 확인한다.
 
@@ -108,7 +116,8 @@ source /opt/ros/humble/setup.bash
 ros2 topic pub --once -w 1 /initialpose geometry_msgs/msg/PoseWithCovarianceStamped '{header: {frame_id: map}, pose: {pose: {position: {x: 4.70, y: -1.50}, orientation: {z: 0.7071, w: 0.7071}}}}'
 ```
 
-자주 쓰는 출발 자리
+<details>
+<summary>자주 쓰는 출발 자리 (x, y, 방향)</summary>
 
 | 자리 | x, y, 방향 | 용도 |
 | --- | --- | --- |
@@ -116,6 +125,8 @@ ros2 topic pub --once -w 1 /initialpose geometry_msgs/msg/PoseWithCovarianceStam
 | 위쪽 덕트, 박스 앞 | 4.60, 1.75, 172° | GAP·장애물 회피 |
 | 왼쪽 덕트 끝 (차선 구간 입구) | −1.30, −0.50, 270° | WALL → LANE |
 | 차선 아래쪽 | 2.50, −4.90, 0° | LANE, 직각 코너, 덕트 입구 진입 |
+
+</details>
 
 녹화: Ubuntu 화면 녹화(`Print` 키 → 녹화 버튼)로 rviz 창을 찍으면 발표 영상이 된다.
 
@@ -139,6 +150,9 @@ python3 scripts/sim_watch.py --laps 3            # 차를 시작 자세에 놓�
 멈춤 0회
 ```
 
+<details>
+<summary><code>sim_watch.py</code> 옵션</summary>
+
 | 옵션 | 뜻 |
 | --- | --- |
 | `--laps N` | N바퀴 돌면 끝 |
@@ -146,6 +160,8 @@ python3 scripts/sim_watch.py --laps 3            # 차를 시작 자세에 놓�
 | `--start X Y YAW` | 다른 출발 자세 (m, m, rad). 랩도 이 자리를 지날 때 센다 |
 | `--no-reset --on-stuck wait` | 차를 옮기지 않고 지켜보기만 |
 | `--on-stuck quit` | 처음 멈추면 끝 (멈춘 자리를 바로 보고 싶을 때) |
+
+</details>
 
 멈춤 줄의 `직전 WALL  STOP: aeb` 는 "WALL 로 달리다 AEB 로 섰다"는 뜻이다. 이유는 [문제 해결](#문제-해결) 표에서 찾는다.
 `RECOVER` 비율이 크면 AEB 로 섰다가 후진으로 빠져나오는 곳이 있다는 뜻이다. 실차에서는 후진이 꺼져 있으므로 그대로 선다. 0에 가깝게 만든다.
@@ -183,6 +199,9 @@ rviz에서 우리 스캔을 겹쳐 보려면 왼쪽 아래 `Add` → `By topic` 
 
 ## 5. 구성 고르기
 
+<details>
+<summary>터미널 2 명령: 전체 또는 제어기 하나만 (force_mode)</summary>
+
 | 하고 싶은 것 | 터미널 2 명령 |
 | --- | --- |
 | 전체 (LANE/WALL/GAP 자동 전환) | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO` |
@@ -190,7 +209,12 @@ rviz에서 우리 스캔을 겹쳐 보려면 왼쪽 아래 `Add` → `By topic` 
 | 벽 추종만 | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=WALL` |
 | 차선만 | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=LANE` (차를 차선 구간에 놓는다) |
 
+</details>
+
 어느 구성이든 AEB 는 동작한다. `force_mode` 로 하나만 볼 때는 다른 모드로 넘어가지 않는다. 예를 들어 GAP 만 띄우면 차선 구간에서 트랙 밖으로 나간다 (라이다에 테이프가 안 보인다).
+
+<details>
+<summary>시뮬레이터 인자 (터미널 1): 시작 위치, 카메라, rviz, 가상 TEA</summary>
 
 | 시뮬레이터 인자 (터미널 1) | 기본값 | 뜻 |
 | --- | --- | --- |
@@ -199,6 +223,8 @@ rviz에서 우리 스캔을 겹쳐 보려면 왼쪽 아래 `Add` → `By topic` 
 | `camera_rate` | `20.0` | 가상 카메라 Hz. 느린 PC 에서는 실제로 이보다 낮다 |
 | `rviz` | `true` | `false` 면 창 없이 돈다 |
 | `scan_fov`, `scan_beams` | 5.236 rad, 1250 | 가상 TEA 시야와 빔 수 |
+
+</details>
 
 ### 5-1. 장애물 배치 바꾸기
 
@@ -214,7 +240,7 @@ git diff --stat                                 # 원래대로 돌리려면 git 
 ### 5-2. 다른 맵 (파이프 맵, Levine)
 
 autolab 트랙이 아닌 맵은 `obstacle_sim_launch.py` 로 띄운다. 이 launch 는 **카메라가 없고 라이다가 270°** 다.
-장애물 생성기로 맵을 만드는 법은 [TODO/week12_LIDAR.md](TODO/week12_LIDAR.md) 4-1절.
+장애물 생성기로 맵을 만드는 법은 [docs/archive/week12_LIDAR.md](docs/archive/week12_LIDAR.md) 4-1절.
 
 ```bash
 export ROS_DOMAIN_ID=2
@@ -229,6 +255,9 @@ ros2 launch f1tenth_gym_ros obstacle_sim_launch.py map_path:=$HOME/sim/maps/pipe
 ## 문제 해결
 
 우리 launch 터미널(터미널 2)의 `STOP:` / `RECOVER:` 로그가 차가 멈춘 이유다. `sim_watch` 요약의 멈춤 줄에도 같은 이유가 나온다.
+
+<details>
+<summary>증상별 원인과 해결 (STOP 이유, 도메인, 설치, 맵, 카메라)</summary>
 
 | 증상 | 원인 | 해결 |
 | --- | --- | --- |
@@ -248,3 +277,5 @@ ros2 launch f1tenth_gym_ros obstacle_sim_launch.py map_path:=$HOME/sim/maps/pipe
 | `pip3 install gym==0.19.0` 이 `error in gym setup command` | setuptools가 너무 새것이다 | `pip3 install "setuptools<66" "wheel<0.40"` 후 다시 |
 | 차가 우리 명령과 다르게 움직인다 | 키보드 조종(`teleop_twist_keyboard`)이 `/cmd_vel` 로 같이 들어온다 | 키보드 조종 노드를 끈다 |
 | 가상 카메라가 10 Hz 아래로 느리다 | PC 가 렌더링을 못 따라간다 | `camera_rate:=10` 이나 `rviz:=false`. 라이다 구간만 볼 때는 `camera:=false` |
+
+</details>

@@ -12,7 +12,8 @@ PYTHONNOUSERSITE=1 python3 tools/speed_profile/plan.py ~/2026AUTOLAB_bags/slam/1
 
 경로는 `tools/slam_test` 의 SLAM 결과(npz) 나 `data/samples/1203_1554/slam_lap1_path.npy` 를 쓴다. 설계값은 `profile.yaml`.
 
-## 만드는 법
+<details>
+<summary>속도표 만드는 법</summary>
 
 1. 후진으로 되짚은 부분을 지우고, 0.1 m 간격으로 다시 찍어 1 m 이동평균으로 매끄럽게 한다.
 2. 곡률 κ(s) → 코너 한계 `sqrt(a_lat / |κ|)`, 직선 한계 `v_max`.
@@ -21,7 +22,10 @@ PYTHONNOUSERSITE=1 python3 tools/speed_profile/plan.py ~/2026AUTOLAB_bags/slam/1
 
 반응형(wall/gap/DWA, ttc_cap, AEB)은 그대로 두고, 이 상한을 그 위에 min 으로만 얹는다.
 
-## 2026-12-03 설계 결과 (1554_lap1 지도, 한 바퀴 26.2 m, 가장 급한 코너 반경 0.97 m)
+</details>
+
+<details>
+<summary>2026-12-03 설계 결과 (1554_lap1 지도, 한 바퀴 26.2 m): 랩타임 비교와 읽는 법</summary>
 
 기준 = 지금 fast.yaml 방식 (조향 10° 미만 2.5 / 10~20° 1.5 / 20° 이상 1.0 m/s, 차선 구간 1.5 m/s) 에
 같은 가속·감속 한계를 건 값: **13.3 s/바퀴**. 실제 반응형은 코너를 본 뒤에야 줄이므로 이것보다 느리다.
@@ -39,3 +43,5 @@ PYTHONNOUSERSITE=1 python3 tools/speed_profile/plan.py ~/2026AUTOLAB_bags/slam/1
   미끄러지기 직전 속도 v 와 반경 r 로 `a_lat = v² / r` 을 잰다.
 - v_max 2.5 를 그대로 두어도 코너 앞 감속·탈출 가속만으로 8~19 % 줄어든다.
 - 이 값들은 "속도표를 완벽히 따라갈 때" 다. 덕트 2.5 m/s 에서 AEB 가 걸린 문제(fast.yaml 주석)는 이것으로 풀리지 않는다.
+
+</details>

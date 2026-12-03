@@ -19,7 +19,7 @@
 
 ## 0. 준비 (처음 한 번)
 
-노트북에 Ubuntu 22.04와 ROS 2 Humble이 깔려 있어야 한다 (Windows면 WSL, [vscode_wsl.md](vscode_wsl.md)).
+노트북에 Ubuntu 22.04와 ROS 2 Humble이 깔려 있어야 한다 (Windows면 WSL, [vscode_wsl.md](../setup/vscode_wsl.md)).
 **차를 켜 둘 필요는 없다.** bag만 있으면 된다.
 
 ```bash
@@ -196,7 +196,7 @@ EOF
 
 ## 4. 프레임별 이미지 추출
 
-[training/bag_to_frames.py](../training/bag_to_frames.py) 를 쓴다. ROS를 켤 필요는 없고 `source` 만 하면 된다.
+[training/bag_to_frames.py](../../training/bag_to_frames.py) 를 쓴다. ROS를 켤 필요는 없고 `source` 만 하면 된다.
 Bayer 영상을 BGR로 바꾸는 것까지 해 준다.
 
 ```bash
@@ -263,7 +263,7 @@ python3 training/bag_to_frames.py bags/1124_2058 --start 0 --end 3 --every 1 --b
 | 평행한데 간격이 실측과 다르다 | 높이가 틀렸다 | `--height` 를 바꾼다 |
 
 11/24 결과: 테이프 안쪽 간격이 정확히 1.200 m인 `1124_2123` 의 정지 구간(0~14초)에서 **pitch 6.45°, 높이 0.221 m** 가 나왔다.
-600 mm 타일 줄눈으로 따로 확인해도 한 칸이 0.605 m로 맞는다. 자세한 내용은 [docs/hardware.md](../docs/hardware.md) "카메라 각도 결정".
+600 mm 타일 줄눈으로 따로 확인해도 한 칸이 0.605 m로 맞는다. 자세한 내용은 [docs/hardware.md](../hardware.md) "카메라 각도 결정".
 
 > [!TIP]
 > 차선 폭을 모르는 bag으로 높이를 구하면 틀린다. 처음에 `1124_2058` 을 차선 폭 0.8 m로 가정해 7°, 0.161 m를 냈는데 틀린 값이었다.
@@ -346,7 +346,7 @@ python3 -m pytest src/bringup/test/test_mount.py     # 도면 값과 너무 다�
 | --- | --- | --- |
 | 카메라 pitch | 6.45° | `1124_2123` 정지 구간, 두 테이프가 평행해지는 각도 |
 | 카메라 높이 | 0.221 m | 안쪽 간격 1.200 m에 맞춤. 타일 줄눈으로 따로 확인(한 칸 0.605 m) |
-| 크래들 | 6° 유지 | 3°·0°는 범퍼가 가까운 지면을 가린다 ([hardware.md](../docs/hardware.md)) |
+| 크래들 | 6° 유지 | 3°·0°는 범퍼가 가까운 지면을 가린다 ([hardware.md](../hardware.md)) |
 | 시연 차선 폭 | 1.5~2.0 m 예상 | 실측 전. `lane_width_m` 은 임시 1.75 |
 | **waypoint** | **1.0~2.5 m의 7점** (0.5~2.0 m에서 옮김) | 폭 1.5~2.0 m 차선의 양쪽 테이프는 1.04~1.32 m부터 보인다 |
 | pure pursuit lookahead | safe 1.5 m, fast 1.75 m | waypoint 범위 안. 넓은 차선은 멀리 봐도 된다 |
@@ -367,7 +367,7 @@ python3 -m pytest src/bringup/test/test_mount.py src/bringup/test/test_config.py
 
 ### 7-2. 고전 검출 구현 (11/25~, 12/3 전 필수)
 
-[lane.py](../src/perception/perception/core/lane.py) 의 `lane_mask`, `lane_waypoints` 를 구현한다. docstring에 방법이 있다.
+[lane.py](../../src/perception/perception/core/lane.py) 의 `lane_mask`, `lane_waypoints` 를 구현한다. docstring에 방법이 있다.
 
 - **HSV 범위는 두 바닥 모두에서 맞춘다.** 밝은 바닥(`2055`, `2058`)과 어두운 타일(`2123`, `2124`)의 `bev/` 를 다 본다. 어두운 바닥에서는 테이프의 채도·밝기가 낮다.
 - 차선이 넓어서 **한쪽 테이프만 보이는 프레임이 많다.** 0.3 m만 치우쳐도 먼 쪽 테이프가 1.4~1.6 m 앞에서부터 보인다. 한쪽 선에서 `lane_width_m / 2` 만큼 옮기는 경우를 꼭 처리한다.

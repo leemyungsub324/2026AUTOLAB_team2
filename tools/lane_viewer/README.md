@@ -9,7 +9,8 @@
 | 가운데 | BEV (`/lane_bev`). 자홍 = HSV 로 잡힌 노란 테이프, 초록 = 고전 waypoint (`/lane_state`), 하늘 = 모델 waypoint (`/lane_waypoints_model`), 회색 세로선 = 차 중심 |
 | 오른쪽 | 상태. 빨간 줄이 문제다 |
 
-오른쪽 상태 글자 읽는 법
+<details>
+<summary>오른쪽 상태 글자 읽는 법</summary>
 
 | 글자 | 뜻 | 빨간색이면 |
 | --- | --- | --- |
@@ -21,6 +22,8 @@
 | `classic-model dev: 0.08 m (limit 0.15)` | 두 결과의 최대 차이 | 기준보다 벌어져서 모델을 버리고 고전을 씀 |
 | `path used: model` / `classic` | `select_path` 가 실제로 고른 경로 | `NONE` 이면 차선을 잃음 → 마지막 조향으로 천천히 가다 멈춤 |
 | `steer: +12.3 deg (left +)` | `pure_pursuit` 조향각 | |
+
+</details>
 
 ## 1. 실차에서 보기 (Jetson)
 
@@ -39,7 +42,8 @@ export ROS_DOMAIN_ID=2
 ros2 launch bringup race.launch.py profile:=safe use_model:=true model_dir:=models/current
 ```
 
-### VS Code 에서 화면 띄우기
+<details>
+<summary>VS Code 에서 화면 띄우기 (Remote-SSH, 포트 전달)</summary>
 
 1. VS Code 왼쪽 아래 `><` 버튼 → **Remote-SSH: Connect to Host** → Jetson 에 접속한다.
 2. VS Code 터미널(Ctrl+`)에서 위 `lane_viewer.py` 명령을 실행한다.
@@ -56,6 +60,8 @@ Jetson IP 는 `hostname -I` 로 확인한다.
 export ROS_DOMAIN_ID=2
 ros2 run rqt_image_view rqt_image_view /flir_camera/image_raw
 ```
+
+</details>
 
 ## 2. 녹화한 bag 으로 보기 (노트북, ROS 없이)
 

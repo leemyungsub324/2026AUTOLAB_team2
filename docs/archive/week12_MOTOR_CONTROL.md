@@ -14,17 +14,17 @@
 | 7. 속도 함수 + 모터 비교표 | 노트북 | `speed_from_*`, `v_max`, `a_max` 구현, 비교표 | 11/25 |
 
 참고 자료: 교안 **ECAD 1–3주차** (kE, kT, v_max, a_max), **AILAB 3주차** (VESC, ERPM 게인 캘리브레이션),
-[docs/261119_todo.md](../docs/261119_todo.md) 3절, [docs/car_bringup.md](../docs/car_bringup.md) 4절
+[docs/261119_todo.md](261119_todo.md) 3절, [docs/car_bringup.md](../car_bringup.md) 4절
 
 ### 이 문서에서 고치는 파일
 
 | 파일 | 값 | 지금 |
 | --- | --- | --- |
-| [motor_3300.yaml](../src/bringup/config/motor_3300.yaml) | `speed_to_erpm_gain` | 4614 (f1tenth 기본값, 측정 전) |
+| [motor_3300.yaml](../../src/bringup/config/motor_3300.yaml) | `speed_to_erpm_gain` | 4614 (f1tenth 기본값, 측정 전) |
 | 〃 | `steering_angle_to_servo_gain` | −1.2135 (〃) |
 | 〃 | `steering_angle_to_servo_offset` | 0.5304 (〃) |
-| [vesc.yaml](../src/bringup/config/vesc.yaml) | `wheelbase` | 0.25 |
-| [safe.yaml](../src/bringup/config/safe.yaml) | `min_speed`, `max_steer_deg`, `lane_follow.wheelbase` | 0.3, 20.0, 0.25 |
+| [vesc.yaml](../../src/bringup/config/vesc.yaml) | `wheelbase` | 0.25 |
+| [safe.yaml](../../src/bringup/config/safe.yaml) | `min_speed`, `max_steer_deg`, `lane_follow.wheelbase` | 0.3, 20.0, 0.25 |
 
 ```text
  차가 받는 명령                    VESC 로 가는 값
@@ -128,7 +128,7 @@ T1, T2를 `Ctrl+C` 로 끄고, 고친 yaml로 다음 절의 `drivers.launch.py` 
 
 ## 4. 무부하 속도 계단 (바퀴 띄운 상태)
 
-> 이하 4~6절은 [261119_todo.md](../docs/261119_todo.md) 3절과 같은 내용이다. 그날 못 한 항목을 여기서 끝낸다.
+> 이하 4~6절은 [261119_todo.md](261119_todo.md) 3절과 같은 내용이다. 그날 못 한 항목을 여기서 끝낸다.
 
 명령 속도마다 ERPM, 상전류, 배터리 전압이 어떻게 나오는지 본다. ECAD 무부하 시험과 비교할 자료다.
 
@@ -247,9 +247,9 @@ docstring에 구현 방법이 있다. 둘 다 한두 줄짜리다.
 
 | 파일 | 함수 | 하는 일 |
 | --- | --- | --- |
-| [control/core/tracking.py](../src/control/control/core/tracking.py) | `speed_from_steer` | 많이 꺾을수록 느리게 (구간별 속도표) |
+| [control/core/tracking.py](../../src/control/control/core/tracking.py) | `speed_from_steer` | 많이 꺾을수록 느리게 (구간별 속도표) |
 | 〃 | `speed_from_front` | 앞이 가까울수록 느리게 (`np.interp`) |
-| [tools/motor_sim/limits.py](../tools/motor_sim/limits.py) | `v_max`, `a_max` | ECAD 3주차 식 |
+| [tools/motor_sim/limits.py](../../tools/motor_sim/limits.py) | `v_max`, `a_max` | ECAD 3주차 식 |
 
 ECAD 3주차 식
 - `v_max = (V_bat / kE) / 기어비 × 바퀴 반지름`
@@ -263,7 +263,7 @@ python3 -m pytest tools/motor_sim -v                              # v_max, a_max
 
 ### 7-2. 모터 비교표 (Proposal 핵심 자료)
 
-[tools/motor_sim/vehicle.yaml](../tools/motor_sim/vehicle.yaml) 의 "실측" 값을 채운다: 차 무게(배터리 포함) ____ kg, 바퀴 반지름 ____ m, 기어비 ____, 전류 제한(2절) ____ A, ECAD 결과기입란의 3300/4100 kV **kE, kT**.
+[tools/motor_sim/vehicle.yaml](../../tools/motor_sim/vehicle.yaml) 의 "실측" 값을 채운다: 차 무게(배터리 포함) ____ kg, 바퀴 반지름 ____ m, 기어비 ____, 전류 제한(2절) ____ A, ECAD 결과기입란의 3300/4100 kV **kE, kT**.
 
 ```bash
 cd ~/2026AUTOLAB_team2
@@ -305,4 +305,4 @@ bag(`bags/`)은 커밋하지 않고 공유 드라이브에 올린다. 각 bag �
 - [ ] `compare.py` 비교표 → Proposal
 - [ ] config 커밋, bag 공유 드라이브 업로드
 
-막히면: [FULLSTACK.md 문제 해결 표](../FULLSTACK.md#문제-해결)
+막히면: [FULLSTACK.md 문제 해결 표](../../FULLSTACK.md#문제-해결)

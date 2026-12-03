@@ -2,11 +2,25 @@
 
 차선 구간에서 BEV 한 장을 받아 waypoint 7점을 내는 모델을 만드는 절차다. ROS 패키지가 아니고, 학습은 GPU 가 있는 PC 나 Colab 에서 한다. IRCV 3주차 실습(`HYU_AEL_3week`)을 우리 트랙과 우리 인터페이스에 맞춘 것이다.
 
-처음 하는 사람은 [TODO/week12_CAMERA.md](../TODO/week12_CAMERA.md) 를 먼저 본다. rosbag 녹화부터 차에서 실행까지 명령어와 함께 단계별로 정리돼 있다.
+## 지금 모델 (12/3)
 
-> 11/24 녹화의 최신 7점 자동 라벨링·ResNet-18 학습 코드는 [week13/README.md](week13/README.md)에 있다. 부분 라벨 학습, 오프라인 ONNX 예측 및 재현 명령을 포함한다. 데이터·가중치·ONNX 파일은 커밋하지 않았다. 현재 모델은 편향 복귀 성능이 부족한 실험용이며 Jetson 실차 검증은 미완료다.
+| 모델 | 폴더 | 근거 |
+| --- | --- | --- |
+| U-Net v1 | `models/unet_v1` | 12/1 녹화 5개, 검수 승인 307장 ([RESULTS_1201.md](week13/RESULTS_1201.md)) |
+| ResNet-18 v3 | `models/resnet18_v3` | 같은 데이터 |
 
-## 수업 실습과 다른 점
+```bash
+export ROS_DOMAIN_ID=2
+ros2 launch bringup race.launch.py profile:=safe use_model:=true model_dir:=models/unet_v1 camera_serial:=25320907
+```
+
+- 학습·평가 코드와 재현 명령은 [week13/README.md](week13/README.md), 결과는 [RESULTS.md](week13/RESULTS.md)(11/24), [RESULTS_1201.md](week13/RESULTS_1201.md)(12/1).
+- 이번 주 할 일은 [TODO/week14_CAMERA.md](../TODO/week14_CAMERA.md). 처음 하는 사람의 단계별 안내는 [docs/archive/week12_CAMERA.md](../docs/archive/week12_CAMERA.md).
+- 데이터·가중치·ONNX 는 커밋하지 않고 공유 드라이브로 주고받는다.
+
+
+<details>
+<summary>수업 실습(IRCV 3주차)과 다른 점</summary>
 
 | | IRCV 3주차 | 우리 |
 | --- | --- | --- |
@@ -18,7 +32,10 @@
 
 라벨러와 주행 중 고전 검출이 같은 함수라서, 모델은 "고전 검출이 잘 될 때의 답"을 배우고 고전 검출은 주행 중 모델을 감시한다.
 
-## 절차
+</details>
+
+<details>
+<summary>처음 설계한 절차 (녹화 → 라벨 → 학습 → 차에서 실행)</summary>
 
 1. **rosbag**: `./scripts/record_bag.sh lane1`. 출발 전 곧은 구간에서 두 테이프가 보이게 3초 이상 서 있는다.
 2. **카메라 위치 추정**: 정지 구간에서 두 테이프가 평행해지는 pitch 를 찾고, 실측 차선 폭으로 높이를 구한다 (수업 `real_ipm_lab` 노트북 3~4장). 결과를 `safe.yaml` 의 `cam_pitch_deg`, `cam_height_m` 에 넣는다. 시작값은 도면에서 왔다 ([docs/hardware.md](../docs/hardware.md)).
@@ -26,6 +43,8 @@
 4. **학습**: 수업 `camsim/model.py` 의 `WaypointNet` 에서 마지막 층만 `Linear(256, 14)` 로 바꾼다. 조명·밝기 augmentation 을 쓴다. train/val 은 시간 구간으로 나눈다 (이웃 프레임이 양쪽에 섞이면 검증 점수가 부풀려진다).
 5. **내보내기**: ONNX 로 내보내고 아래 폴더를 만든다.
 6. **차에서 실행**: 폴더를 `models/current` 로 복사하고 `use_model:=true` 로 띄운다.
+
+</details>
 
 ## 모델 폴더
 

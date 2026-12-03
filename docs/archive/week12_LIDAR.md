@@ -13,7 +13,7 @@
 | 6. 전체 모드 전환 시뮬 → 실차 | `stack.launch.py` 로 실차 파이프 구간 | 12/6 |
 
 참고 자료: 교안 **AILAB 2–3주차** (PID wall follow, follow the gap, Sim-to-Real), 수업 코드 `github.com/ailab-hanyang/2026_lecture_ailab_wall_gap_follow`,
-[docs/interfaces.md](../docs/interfaces.md) (좌표·토픽 약속), [FULLSTACK.md](../FULLSTACK.md),
+[docs/interfaces.md](../interfaces.md) (좌표·토픽 약속), [FULLSTACK.md](../../FULLSTACK.md),
 시뮬레이터 `github.com/leemyungsub324/f1sim_ms` (장애물 생성기 포함, 4절)
 
 ---
@@ -50,18 +50,18 @@ YDLIDAR TEA ─/scan─► scan_filter ─/scan_filtered─┬─► gap_planner
 
 | 파일 | 내용 | 상태 |
 | --- | --- | --- |
-| [perception/core/scan_utils.py](../src/perception/perception/core/scan_utils.py) | `normalize_scan`, `crop_fov` | ✅ 완료 (총괄) |
+| [perception/core/scan_utils.py](../../src/perception/perception/core/scan_utils.py) | `normalize_scan`, `crop_fov` | ✅ 완료 (총괄) |
 | 〃 | **`cluster_scan`, `find_obstacles`** — 벽/장애물 판정 | 🟡 **라이다 담당** |
-| [local_planner/core/gap.py](../src/local_planner/local_planner/core/gap.py) | **`preprocess`, `safety_bubble`, `disparity_extend`, `find_max_gap`, `best_point`** | 🟡 **라이다 담당** |
+| [local_planner/core/gap.py](../../src/local_planner/local_planner/core/gap.py) | **`preprocess`, `safety_bubble`, `disparity_extend`, `find_max_gap`, `best_point`** | 🟡 **라이다 담당** |
 | 〃 | `plan_gap` (위 함수 조립 → 목표점, clearance) | ✅ 완료 |
-| [local_planner/core/wall.py](../src/local_planner/local_planner/core/wall.py) | **`wall_distance`, `center_error`** | 🟡 **라이다 담당** |
+| [local_planner/core/wall.py](../../src/local_planner/local_planner/core/wall.py) | **`wall_distance`, `center_error`** | 🟡 **라이다 담당** |
 | 〃 | `front_distance`, `plan_walls` (코너 처리 포함 조립 → 목표점, clearance) | ✅ 완료 |
-| [control/core/tracking.py](../src/control/control/core/tracking.py) | **`PID`** (`steer_mode: pid` 일 때) | 🟡 **라이다 담당** |
+| [control/core/tracking.py](../../src/control/control/core/tracking.py) | **`PID`** (`steer_mode: pid` 일 때) | 🟡 **라이다 담당** |
 | 〃 | `speed_from_front`, `speed_from_steer` | 🟡 컨트롤 담당 |
 | 〃 | `pure_pursuit_steer`, `track` (목표점 → 조향각, 속도) | ✅ 완료 |
-| [mode_manager/core/observe.py](../src/mode_manager/mode_manager/core/observe.py) | 스캔 → FSM 판단 재료 (`cluster_scan` 을 부른다) | ✅ 완료 |
-| [mode_manager/core/fsm.py](../src/mode_manager/mode_manager/core/fsm.py), [aeb.py](../src/mode_manager/mode_manager/core/aeb.py) | 모드 전환, AEB | ✅ 완료 |
-| [bringup/config/safe.yaml](../src/bringup/config/safe.yaml) | 모든 파라미터 (`gap_planner`, `wall_planner`, `gap_follow`, `wall_follow`, `mode_manager`) | 값은 임시. 트랙 실측 후 수정 |
+| [mode_manager/core/observe.py](../../src/mode_manager/mode_manager/core/observe.py) | 스캔 → FSM 판단 재료 (`cluster_scan` 을 부른다) | ✅ 완료 |
+| [mode_manager/core/fsm.py](../../src/mode_manager/mode_manager/core/fsm.py), [aeb.py](../../src/mode_manager/mode_manager/core/aeb.py) | 모드 전환, AEB | ✅ 완료 |
+| [bringup/config/safe.yaml](../../src/bringup/config/safe.yaml) | 모든 파라미터 (`gap_planner`, `wall_planner`, `gap_follow`, `wall_follow`, `mode_manager`) | 값은 임시. 트랙 실측 후 수정 |
 
 각 함수의 **docstring에 구현 방법이 적혀 있다.** 먼저 읽고 시작한다.
 
@@ -123,7 +123,7 @@ python3 -m pytest                                                 # 전부 (ROS 
 3. 판정 그림을 남긴다: 실차 bag 스캔 한 장에 벽은 회색, 장애물은 빨강으로 점을 찍은 그림 → Proposal 자료.
 
 > [!NOTE]
-> 함수의 인자를 바꾸려면 (예: `lambda_deg`, `min_points` 추가) **먼저 [docs/interfaces.md](../docs/interfaces.md) 를 고치고** 총괄과 얘기한다. `mode_manager` 가 같은 함수를 쓴다.
+> 함수의 인자를 바꾸려면 (예: `lambda_deg`, `min_points` 추가) **먼저 [docs/interfaces.md](../interfaces.md) 를 고치고** 총괄과 얘기한다. `mode_manager` 가 같은 함수를 쓴다.
 
 ---
 
@@ -392,7 +392,7 @@ ros2 topic hz /scan_filtered                             # 스캔이 오는지 (
 - 박스 배치를 바꾸려면 GUI에서 고치고 `적용 & 실행` 을 다시 누른다. 떠 있던 시뮬레이터를 끄고 새 맵으로 다시 띄운다. 터미널 2는 그대로 둔다.
 
 > [!WARNING]
-> - **11/19 확인한 것**: 시뮬레이터 → `/scan` → `scan_filter` → `/scan_filtered` (40 Hz) → `gap_follow` 까지 연결된다. gap 함수가 stub이라 `gap_follow` 가 `NotImplementedError` 로 죽고, `mode_manager` 가 `STOP: no command from GAP` 을 찍으며 `/drive` 에 0을 낸다. **구현 후 실제로 달리는 것은 아직 못 봤다.** 막힌 곳을 [FULLSTACK.md](../FULLSTACK.md) 6절에 적어 준다.
+> - **11/19 확인한 것**: 시뮬레이터 → `/scan` → `scan_filter` → `/scan_filtered` (40 Hz) → `gap_follow` 까지 연결된다. gap 함수가 stub이라 `gap_follow` 가 `NotImplementedError` 로 죽고, `mode_manager` 가 `STOP: no command from GAP` 을 찍으며 `/drive` 에 0을 낸다. **구현 후 실제로 달리는 것은 아직 못 봤다.** 막힌 곳을 [FULLSTACK.md](../../FULLSTACK.md) 6절에 적어 준다.
 > - `profile:=sim` 은 `src/bringup/config/sim.yaml` 을 덮어쓴다. 지금 값은 Levine 복도(폭 약 2 m)용이다. 우리 맵(폭 1.2 m)을 쓰면 `wall_planner.half_width`, `max_wall_dist`, `mode_manager.wall_max_dist` 를 맵에 맞게 고친다.
 > - launch 터미널의 `STOP: ...` 로그가 차가 멈춘 이유다 (`no scan` 이면 도메인, `no command from GAP/WALL` 이면 그 노드가 죽었다 → 위로 올려 `NotImplementedError` 나 다른 에러를 찾는다).
 > - 브리지는 키보드 조종용 `/cmd_vel` 도 받는다. `teleop_twist_keyboard` 를 같이 켜 두면 우리 `/drive` 와 섞이니 시험할 때는 끈다.

@@ -219,7 +219,7 @@ free_side(ranges, angles, side_deg) -> +1.0 (왼쪽) | -1.0 (오른쪽)
 rear_blocked(ranges, angles, rear_x, half_width) -> bool
 ```
 
-## 처음 계획([docs/plan_2026-11-08.md](plan_2026-11-08.md) 9.3절)에서 바뀐 것
+## 처음 계획([docs/archive/plan_2026-11-08.md](archive/plan_2026-11-08.md) 9.3절)에서 바뀐 것
 
 구축과 검증 중에 고쳤다. 왜 바꿨는지가 다음에 같은 실수를 막는다.
 

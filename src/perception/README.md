@@ -22,7 +22,8 @@ perception/
 │       ├── lane.py             BEV → 테이프 마스크 → waypoint
 │       ├── model_io.py         모델 입력·출력 변환 (구현 완료)
 │       ├── scan_stats.py       rosbag 스캔 통계 (scripts/scan_report.py 가 쓴다)
-│       └── synth.py            테스트용 가짜 스캔 생성기
+│       ├── synth.py            테스트용 가짜 스캔 생성기
+│       └── viz.py              확인 화면 그리기 (tools/lane_viewer 가 쓴다. 주행에는 안 씀)
 └── test/                       core 함수 테스트
 ```
 
@@ -42,7 +43,9 @@ perception/
                            (use_model:=true 일 때만)
 ```
 
-### scan_filter
+<details>
+<summary>scan_filter 가 하는 일</summary>
+
 
 | | |
 | --- | --- |
@@ -57,7 +60,11 @@ perception/
 3. `range_min`~`range_max` 밖의 값(TEA 는 무효 빔을 0.0으로 낸다)을 NaN 으로 바꾼다.
 4. 정면 기준 `fov_deg` 안의 빔만 남긴다.
 
-### lane_detector
+</details>
+
+<details>
+<summary>lane_detector 가 하는 일</summary>
+
 
 | | |
 | --- | --- |
@@ -70,7 +77,11 @@ perception/
 3. BEV 에서 HSV 로 노란 테이프 마스크를 만들고 (`lane_mask`), 중심선 위 waypoint 를 구한다 (`lane_waypoints`).
 4. waypoint 를 후륜축 기준 m 단위로 `/lane_state` 에 낸다. 못 찾으면 `valid=false`.
 
-### lane_model (선택)
+</details>
+
+<details>
+<summary>lane_model (선택) 가 하는 일</summary>
+
 
 | | |
 | --- | --- |
@@ -79,6 +90,10 @@ perception/
 | core | `model_io.bev_to_input`, `model_io.output_to_waypoints` |
 
 `model_dir` 의 `model.onnx` 를 onnxruntime 으로 돌린다. Jetson 에서는 TensorRT(FP16) → CUDA → CPU 순으로 쓸 수 있는 장치를 고른다. BEV 크기가 `meta.json` 의 `bev_size` 와 다르면 추론하지 않는다. 이 노드가 죽어도 lane_follow 는 `/lane_state` 로 계속 달린다. 학습 방법은 [training/README.md](../../training/README.md).
+
+</details>
+
+실차에서 카메라·BEV·waypoint 를 눈으로 보려면 [tools/lane_viewer](../../tools/lane_viewer/README.md).
 
 ## 노드 하나만 띄워 보기
 
@@ -94,14 +109,16 @@ ros2 run perception lane_detector_node --ros-args --params-file src/bringup/conf
   -p calib_file:=$PWD/src/bringup/config/ost.yaml -r /image_raw:=/flir_camera/image_raw
 ```
 
-## 담당 함수와 테스트
+## 테스트
 
-| 담당 | 함수 | 테스트 |
-| --- | --- | --- |
-| 라이다 | `scan_utils.cluster_scan`, `scan_utils.find_obstacles` | `test_scan_utils.py` |
-| 카메라 | `lane.lane_mask`, `lane.lane_waypoints` | `test_lane.py` |
+모두 구현되어 있고 ROS 없이 돈다.
 
-구현 방법은 각 함수의 docstring 에 있다. 테스트는 ROS 없이 돈다.
+| 테스트 | 보는 것 |
+| --- | --- |
+| `test_scan_utils.py` | 스캔 정규화, `cluster_scan`, `find_obstacles` (라이다 담당) |
+| `test_lane.py` | `lane_mask`, `lane_waypoints` (카메라 담당) |
+| `test_camera.py`, `test_model_io.py` | BEV 기하, 모델 입출력 |
+| `test_scan_stats.py`, `test_synth.py`, `test_viz.py` | 분석·테스트·화면 보조 함수 |
 
 ```bash
 python3 -m pytest src/perception     # perception 전체 테스트

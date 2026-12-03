@@ -90,7 +90,7 @@ ros2 launch bringup drivers.launch.py use_camera:=false
 
 - [ ] 조이스틱 버튼 번호가 표와 맞는가? (F710 X 모드 기준. D 모드면 조향 축이 2. 다른 패드는 `joy_teleop.yaml` 수정)
 - [ ] 조향 부호: 왼쪽 명령에 바퀴가 왼쪽으로 꺾인다. 반대면 `steering_angle_to_servo_gain` 의 부호를 바꾼다.
-- [ ] 직진 시 서보 오프셋 `steering_angle_to_servo_offset`: ____  (방법: [TODO/week12_MOTOR_CONTROL.md](../TODO/week12_MOTOR_CONTROL.md) 3절)
+- [ ] 직진 시 서보 오프셋 `steering_angle_to_servo_offset`: ____  (방법: [archive/week12_MOTOR_CONTROL.md](archive/week12_MOTOR_CONTROL.md) 3절)
 - [ ] 3300 kV 모터 ERPM 게인 ____ → `motor_3300.yaml`. 지금 값은 f1tenth 기본값이다. 목표: 1 m/s 명령에 실제 속도 오차 10% 이내
 - [ ] 모터가 고르게 도는 가장 느린 속도 ____ m/s → `safe.yaml` 의 `min_speed`
 - [ ] `/odom` 의 속도가 실제 속도와 맞는다. AEB가 이 값을 쓴다.
