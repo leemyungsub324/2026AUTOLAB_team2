@@ -247,8 +247,8 @@ docstring에 구현 방법이 있다. 둘 다 한두 줄짜리다.
 
 | 파일 | 함수 | 하는 일 |
 | --- | --- | --- |
-| [control/core/wall.py](../src/control/control/core/wall.py) | `speed_from_steer` | 많이 꺾을수록 느리게 (구간별 속도표) |
-| [control/core/gap.py](../src/control/control/core/gap.py) | `speed_from_front` | 앞이 가까울수록 느리게 (`np.interp`) |
+| [control/core/tracking.py](../src/control/control/core/tracking.py) | `speed_from_steer` | 많이 꺾을수록 느리게 (구간별 속도표) |
+| 〃 | `speed_from_front` | 앞이 가까울수록 느리게 (`np.interp`) |
 | [tools/motor_sim/limits.py](../tools/motor_sim/limits.py) | `v_max`, `a_max` | ECAD 3주차 식 |
 
 ECAD 3주차 식
@@ -257,8 +257,8 @@ ECAD 3주차 식
 
 ```bash
 cd ~/2026AUTOLAB_team2
-python3 -m pytest src/control/test/test_wall.py src/control/test/test_gap.py -v -k speed   # 속도 함수만
-python3 -m pytest tools/motor_sim -v                                                       # v_max, a_max
+python3 -m pytest src/control/test/test_tracking.py -v -k speed   # 속도 함수만
+python3 -m pytest tools/motor_sim -v                              # v_max, a_max
 ```
 
 ### 7-2. 모터 비교표 (Proposal 핵심 자료)

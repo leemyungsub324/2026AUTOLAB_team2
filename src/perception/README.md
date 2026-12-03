@@ -31,7 +31,7 @@ perception/
 ## 파이프라인
 
 ```text
-[ydlidar 드라이버] /scan ──→ scan_filter ──→ /scan_filtered ──→ wall_follow, gap_follow, mode_manager
+[ydlidar 드라이버] /scan ──→ scan_filter ──→ /scan_filtered ──→ wall_planner, gap_planner (local_planner), mode_manager
 
 [카메라 드라이버] /flir_camera/image_raw
         │  (launch 가 /image_raw 로 연결)

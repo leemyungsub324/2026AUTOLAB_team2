@@ -21,9 +21,10 @@
 
 ## 구조
 - bringup: launch, config/safe.yaml, config/fast.yaml, mount.yaml(센서 위치) → static TF
-- msgs: LaneState.msg (waypoint 배열)
+- msgs: LaneState.msg (waypoint 배열), LocalPath.msg (LiDAR 목표점 + clearance)
 - perception: scan_filter, lane_detector(영상 → BEV → 고전 waypoint), lane_model(BEV → 모델 waypoint)
-- control: wall_follow, gap_follow, lane_follow(경로 선택 + pure pursuit)
+- local_planner: wall_planner, gap_planner (스캔 → 목표점, /path_wall, /path_gap). 계획만 하고 조향·속도는 정하지 않는다
+- control: wall_follow, gap_follow (목표점 → pure pursuit/PID + 속도, core/tracking.py), lane_follow(경로 선택 + pure pursuit)
 - mode_manager: LANE/WALL/GAP/STOP 선택 + AEB, /drive 발행
 - tools/motor_sim: 모터 상수 → v_max, a_max, 랩타임. training/: 모델 학습 절차. 둘 다 ROS 패키지가 아니다.
 - models/: 학습한 모델. 커밋하지 않는다.

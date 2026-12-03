@@ -1,0 +1,401 @@
+﻿bag,frame,t,status,valid_points,decision,reason
+1201_2021,343,8.815905,full_one_line_inferred,7,rejected,pipe/overexposed
+1201_2021,1370,34.505051,partial_one_line_inferred,3,approved,
+1201_2021,1374,34.605119,partial_one_line_inferred,3,approved,
+1201_2021,1378,34.704665,partial_one_line_inferred,3,approved,
+1201_2021,1382,34.805032,partial_one_line_inferred,3,approved,
+1201_2021,1386,34.905128,partial_one_line_inferred,3,approved,
+1201_2021,1390,35.005226,partial_one_line_inferred,3,approved,
+1201_2021,1394,35.105372,partial_one_line_inferred,3,approved,
+1201_2021,1398,35.205387,partial_one_line_inferred,3,approved,
+1201_2021,1402,35.3055,partial_one_line_inferred,3,approved,
+1201_2021,1406,35.405381,partial_one_line_inferred,3,approved,
+1201_2021,1410,35.505409,partial_one_line_inferred,2,approved,
+1201_2021,1414,35.605534,partial_one_line_inferred,2,approved,
+1201_2021,1418,35.705693,partial_one_line_inferred,2,approved,
+1201_2021,1422,35.807184,partial_one_line_inferred,2,approved,
+1201_2021,1426,35.905779,partial_one_line_inferred,2,approved,
+1201_2021,1430,36.005791,partial_one_line_inferred,2,approved,
+1201_2021,1438,36.205906,partial_one_line_inferred,2,approved,
+1201_2021,1442,36.306112,partial_one_line_inferred,2,approved,
+1201_2022,0,0.0,full_one_line_inferred,7,approved,
+1201_2022,5,0.120016,full_one_line_inferred,7,approved,
+1201_2022,9,0.220235,full_one_line_inferred,7,approved,
+1201_2022,13,0.320128,partial_one_line_inferred,6,approved,
+1201_2022,17,0.420088,partial_one_line_inferred,6,approved,
+1201_2022,21,0.520243,full_one_line_inferred,7,approved,
+1201_2022,25,0.620401,partial_one_line_inferred,6,approved,
+1201_2022,29,0.720449,full_one_line_inferred,7,approved,
+1201_2022,33,0.820456,full_one_line_inferred,7,approved,
+1201_2022,37,0.920315,partial_one_line_inferred,6,approved,
+1201_2022,41,1.020466,partial_one_line_inferred,6,approved,
+1201_2022,45,1.120386,partial_one_line_inferred,6,approved,
+1201_2022,49,1.220656,full_one_line_inferred,7,approved,
+1201_2022,52,1.301456,full_one_line_inferred,7,approved,
+1201_2022,57,1.420897,partial_two_lines,4,approved,
+1201_2022,61,1.521004,full_one_line_inferred,7,approved,
+1201_2022,65,1.621194,full_one_line_inferred,7,approved,
+1201_2022,149,3.722221,full_one_line_inferred,7,rejected,hold: single line identity ambiguous near pipe
+1201_2022,169,4.222521,full_one_line_inferred,7,rejected,hold: single line identity ambiguous near pipe
+1201_2022,173,4.322574,full_one_line_inferred,7,rejected,hold: single line identity ambiguous near pipe
+1201_2022,177,4.422558,full_one_line_inferred,7,rejected,hold: single line identity ambiguous near pipe
+1201_2022,337,8.42488,partial_one_line_inferred,4,approved,
+1201_2022,352,8.800012,partial_one_line_inferred,3,approved,
+1201_2022,356,8.900048,partial_one_line_inferred,3,approved,
+1201_2022,360,9.000298,partial_one_line_inferred,3,approved,
+1201_2022,364,9.100348,partial_one_line_inferred,3,approved,
+1201_2022,368,9.20028,partial_one_line_inferred,3,approved,
+1201_2022,372,9.300414,partial_one_line_inferred,3,approved,
+1201_2022,376,9.400264,partial_one_line_inferred,3,approved,
+1201_2022,380,9.500432,partial_one_line_inferred,3,approved,
+1201_2022,384,9.600619,partial_one_line_inferred,3,approved,
+1201_2022,388,9.700751,partial_one_line_inferred,3,approved,
+1201_2022,392,9.800567,partial_one_line_inferred,3,approved,
+1201_2022,396,9.901035,partial_one_line_inferred,2,approved,
+1201_2022,400,10.00132,partial_one_line_inferred,2,approved,
+1201_2022,404,10.100805,partial_one_line_inferred,2,approved,
+1201_2022,408,10.200679,partial_one_line_inferred,2,approved,
+1201_2022,412,10.3011,partial_one_line_inferred,2,approved,
+1201_2022,416,10.401135,partial_one_line_inferred,2,approved,
+1201_2022,420,10.500914,partial_one_line_inferred,2,approved,
+1201_2022,424,10.60107,partial_one_line_inferred,2,approved,
+1201_2022,668,16.704561,partial_one_line_inferred,3,approved,
+1201_2022,672,16.804546,partial_one_line_inferred,3,approved,
+1201_2022,676,16.904745,partial_one_line_inferred,5,approved,
+1201_2022,680,17.00413,partial_one_line_inferred,2,approved,
+1201_2022,684,17.104304,partial_one_line_inferred,5,approved,
+1201_2022,688,17.204506,full_one_line_inferred,7,approved,
+1201_2022,692,17.304444,full_one_line_inferred,7,approved,
+1201_2022,696,17.404605,full_one_line_inferred,7,approved,
+1201_2022,700,17.505049,full_one_line_inferred,7,approved,
+1201_2022,704,17.605231,partial_one_line_inferred,5,approved,
+1201_2022,708,17.705346,full_one_line_inferred,7,approved,
+1201_2022,712,17.805164,full_one_line_inferred,7,approved,
+1201_2022,716,17.905001,full_one_line_inferred,7,approved,
+1201_2022,720,18.005005,full_one_line_inferred,7,approved,
+1201_2022,724,18.105179,full_one_line_inferred,7,approved,
+1201_2022,728,18.204837,full_one_line_inferred,7,approved,
+1201_2022,732,18.305056,full_one_line_inferred,7,approved,
+1201_2022,736,18.405226,full_one_line_inferred,7,approved,
+1201_2022,740,18.505404,full_one_line_inferred,7,approved,
+1201_2022,744,18.605183,full_two_lines,7,approved,
+1201_2022,748,18.705657,full_one_line_inferred,7,approved,
+1201_2022,752,18.805688,full_one_line_inferred,7,approved,
+1201_2022,756,18.905558,full_two_lines,7,approved,
+1201_2022,760,19.005773,full_two_lines,7,approved,
+1201_2022,764,19.105971,full_two_lines,7,approved,
+1201_2022,768,19.206016,full_two_lines,7,approved,
+1201_2022,772,19.305384,partial_two_lines,6,approved,
+1201_2022,776,19.405487,full_two_lines,7,approved,
+1201_2022,780,19.505917,full_two_lines,7,approved,
+1201_2022,784,19.606324,full_two_lines,7,approved,
+1201_2022,788,19.706327,full_two_lines,7,approved,
+1201_2022,792,19.806252,full_two_lines,7,approved,
+1201_2022,796,19.906218,full_two_lines,7,approved,
+1201_2022,800,20.007173,full_two_lines,7,approved,
+1201_2022,804,20.106997,full_two_lines,7,approved,
+1201_2022,808,20.206359,full_two_lines,7,approved,
+1201_2022,812,20.306521,full_two_lines,7,approved,
+1201_2022,816,20.406496,full_two_lines,7,approved,
+1201_2022,820,20.506591,full_two_lines,7,approved,
+1201_2022,824,20.606209,full_two_lines,7,approved,
+1201_2022,828,20.706201,full_two_lines,7,approved,
+1201_2022,832,20.806512,full_two_lines,7,approved,
+1201_2022,836,20.9064,full_two_lines,7,approved,
+1201_2022,840,21.006869,full_two_lines,7,approved,
+1201_2022,844,21.106877,full_two_lines,7,approved,
+1201_2022,848,21.20695,full_two_lines,7,approved,
+1201_2022,852,21.306457,full_two_lines,7,approved,
+1201_2022,856,21.406895,full_two_lines,7,approved,
+1201_2022,860,21.507045,full_two_lines,7,approved,
+1201_2022,864,21.606796,full_two_lines,7,approved,
+1201_2022,868,21.706753,full_two_lines,7,approved,
+1201_2022,872,21.806795,full_two_lines,7,approved,
+1201_2022,876,21.907189,full_two_lines,7,approved,
+1201_2022,880,22.007422,full_two_lines,7,approved,
+1201_2022,884,22.106962,full_two_lines,7,approved,
+1201_2022,888,22.207467,full_two_lines,7,approved,
+1201_2022,892,22.307677,full_two_lines,7,approved,
+1201_2022,896,22.407621,full_two_lines,7,approved,
+1201_2022,900,22.507964,full_two_lines,7,approved,
+1201_2022,904,22.607602,full_two_lines,7,approved,
+1201_2022,908,22.70775,full_two_lines,7,approved,
+1201_2022,912,22.807798,full_two_lines,7,approved,
+1201_2022,916,22.907856,full_two_lines,7,approved,
+1201_2022,920,23.007956,full_two_lines,7,approved,
+1201_2022,924,23.107997,full_two_lines,7,approved,
+1201_2022,928,23.20812,full_two_lines,7,approved,
+1201_2022,932,23.308067,full_two_lines,7,approved,
+1201_2022,936,23.408495,full_two_lines,7,approved,
+1201_2022,940,23.508127,full_two_lines,7,approved,
+1201_2022,944,23.608152,full_two_lines,7,approved,
+1201_2022,948,23.707925,full_two_lines,7,approved,
+1201_2022,952,23.808288,full_two_lines,7,approved,
+1201_2022,956,23.90807,full_two_lines,7,approved,
+1201_2022,960,24.007954,full_two_lines,7,approved,
+1201_2022,964,24.108152,full_two_lines,7,approved,
+1201_2022,968,24.208143,full_one_line_inferred,7,approved,
+1201_2022,972,24.308344,full_one_line_inferred,7,approved,
+1201_2022,976,24.408266,full_one_line_inferred,7,approved,
+1201_2022,980,24.508575,full_one_line_inferred,7,approved,
+1201_2022,984,24.608579,full_one_line_inferred,7,approved,
+1201_2022,988,24.708404,full_one_line_inferred,7,approved,
+1201_2022,992,24.809018,full_one_line_inferred,7,approved,
+1201_2022,996,24.908907,full_one_line_inferred,7,approved,
+1201_2022,1000,25.009186,partial_one_line_inferred,6,approved,
+1201_2022,1004,25.109245,partial_one_line_inferred,6,approved,
+1201_2022,1008,25.209219,partial_one_line_inferred,5,approved,
+1201_2022,1012,25.309181,partial_one_line_inferred,5,approved,
+1201_2022,1016,25.409443,partial_one_line_inferred,5,approved,
+1201_2022,1020,25.509549,partial_one_line_inferred,5,approved,
+1201_2022,1024,25.609494,partial_one_line_inferred,5,approved,
+1201_2022,1028,25.709296,partial_one_line_inferred,5,approved,
+1201_2022,1032,25.809767,partial_one_line_inferred,5,approved,
+1201_2022,1036,25.909437,partial_one_line_inferred,4,approved,
+1201_2022,1040,26.009228,partial_one_line_inferred,4,approved,
+1201_2022,1044,26.110096,partial_one_line_inferred,4,approved,
+1201_2022,1048,26.209821,partial_one_line_inferred,4,approved,
+1201_2022,1056,26.409902,partial_one_line_inferred,4,approved,
+1201_2022,1060,26.510263,partial_one_line_inferred,4,approved,
+1201_2022,1064,26.609916,partial_one_line_inferred,4,approved,
+1201_2022,1068,26.709955,partial_one_line_inferred,3,approved,
+1201_2022,1072,26.81036,partial_one_line_inferred,3,approved,
+1201_2022,1080,27.010129,partial_one_line_inferred,3,approved,
+1201_2022,1088,27.210296,partial_one_line_inferred,2,approved,
+1201_2022,1092,27.311135,partial_one_line_inferred,2,approved,
+1201_2022,1104,27.610161,full_one_line_inferred,7,rejected,"curve fit pulled by pole, center off"
+1201_2022,1336,33.413674,full_one_line_inferred,7,rejected,pipe
+1201_2023,488,12.206525,full_one_line_inferred,7,rejected,overexposed/crossing perpendicular tape
+1201_2023,492,12.306952,full_one_line_inferred,7,rejected,overexposed/crossing perpendicular tape
+1201_2023,496,12.406682,full_one_line_inferred,7,rejected,overexposed/crossing perpendicular tape
+1201_2023,512,12.806653,partial_one_line_inferred,5,rejected,overexposed/crossing perpendicular tape
+1201_2023,516,12.907088,partial_one_line_inferred,3,rejected,overexposed/crossing perpendicular tape
+1201_2023,520,13.006703,partial_one_line_inferred,3,rejected,overexposed/crossing perpendicular tape
+1201_2023,544,13.607851,partial_one_line_inferred,2,approved,
+1201_2023,548,13.707492,partial_one_line_inferred,4,approved,
+1201_2023,552,13.807511,partial_two_lines,4,rejected,second line is person leg
+1201_2023,556,13.907233,partial_one_line_inferred,6,approved,
+1201_2023,560,14.008039,partial_one_line_inferred,6,approved,
+1201_2023,564,14.107615,partial_one_line_inferred,6,approved,
+1201_2023,568,14.207666,partial_one_line_inferred,6,approved,
+1201_2023,572,14.307892,partial_one_line_inferred,6,approved,
+1201_2023,576,14.407831,partial_one_line_inferred,5,approved,
+1201_2023,580,14.507848,partial_one_line_inferred,5,approved,
+1201_2023,584,14.607995,partial_one_line_inferred,6,approved,
+1201_2023,588,14.709416,partial_one_line_inferred,6,approved,
+1201_2023,592,14.808062,partial_one_line_inferred,6,approved,
+1201_2023,596,14.907746,full_one_line_inferred,7,approved,
+1201_2023,600,15.007765,full_one_line_inferred,7,approved,
+1201_2023,604,15.10764,partial_one_line_inferred,6,approved,
+1201_2023,608,15.207716,full_one_line_inferred,7,approved,
+1201_2023,612,15.308109,full_one_line_inferred,7,approved,
+1201_2023,616,15.409013,full_one_line_inferred,7,approved,
+1201_2023,620,15.508048,partial_one_line_inferred,6,approved,
+1201_2023,624,15.608185,partial_one_line_inferred,6,approved,
+1201_2023,628,15.708167,partial_one_line_inferred,6,approved,
+1201_2023,632,15.80829,partial_one_line_inferred,6,approved,
+1201_2023,636,15.908192,partial_one_line_inferred,6,approved,
+1201_2023,640,16.008287,partial_one_line_inferred,6,approved,
+1201_2023,644,16.108756,partial_one_line_inferred,6,approved,
+1201_2023,648,16.208468,partial_one_line_inferred,6,approved,
+1201_2023,652,16.308519,partial_one_line_inferred,6,approved,
+1201_2023,656,16.408469,partial_one_line_inferred,6,approved,
+1201_2023,660,16.508541,partial_one_line_inferred,5,approved,
+1201_2023,664,16.609103,partial_one_line_inferred,6,approved,
+1201_2023,668,16.709444,partial_one_line_inferred,6,approved,
+1201_2023,672,16.809183,partial_one_line_inferred,6,approved,
+1201_2023,676,16.909199,partial_one_line_inferred,6,approved,
+1201_2023,680,17.00922,partial_one_line_inferred,6,approved,
+1201_2023,684,17.110625,partial_one_line_inferred,6,approved,
+1201_2023,688,17.209429,partial_one_line_inferred,6,approved,
+1201_2023,692,17.309266,partial_one_line_inferred,5,approved,
+1201_2023,696,17.409084,partial_one_line_inferred,5,approved,
+1201_2023,700,17.509227,partial_two_lines,4,approved,
+1201_2023,704,17.609482,partial_two_lines,3,approved,
+1201_2023,708,17.709891,partial_two_lines,3,approved,
+1201_2023,712,17.809704,partial_two_lines,3,approved,
+1201_2023,716,17.909781,partial_two_lines,3,approved,
+1201_2023,720,18.009851,partial_two_lines,4,approved,
+1201_2023,724,18.109615,partial_two_lines,6,approved,
+1201_2023,728,18.209726,partial_two_lines,5,approved,
+1201_2023,732,18.309859,partial_two_lines,5,approved,
+1201_2023,736,18.409879,partial_two_lines,5,approved,
+1201_2023,740,18.509993,partial_two_lines,5,approved,
+1201_2023,744,18.609993,partial_two_lines,4,approved,
+1201_2023,748,18.710123,partial_two_lines,4,approved,
+1201_2023,752,18.810548,partial_two_lines,4,approved,
+1201_2023,756,18.910098,partial_two_lines,4,approved,
+1201_2023,760,19.010074,partial_two_lines,4,approved,
+1201_2023,764,19.110215,partial_two_lines,4,approved,
+1201_2023,768,19.210197,partial_two_lines,4,approved,
+1201_2023,772,19.310409,partial_two_lines,4,approved,
+1201_2023,776,19.410281,partial_two_lines,4,approved,
+1201_2023,780,19.510479,partial_two_lines,4,approved,
+1201_2023,784,19.61049,partial_two_lines,4,approved,
+1201_2023,788,19.710488,partial_two_lines,4,approved,
+1201_2023,792,19.810681,partial_two_lines,4,approved,
+1201_2023,796,19.910903,partial_two_lines,3,approved,
+1201_2023,800,20.010805,partial_two_lines,3,approved,
+1201_2023,804,20.110876,partial_two_lines,3,approved,
+1201_2023,808,20.210833,partial_two_lines,3,approved,
+1201_2023,812,20.311062,partial_two_lines,2,approved,
+1201_2023,816,20.411066,partial_two_lines,3,approved,
+1201_2023,820,20.511246,partial_two_lines,3,approved,
+1201_2023,824,20.611202,partial_two_lines,3,approved,
+1201_2023,828,20.711343,partial_two_lines,3,approved,
+1201_2023,832,20.811592,partial_two_lines,3,approved,
+1201_2023,836,20.911444,partial_two_lines,3,approved,
+1201_2023,840,21.0116,partial_two_lines,3,approved,
+1201_2023,844,21.111618,partial_two_lines,3,approved,
+1201_2023,848,21.211466,partial_two_lines,3,approved,
+1201_2023,852,21.311494,partial_two_lines,3,approved,
+1201_2023,856,21.411583,partial_two_lines,3,approved,
+1201_2023,860,21.511692,partial_two_lines,3,approved,
+1201_2023,864,21.611699,partial_two_lines,3,approved,
+1201_2023,868,21.711847,partial_two_lines,2,approved,
+1201_2023,872,21.811989,partial_two_lines,3,approved,
+1201_2023,876,21.912068,partial_two_lines,3,approved,
+1201_2023,880,22.011964,partial_two_lines,3,approved,
+1201_2023,884,22.112154,partial_two_lines,3,approved,
+1201_2023,888,22.212568,partial_two_lines,2,approved,
+1201_2023,892,22.312174,partial_two_lines,2,approved,
+1201_2023,896,22.41264,partial_two_lines,3,approved,
+1201_2023,900,22.512603,partial_two_lines,2,approved,
+1201_2023,904,22.612357,partial_two_lines,2,approved,
+1201_2023,908,22.712432,partial_two_lines,2,approved,
+1201_2023,916,22.912681,partial_one_line_inferred,2,approved,
+1201_2023,924,23.112642,partial_one_line_inferred,2,approved,
+1201_2023,3395,84.92185,full_one_line_inferred,7,rejected,"overexposed, person handling car"
+1201_2024,1616,40.422171,partial_one_line_inferred,3,approved,
+1201_2024,1620,40.522233,partial_one_line_inferred,3,approved,
+1201_2024,1624,40.622223,partial_one_line_inferred,3,approved,
+1201_2024,1628,40.722097,partial_one_line_inferred,2,approved,
+1201_2024,1632,40.822225,partial_one_line_inferred,3,approved,
+1201_2024,1636,40.922148,partial_one_line_inferred,3,approved,
+1201_2024,1640,41.02225,partial_one_line_inferred,3,approved,
+1201_2024,1828,45.724589,full_one_line_inferred,7,approved,
+1201_2024,1832,45.824834,full_one_line_inferred,7,approved,
+1201_2024,1836,45.925237,partial_one_line_inferred,3,approved,
+1201_2024,1840,46.024717,full_one_line_inferred,7,approved,
+1201_2024,1844,46.124736,full_two_lines,7,approved,
+1201_2024,1848,46.224927,full_one_line_inferred,7,approved,
+1201_2024,1852,46.324817,full_one_line_inferred,7,approved,
+1201_2024,1855,46.400116,full_two_lines,7,approved,
+1201_2024,1859,46.500044,full_two_lines,7,approved,
+1201_2024,1863,46.600096,full_two_lines,7,approved,
+1201_2024,1867,46.700066,full_two_lines,7,approved,
+1201_2024,1871,46.800247,full_two_lines,7,approved,
+1201_2024,1875,46.900266,full_two_lines,7,approved,
+1201_2024,1879,47.000381,full_two_lines,7,approved,
+1201_2024,1883,47.100474,full_one_line_inferred,7,approved,
+1201_2024,1887,47.200512,full_one_line_inferred,7,approved,
+1201_2024,1891,47.300841,full_one_line_inferred,7,approved,
+1201_2024,1895,47.400723,partial_one_line_inferred,5,approved,
+1201_2024,1899,47.500672,full_two_lines,7,approved,
+1201_2024,1903,47.600612,partial_one_line_inferred,5,approved,
+1201_2024,1907,47.700695,partial_one_line_inferred,4,approved,
+1201_2024,1915,47.900924,partial_two_lines,6,rejected,"pole pixels / tape corner, center wrong"
+1201_2024,1923,48.100939,full_one_line_inferred,7,rejected,"pole pixels / tape corner, center wrong"
+1201_2024,1935,48.401209,full_one_line_inferred,7,rejected,"pole pixels / tape corner, center wrong"
+1201_2024,2015,50.402372,partial_one_line_inferred,5,rejected,"overexposed floor, people/hand near car"
+1201_2024,2019,50.502273,partial_one_line_inferred,6,rejected,"overexposed floor, people/hand near car"
+1201_2024,2023,50.602588,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2027,50.702873,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2031,50.80631,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2035,50.90277,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2039,51.002943,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2043,51.102635,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2047,51.202868,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2051,51.303015,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2055,51.403509,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2059,51.503789,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2063,51.603032,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2067,51.703156,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2071,51.803503,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2075,51.903539,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2079,52.004418,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2083,52.103283,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2087,52.203559,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2091,52.303961,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2095,52.403412,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2099,52.503719,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2103,52.603935,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2107,52.703725,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2111,52.803766,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2143,53.604508,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2147,53.704234,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2151,53.804203,partial_one_line_inferred,6,rejected,"overexposed floor, people/hand near car"
+1201_2024,2155,53.904366,partial_one_line_inferred,6,rejected,"overexposed floor, people/hand near car"
+1201_2024,2159,54.004418,partial_one_line_inferred,6,rejected,"overexposed floor, people/hand near car"
+1201_2024,2163,54.10452,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2167,54.204508,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2171,54.30459,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2175,54.404547,partial_two_lines,5,rejected,"overexposed floor, people/hand near car"
+1201_2024,2179,54.504536,partial_one_line_inferred,6,rejected,"overexposed floor, people/hand near car"
+1201_2024,2183,54.607156,partial_one_line_inferred,5,rejected,"overexposed floor, people/hand near car"
+1201_2024,2187,54.704827,partial_one_line_inferred,4,rejected,"overexposed floor, people/hand near car"
+1201_2024,2191,54.805673,partial_one_line_inferred,4,rejected,"overexposed floor, people/hand near car"
+1201_2024,2195,54.905095,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2199,55.005013,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2203,55.105224,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2207,55.204978,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2211,55.305127,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2215,55.40517,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2219,55.506067,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2227,55.705419,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2231,55.805455,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2235,55.905519,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2239,56.005678,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2243,56.105787,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2247,56.205951,full_one_line_inferred,7,rejected,"overexposed floor, people/hand near car"
+1201_2024,2251,56.305918,partial_one_line_inferred,4,rejected,"overexposed floor, people/hand near car"
+1201_2024,2255,56.40596,partial_one_line_inferred,2,rejected,"overexposed floor, people/hand near car"
+1201_2025,0,0.0,full_two_lines,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,5,0.122616,full_two_lines,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,13,0.322688,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,49,1.222979,partial_one_line_inferred,5,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,748,18.708189,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1040,26.012145,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1076,26.915591,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1112,27.812859,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1116,27.913072,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1120,28.013331,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1124,28.113088,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1148,28.713384,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1152,28.813446,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1156,28.913477,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1160,29.0135,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1164,29.113576,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1168,29.213512,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1172,29.313523,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1188,29.714075,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1192,29.814136,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1196,29.914012,full_one_line_inferred,7,rejected,"hand on car, sign, perpendicular corner tape"
+1201_2025,1216,30.414128,partial_one_line_inferred,2,approved,
+1201_2025,1220,30.514037,partial_one_line_inferred,4,approved,
+1201_2025,1224,30.614158,partial_one_line_inferred,5,approved,
+1201_2025,1228,30.714139,partial_one_line_inferred,4,approved,
+1201_2025,1232,30.814239,partial_one_line_inferred,5,approved,
+1201_2025,1236,30.914228,partial_one_line_inferred,6,approved,
+1201_2025,1240,31.014371,partial_one_line_inferred,6,approved,
+1201_2025,1244,31.114391,partial_two_lines,5,approved,
+1201_2025,1248,31.214485,partial_two_lines,5,approved,
+1201_2025,1252,31.314624,partial_two_lines,5,approved,
+1201_2025,1256,31.414712,partial_two_lines,5,approved,
+1201_2025,1260,31.514757,partial_two_lines,6,approved,
+1201_2025,1264,31.614879,partial_two_lines,6,approved,
+1201_2025,1268,31.714978,partial_two_lines,6,approved,
+1201_2025,1272,31.814937,full_two_lines,7,approved,
+1201_2025,1276,31.914789,partial_two_lines,6,approved,
+1201_2025,1280,32.014877,partial_two_lines,6,approved,
+1201_2025,1284,32.115042,partial_two_lines,6,approved,
+1201_2025,1288,32.215084,partial_two_lines,6,approved,
+1201_2025,1292,32.315124,full_one_line_inferred,7,approved,
+1201_2025,1296,32.415087,full_one_line_inferred,7,approved,
+1201_2025,1300,32.5152,partial_one_line_inferred,6,approved,
+1201_2025,1304,32.615407,partial_one_line_inferred,6,approved,
+1201_2025,1308,32.715515,partial_one_line_inferred,6,approved,
+1201_2025,1312,32.815693,full_one_line_inferred,7,approved,
+1201_2025,1316,32.915597,partial_one_line_inferred,6,approved,
+1201_2025,1320,33.015864,partial_one_line_inferred,1,approved,
+1201_2025,1904,47.623716,full_one_line_inferred,7,rejected,pipe/overexposed

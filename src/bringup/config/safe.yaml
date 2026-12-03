@@ -29,7 +29,7 @@ lane_detector:
     hsv_low: [20, 80, 80]     # 현장 사진으로 튜닝
     hsv_high: [35, 255, 255]  # 현장 사진으로 튜닝
     min_pixels: 200
-    lane_width_m: 1.75        # 임시: 시연 차선 폭 예상 1.5~2.0 m 의 가운데. 좌우 테이프 중심 사이를 실측해 고친다
+    lane_width_m: 1.17        # 12/01 bag BEV 126장의 테이프 중심 간격 중앙값 (p10 1.03, p90 1.25). training/week13/RESULTS_1201.md
     # 1.0~2.5 m 의 7점. 1124_2123 으로 추정한 카메라 값(pitch 6.45°, 높이 0.221 m)에서 지면은 0.61 m 부터,
     # 양쪽 테이프는 폭 1.5 m 차선에서 1.04 m, 2.0 m 차선에서 1.32 m 부터 보인다 (0.3 m 치우치면 1.36~1.63 m).
     # 보이기 전의 점은 중심선을 차 쪽으로 늘려서 구한다. 2.5 m 에서도 가로 1 px 가 0.9 cm 라 충분하다.
@@ -43,41 +43,143 @@ lane_model:
     trt_fp16: true
     max_dist_ratio: 2.0
 
-wall_follow:
+# LiDAR 구간은 계획(local_planner)과 추종(control)으로 나뉜다.
+#   wall_planner, gap_planner: 스캔 → 목표점과 clearance (/path_wall, /path_gap)
+#   wall_follow,  gap_follow : 목표점 → 조향각과 속도 (/drive_wall, /drive_gap). 둘 다 TrackParams
+#   속도 = min(clearance 로 정한 속도, 조향각 표의 속도)
+# lidar_x 는 planner 두 곳이 같아야 한다 (test_config.py 가 검사). mount.yaml 의 LiDAR 위치와 맞춘다.
+
+wall_planner:
   ros__parameters:
     theta_deg: 50.0
     lookahead: 0.5
     beam_window_deg: 3.0
     max_wall_dist: 1.5        # 실측: 트랙 폭보다 조금 넓게
     half_width: 0.6           # 실측: 트랙 폭의 절반
-    corner_front_dist: 2.0    # 실측: 트랙 폭 + 최소 회전 반경 + 여유
-    kp: 1.0
+    corner_front_dist: 1.5    # 통로 방향(heading_gain)이 먼저 꺾는다. 2.0 이면 코너 안쪽 덕트에 4 cm 까지 붙어 AEB (2026-12-02 시뮬)
+    lidar_x: 0.27
+    # 통로 방향(양쪽 벽 각도의 평균)으로 목표점을 돌린다. 꺾임 앞에서 미리 꺾는다 (2026-12-02 시뮬 꺾임 정지).
+    # 실차에서 직선 통로가 출렁이면 줄인다. 0이면 예전 방식(정면 목표점)이다.
+    heading_gain: 1.0
+    max_heading_deg: 45.0     # 드롭아웃으로 α 가 튈 때 대비
+
+wall_follow:
+  ros__parameters:
+    steer_mode: pursuit       # pursuit | pid. pid 는 예전 방식(center_error 에 PID). 문제가 생기면 pid 로 되돌린다
+    max_steer_deg: 20.0
+    wheelbase: 0.323          # 실측. vesc.yaml 과 같은 값
+    lookahead_max: 1.3        # 후륜축 기준. 벽 목표점(lidar_x + lookahead ≈ 0.77 m)보다 멀다
+    kp: 1.0                   # kp~i_limit 은 pid 에서만 쓴다
     ki: 0.0
     kd: 0.1
     i_limit: 0.2
-    max_steer_deg: 20.0
+    min_speed: 0.4            # 앞 벽(코너)이 slow_dist 이내면
+    max_speed: 1.0
+    slow_dist: 0.8
+    fast_dist: 2.5
     steer_breaks_deg: [10.0, 20.0]
     speeds: [1.0, 0.7, 0.4]   # Lab 3 시작값(1.5, 1.0, 0.5)보다 낮게 시작
+    lost_speed: 0.4           # 양쪽 벽이 다 없을 때. 곧고 느리게 가며 mode_manager 판단을 기다린다
 
-gap_follow:
+gap_planner:
   ros__parameters:
-    steer_mode: angle
-    wheelbase: 0.323          # 실측. vesc.yaml, lane_follow.wheelbase 와 같은 값 (steer_mode: pursuit 에서만 쓴다)
-    lidar_x: 0.27
-    pursuit_max_dist: 1.0
     fov_deg: 180.0
     max_range: 3.0
     window: 3                 # 키우면 경계가 번진다. disparity_threshold 도 같이 낮춘다
     bubble_radius: 0.3
     disparity_threshold: 0.2  # window=3 이면 약 0.6 m 이상의 점프를 경계로 잡는다
-    half_width: 0.2           # 실측: 차 반폭 + 여유
+    half_width: 0.3           # 차 반폭 0.155 + 여유. mode_manager.ttc_half_width 보다 넓어야 박스 옆을 지날 때 AEB 가 안 걸린다
     depth_ratio: 0.9
     front_half_deg: 10.0
+    lidar_x: 0.27
+
+gap_follow:
+  ros__parameters:
+    steer_mode: pursuit
+    max_steer_deg: 20.0
+    wheelbase: 0.323          # 실측. vesc.yaml 과 같은 값
+    lookahead_max: 1.3        # 후륜축 기준. 예전 "LiDAR 에서 1.0 m" 와 비슷하다
+    kp: 0.0                   # pid 에서만 쓴다
+    ki: 0.0
+    kd: 0.0
+    i_limit: 0.0
     min_speed: 0.4
     max_speed: 1.0
     slow_dist: 0.8
     fast_dist: 2.5
-    max_steer_deg: 20.0
+    steer_breaks_deg: [10.0, 20.0]
+    speeds: [1.0, 0.7, 0.4]   # 크게 꺾을 때도 감속한다
+    lost_speed: 0.0           # 틈이 없으면 선다
+
+# DWA + 코스 기억 (라이다 담당, 2026-12-03). stack.launch.py planner:=dwa 일 때만 뜬다 (기본은 wall_planner + gap_planner).
+#   스캔 → 실제로 그릴 수 있는 원호 중 하나 → 목표점 (/path_dwa). wall_follow, gap_follow 가 그 목표점을 따라간다.
+#   코스 기억은 course:=ccw|cw 로 켠다 (config/course_ccw.yaml, course_cw.yaml 의 legs). 여기 기본은 꺼짐.
+#   시뮬 근거: 개인 레포 andong0620/f1tenth_project 브랜치 dwa 의 docs/course_sim.md
+dwa_planner:
+  ros__parameters:
+    # 차량. max_steer_*_deg 는 "실제로 나오는" 값을 쓴다 (계획이 못 도는 원호를 고르지 않게).
+    # 지금 오른쪽은 서보 상한 0.85 때문에 약 13° (TODO/week14_CONTROL.md 1-1, 12/1 bag 자이로로 확인).
+    # 혼을 다시 맞춰 오른쪽이 늘면 여기도 고친다.
+    wheelbase: 0.323
+    lidar_x: 0.27             # wall_planner, gap_planner 와 같아야 한다 (test_config.py)
+    max_steer_left_deg: 20.0
+    max_steer_right_deg: 13.0
+    body_circles_x: [0.06, 0.17, 0.28]   # 후륜축 기준. 차 뒤 0.08 ~ 앞끝(lidar_x + 0.15) 을 덮는다
+    body_radius: 0.16         # 차폭 0.288 의 절반 + 1.6 cm
+    # 후보 원호
+    n_steer: 15
+    n_branch: 7
+    commit_dist: 0.6          # 1단 원호 (m)
+    horizon: 1.8              # 1단 + 2단 (m). 오른쪽 13° 로 0.5 m 비키는 데 전진 약 1.4 m
+    step: 0.05
+    latency: 0.25             # 명령 → 바퀴 (s). 11/24 bag 0.2~0.3 s
+    max_steer_rate_deg: 180.0
+    plan_speed: 0.7           # odom 이 없을 때 지연 구간 길이 계산용
+    # 스캔 → 장애물 점
+    max_range: 3.0
+    unknown_range: 2.6        # 무효 빔(검은 덕트)은 이 거리의 벽으로 본다. horizon + 0.45 보다 멀게
+    fov_deg: 240.0
+    voxel: 0.04
+    grid_res: 0.02
+    # 점수
+    clear_cap: 0.4
+    free_cap: 2.5
+    probe_half_width: 0.2
+    w_clear: 1.0
+    w_path: 2.0
+    w_end_free: 1.5
+    w_progress: 0.8
+    w_smooth: 0.3
+    w_goal: 3.0
+    min_free: 0.25            # 고른 원호가 이보다 짧게 막히면 valid=false (추종이 선다)
+    # 출력
+    target_dist: 0.8          # 목표점 = 고른 원호 위 0.8 m. pure pursuit 이 따라가면 같은 곡률
+    front_half_deg: 10.0      # clearance (속도용)
+    # 코스 기억 (core/course.py)
+    look: 2.5
+    snap_turn_deg: 45.0
+    snap_ratio: 0.5
+    snap_window: 2.0
+    snap_hold: 0.3
+    lateral_gain: 0.1
+    heading_gain: 0.1
+    heading_gate_deg: 20.0
+    learn_scale: 0.0          # 켜면 시뮬에서 나빠졌다
+    scale_min: 0.8
+    scale_max: 1.25
+    fix_gain: 0.3
+    fix_window: 3.0
+    fix_gate: 1.5
+    lateral_width_tol: 0.25
+    # 코스 기억 입력
+    use_memory: false         # course:=ccw|cw 가 true 로 덮어쓴다
+    legs: [0.0, 0.0, 0.0]     # course_*.yaml 이 덮어쓴다
+    reset_on_start: false     # 덕트 입구에 차를 두고 시작하면 true (보통은 LANE → WALL 에서 맞춘다)
+    yaw_source: imu           # imu (VESC IMU 자이로) | odom
+    gyro_scale: 0.0174533     # VESC IMU z 는 deg/s (1201_2022 bag: odom 회전 속도의 57.2 배)
+    gyro_bias: 0.0            # 정지 중에 저절로 다시 잰다
+    bias_alpha: 0.02
+    still_speed: 0.02
 
 lane_follow:
   ros__parameters:
@@ -101,6 +203,7 @@ mode_manager:
     n_clear: 5
     n_lane: 5
     n_walls: 5
+    n_lane_lost: 15           # 20 Hz 스캔 기준 0.75초. lane_follow.lost_hold_s(1.0)보다 짧아야 명령이 안 끊긴다
 
     break_dist: 0.1
     break_ratio: 0.05
@@ -115,8 +218,18 @@ mode_manager:
     wall_max_dist: 1.5        # 실측: 트랙 폭보다 조금 넓게
     wall_min_ratio: 0.5
 
-    ttc_fov_deg: 60.0
+    # 덕트 입구: 앞 왼쪽·앞 오른쪽 양쪽에 이 거리 안의 점이 있어야 차선을 잃었을 때 WALL 로 넘어간다
+    ahead_min_deg: 10.0
+    ahead_max_deg: 90.0
+    ahead_max_dist: 1.5       # 실측: 트랙 폭 정도. 입구 0.3 m 앞에서 두 덕트 끝이 0.8~1.2 m
+
+    ttc_fov_deg: 60.0         # LiDAR blind 판정용 정면 시야
     ttc_margin: 0.15          # LiDAR 중심에서 차 앞쪽 돌출부까지 약 0.15 m
+    # TTC 는 지금 조향으로 갈 원호 위, 반폭 ttc_half_width 안의 점만 본다 (core/aeb.py path_ttc).
+    # 옆으로 지나칠 박스·벽 모서리에 서지 않는다 (2026-12-02 시뮬).
+    ttc_half_width: 0.2       # 차 반폭 0.155 + 여유. 0.25 는 좁은 코너 안쪽 덕트(실제로는 안 닿는 점)에 걸렸다
+    wheelbase: 0.323          # 실측. wall_follow 와 같은 값
+    lidar_x: 0.27             # wall_planner, gap_planner 와 같은 값
     ttc_engage_s: 0.6          # 0.4 m/s 바닥 제동 시험에서 확인
     n_aeb_engage: 2           # 20 Hz 스캔 기준 0.1초
     aeb_hold_s: 1.0
@@ -124,6 +237,19 @@ mode_manager:
     aeb_clear_half_width: 0.2 # 실측: 차 반폭 + 여유
     n_aeb_release: 5
     min_valid_ratio: 0.05
+
+    # RECOVER: AEB 로 선 채 앞이 계속 막혀 있으면 짧게 후진한다 (docs/interfaces.md).
+    # 실차는 VESC 후진(음수 속도)을 확인하기 전까지 끈다. sim.yaml 은 켠다.
+    recover_enable: false
+    recover_after_s: 1.5      # aeb_hold_s 보다 길게. 그 사이에 저절로 풀리면 후진하지 않는다
+    recover_speed: 0.4        # min_speed 보다 조금 빠르게
+    recover_dist: 0.3         # 방금 지나온 길만 되돌아간다 (뒤 60° 는 TEA 사각)
+    recover_max_s: 1.5        # 0.3 m / 0.4 m/s 의 두 배. 바퀴가 헛돌거나 odom 이 없을 때의 상한
+    recover_max_tries: 3
+    recover_reset_s: 3.0
+    recover_side_deg: 90.0
+    recover_rear_x: 0.8       # LiDAR → 뒤 범퍼 약 0.37 m + recover_dist + 여유
+    recover_rear_half_width: 0.25  # 차 반폭 + 여유
 
     # 선택된 제어기의 명령이 오면 바로 /drive 로 낸다. 타이머는 명령이 끊겼을 때 STOP 을 내는 감시용이다.
     watchdog_rate_hz: 50.0

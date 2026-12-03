@@ -208,6 +208,94 @@ class TestAeb:
             assert observe.call_count == calls
 
 
+class TestRecover:
+    """AEB 로 선 채 앞이 계속 막혀 있으면 짧게 후진한다 (docs/interfaces.md, core/recover.py)."""
+
+    REAR_BLOCKED_SCAN = raycast(ANGLES, np.vstack([corridor(0.4), box(0.4, 0.0, 0.1, 0.1)]))
+
+    def stuck(self, scan=BLOCKED_SCAN, **overrides):
+        """t=0.05 에 AEB 가 작동하고 그 뒤로 계속 막혀 있는 manager. (manager, 다음 시각)"""
+        manager = forced(recover_enable=True, **overrides)
+        manager.on_command(Mode.WALL, 0.05, 1.0, 0.0)
+        manager.on_odom(1.5, 0.0)
+        manager.on_scan(scan, ANGLES, 0.0)
+        manager.on_scan(scan, ANGLES, 0.05)
+        assert manager.aeb.active
+        return manager, 0.1
+
+    def feed(self, manager, scan, t0, t1, odom):
+        """t0 부터 t1 직전까지 20 Hz 로 스캔·명령·odom 을 넣는다. 마지막 출력을 돌려준다."""
+        out = None
+        for t in np.arange(t0, t1, 0.05):
+            manager.on_odom(odom, t)
+            manager.on_command(Mode.WALL, 0.05, 1.0, t)
+            manager.on_scan(scan, ANGLES, t)
+            out = manager.output(t)
+        return out
+
+    def test_disabled_in_safe_yaml(self):
+        manager = forced()
+        assert manager.p.recover_enable is False
+        manager.on_command(Mode.WALL, 0.05, 1.0, 0.0)
+        manager.on_odom(1.5, 0.0)
+        manager.on_scan(BLOCKED_SCAN, ANGLES, 0.0)
+        manager.on_scan(BLOCKED_SCAN, ANGLES, 0.05)
+        out = self.feed(manager, BLOCKED_SCAN, 0.1, 10.0, 0.0)
+        assert out.mode == Mode.STOP and out.reason == 'aeb'
+
+    def test_waits_then_reverses_with_counter_steer(self):
+        manager, t = self.stuck(recover_after_s=1.5, recover_speed=0.4, max_steer_deg=20.0)
+        out = self.feed(manager, BLOCKED_SCAN, t, 1.5, 0.0)
+        assert out.mode == Mode.STOP and out.reason == 'aeb'
+        out = self.feed(manager, BLOCKED_SCAN, 1.5, 1.65, 0.0)
+        assert out.mode == Mode.RECOVER
+        assert out.speed == pytest.approx(-0.4)
+        # 박스가 정면 가운데라 좌우가 같다 → 왼쪽을 빈 쪽으로 보고, 머리를 왼쪽으로 돌리려 오른쪽(−)으로 꺾는다
+        assert out.steer == pytest.approx(-np.radians(20.0))
+        assert out.reason == 'aeb, try 1/3'
+
+    def test_stops_after_recover_dist_and_waits_again(self):
+        manager, t = self.stuck(recover_after_s=1.5, recover_dist=0.3)
+        self.feed(manager, BLOCKED_SCAN, t, 1.6, 0.0)
+        assert manager.recover.active
+        out = self.feed(manager, BLOCKED_SCAN, 1.6, 2.5, -0.4)  # 0.36 m 넘게 후진
+        assert out.mode == Mode.STOP and out.reason == 'aeb'
+        assert not manager.recover.active and manager.recover.tries == 1
+
+    def test_gives_up_after_max_tries(self):
+        manager, t = self.stuck(recover_max_tries=2)
+        out = self.feed(manager, BLOCKED_SCAN, t, 30.0, -0.4)
+        assert manager.recover.tries == 2
+        assert out.mode == Mode.STOP and out.reason == 'aeb, recover failed 2/2'
+
+    def test_rear_blocked_never_reverses(self):
+        manager, t = self.stuck(scan=self.REAR_BLOCKED_SCAN)
+        out = self.feed(manager, self.REAR_BLOCKED_SCAN, t, 10.0, 0.0)
+        assert out.mode == Mode.STOP and manager.recover.tries == 0
+
+    def test_lost_scan_stops_reversing(self):
+        manager, t = self.stuck(recover_after_s=1.5)
+        self.feed(manager, BLOCKED_SCAN, t, 1.6, 0.0)
+        assert manager.recover.active
+        out = manager.output(2.5)  # 스캔이 0.9 초 끊겼다
+        assert out.mode == Mode.STOP and out.reason == 'no scan' and out.speed == 0.0
+
+    def test_reverses_even_without_controller_command(self):
+        # 후진은 제어기 명령과 상관없다. 제어기 노드가 죽어도 빠져나온다.
+        manager, t = self.stuck(recover_after_s=1.5)
+        for now in np.arange(t, 1.6, 0.05):
+            manager.on_odom(0.0, now)
+            manager.on_scan(BLOCKED_SCAN, ANGLES, now)
+        assert manager.output(1.6).mode == Mode.RECOVER
+
+    def test_returns_to_the_controller_once_clear(self):
+        manager, t = self.stuck(recover_after_s=1.5, transition_s=0.5)
+        self.feed(manager, BLOCKED_SCAN, t, 2.5, -0.4)  # 한 번 후진하고 끝남
+        out = self.feed(manager, CLEAR_SCAN, 2.5, 4.0, 0.0)
+        assert not manager.aeb.active
+        assert out.mode == Mode.WALL and out.speed > 0.0
+
+
 class TestModeTransitionsInManager:
 
     def test_auto_mode_follows_the_fsm(self):

@@ -21,7 +21,7 @@ bringup/
 
 ```text
 race.launch.py ─┬─ drivers.launch.py ── TEA, 카메라, VESC 3개 노드, ackermann_mux, joy, joy_teleop, static TF 2개
-                └─ stack.launch.py ──── scan_filter, lane_detector, (lane_model), wall_follow, gap_follow, lane_follow, mode_manager
+                └─ stack.launch.py ──── scan_filter, lane_detector, (lane_model), wall_planner, gap_planner, wall_follow, gap_follow, lane_follow, mode_manager
 ```
 
 | 언제 | 무엇을 띄우나 |

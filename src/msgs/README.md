@@ -1,6 +1,6 @@
 # msgs
 
-우리 팀이 직접 정의한 ROS 메시지 패키지다. 노드는 없다. 지금은 `LaneState` 하나뿐이다.
+우리 팀이 직접 정의한 ROS 메시지 패키지다. 노드는 없다. `LaneState`(차선 waypoint)와 `LocalPath`(LiDAR 계획의 목표점) 두 개다.
 
 다른 패키지가 모두 Python(`ament_python`)인 것과 달리 이 패키지는 CMake(`ament_cmake`)다. ROS 메시지는 빌드할 때 Python·C++ 코드로 생성되어야 하기 때문이다.
 
@@ -9,7 +9,8 @@
 ```text
 msgs/
 ├── msg/
-│   └── LaneState.msg   차선 waypoint 배열
+│   ├── LaneState.msg   차선 waypoint 배열
+│   └── LocalPath.msg   LiDAR 계획(local_planner)의 목표점과 clearance
 ├── CMakeLists.txt      메시지 코드 생성 설정
 └── package.xml
 ```
@@ -31,10 +32,25 @@ float32[] y            # m, 왼쪽 +. x 와 길이가 같다
 
 waypoint 개수와 거리는 `bringup/config/safe.yaml` 의 `lane_detector.waypoint_dists_m` 이 정한다.
 
+## LocalPath
+
+```text
+std_msgs/Header header   # stamp = 계획에 쓴 스캔의 시각, frame_id = base_link
+bool      valid          # 따라갈 경로가 있는가. false면 x, y 는 비어 있다
+float32[] x              # m, 후륜축(base_link) 기준 전방. 가까운 점부터, 마지막 점이 목표점
+float32[] y              # m, 왼쪽 +. x 와 길이가 같다
+float32   clearance      # m, 정면으로 비어 있는 거리. 속도를 정하는 데 쓴다. 막힌 것이 없으면 inf
+```
+
+| 토픽 | 발행 | 구독 |
+| --- | --- | --- |
+| `/path_wall` | local_planner/wall_planner | control/wall_follow |
+| `/path_gap` | local_planner/gap_planner | control/gap_follow |
+
 ## 메시지를 바꾸려면
 
 1. [docs/interfaces.md](../../docs/interfaces.md) 의 메시지 절을 먼저 고친다.
-2. `msg/LaneState.msg` 를 고친다. 새 `.msg` 파일을 만들면 `CMakeLists.txt` 의 `rosidl_generate_interfaces` 에도 추가한다.
+2. `msg/` 의 `.msg` 파일을 고친다. 새 `.msg` 파일을 만들면 `CMakeLists.txt` 의 `rosidl_generate_interfaces` 에도 추가한다.
 3. 다시 빌드하고 확인한다.
 
 ```bash

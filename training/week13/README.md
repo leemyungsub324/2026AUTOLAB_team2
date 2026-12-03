@@ -148,6 +148,7 @@ ONNX 파일을 만들었다는 것이 TensorRT 변환이나 실제 주행을 검
 ## 5. 실행 결과와 남은 일
 
 이미 실행한 수치와 한계는 [RESULTS.md](RESULTS.md) 및 `results/*.json`을 본다.
+12/01 녹화의 검수 라벨로 학습한 ResNet-18 v3와 U-Net v1은 [RESULTS_1201.md](RESULTS_1201.md)를 본다.
 기록된 v2 실행은 14 epoch에서 조기 종료했고 대체 검증 최적값인 1 epoch를 선택했다.
 수치는 자동 라벨과의 차이이며 실측 주행 오차가 아니다.
 
