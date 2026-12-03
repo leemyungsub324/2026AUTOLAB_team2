@@ -8,7 +8,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from mode_manager.core.aeb import AebLatch, front_distance, path_ttc, valid_ratio
+from mode_manager.core.aeb import (AebLatch, arc_free, front_distance, nearest_clear_steer,
+                                   path_ttc, valid_ratio)
 from mode_manager.core.fsm import Mode, ModeFSM
 from mode_manager.core.observe import observe
 from mode_manager.core.recover import Recovery, free_side, rear_blocked
@@ -94,6 +95,15 @@ class ManagerParams:
     # 속도 상한 = 지금 조향으로 갈 길의 빈 거리 / ttc_cap_s. 박스·코너 앞에서 AEB(ttc_engage_s) 전에 미리 줄인다.
     # ttc_engage_s 보다 크게 둔다. 0 이면 끈다
     ttc_cap_s: float             # s
+    # 속도 명령이 실제 속도(odom)보다 이만큼만 앞서게 한다. 0 이면 끈다.
+    # 1726 bag: RB 를 누르기 전(차는 서 있음)에도 명령이 5 m/s 까지 올라가 있다가 누르는 순간 계단으로 들어갔고,
+    # 줄일 때도 명령 5.0 에서부터 내려와 실제 2.5 m/s 밑으로 내려가기까지 0.4 s 를 헛썼다.
+    speed_lead: float            # m/s
+    # 조향 안전 필터. 요청 조향의 원호가 (지금 속도 × steer_guard_s) 만큼 비어 있지 않으면
+    # 가장 가까운 빈 조향으로 바꾼다 (core/aeb.py nearest_clear_steer). 0 이면 끈다.
+    # ttc_engage_s 보다 조금 크게 두어 AEB 가 걸리기 전에 비켜 간다.
+    steer_guard_s: float         # s
+    steer_guard_step_deg: float  # 후보 조향 간격
 
 
 @dataclass(frozen=True)
@@ -168,6 +178,10 @@ class ModeManager:
         ttc = path_ttc(ranges, angles, self._current_speed(now), curvature,
                        p.ttc_half_width, p.lidar_x, p.ttc_margin)
         front = front_distance(ranges, angles, p.aeb_clear_half_width)
+        if self.aeb.active:
+            # 정면만 보면 직각 코너처럼 "꺾으면 비어 있는" 곳에서 풀리지 않는다. 제어기가 원하는 쪽에서
+            # 가장 가까운 빈 원호도 본다. 풀린 뒤에는 output() 의 조향 필터가 그 원호 쪽으로 꺾는다.
+            front = max(front, self._release_free(ranges, angles))
         aeb_active = self.aeb.update(ttc, front, now)
         if self.recover.active:
             self._step_recovery(ranges, angles, now)
@@ -229,10 +243,11 @@ class ModeManager:
         if now - self._transition_t < self.p.transition_s:
             steer = limit_rate(
                 self._last_steer, steer, np.radians(self.p.max_steer_rate_deg), dt)
+        steer = self._guard_steer(steer, now)
         self._last_steer = steer
         speed = min(speed, self._speed_cap(steer))
         self._last_speed = limit_speed(
-            self._last_speed, float(np.clip(speed, 0.0, self.p.max_speed)),
+            self._ramp_start(now), float(np.clip(speed, 0.0, self.p.max_speed)),
             self.p.min_speed, self.p.max_accel, self.p.max_decel, dt)
         return Output(steer, self._last_speed, self.fsm.mode)
 
@@ -264,9 +279,39 @@ class ModeManager:
         p = self.p
         if p.ttc_cap_s <= 0.0 or self._scan is None:
             return np.inf
-        free = path_ttc(*self._scan, 1.0, np.tan(steer) / p.wheelbase,
-                        p.ttc_half_width, p.lidar_x, p.ttc_margin)
+        free = arc_free(*self._scan, steer, p.wheelbase, p.ttc_half_width, p.lidar_x, p.ttc_margin)
         return free / p.ttc_cap_s
+
+    def _ramp_start(self, now):
+        """속도 변화율 제한의 출발점. 직전 명령이되, 실제 속도 + speed_lead 를 넘지 않는다."""
+        p = self.p
+        if p.speed_lead <= 0.0 or now - self._odom_t > p.odom_timeout_s:
+            return self._last_speed
+        return min(self._last_speed, max(self._odom_speed, 0.0) + p.speed_lead)
+
+    def _guard_steer(self, steer, now):
+        """요청 조향의 원호가 막혀 있으면 가장 가까운 빈 조향으로 바꾼다 (steer_guard_s)."""
+        p = self.p
+        if p.steer_guard_s <= 0.0 or self._scan is None:
+            return steer
+        speed = max(self._current_speed(now), p.min_speed)
+        guarded, _ = nearest_clear_steer(
+            *self._scan, steer, speed * p.steer_guard_s, np.radians(p.max_steer_deg),
+            np.radians(p.steer_guard_step_deg), p.wheelbase, p.ttc_half_width, p.lidar_x, p.ttc_margin)
+        return guarded
+
+    def _release_free(self, ranges, angles):
+        """AEB 해제용: 제어기 요청 조향에서 가장 가까운 빈 원호의 빈 거리 (m). 요청이 없으면 0."""
+        p = self.p
+        command = self._commands.get(self.fsm.mode)
+        if command is None:
+            return 0.0
+        max_steer = np.radians(p.max_steer_deg)
+        steer = float(np.clip(command[0], -max_steer, max_steer))
+        _, free = nearest_clear_steer(
+            ranges, angles, steer, p.aeb_clear_dist, max_steer, np.radians(p.steer_guard_step_deg),
+            p.wheelbase, p.ttc_half_width, p.lidar_x, p.ttc_margin)
+        return free
 
     def _current_speed(self, now):
         """AEB에 쓸 속도. odom이 끊겼으면 선택된 제어기의 명령 속도로 대신한다."""

@@ -400,7 +400,8 @@ class TestSpeedCapByFreePath:
     BOX_SCAN = raycast(ANGLES, np.vstack([corridor(2.0), box(3.0, 0.0, 0.3, 0.3)]))
 
     def drive(self, scan, steer, speed, **overrides):
-        manager = forced(max_speed=5.0, **overrides)
+        # 속도 상한만 본다. 조향 필터(steer_guard_s)는 TestSteerGuard 에서 본다
+        manager = forced(max_speed=5.0, **{'steer_guard_s': 0.0, **overrides})
         manager.on_scan(scan, ANGLES, 0.0)
         manager.on_command(Mode.WALL, steer, speed, 0.0)
         return manager.output(0.0)

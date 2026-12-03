@@ -75,6 +75,51 @@ def path_ttc(ranges, angles, speed, curvature, half_width, lidar_x, margin):
         return float(np.min(gaps) / speed)
 
 
+def arc_free(ranges, angles, steer, wheelbase, half_width, lidar_x, margin):
+    """조향 steer (rad, 왼쪽 +) 로 계속 갈 때 차 앞끝에서 막히기까지의 거리 (m). 안 막히면 inf.
+
+    path_ttc 에 속도 1 을 넣은 것과 같다 (TTC 가 곧 거리).
+    """
+    return path_ttc(ranges, angles, 1.0, np.tan(steer) / wheelbase, half_width, lidar_x, margin)
+
+
+def nearest_clear_steer(ranges, angles, steer, need, max_steer, step, wheelbase, half_width,
+                        lidar_x, margin):
+    """요청 조향에서 가장 가까우면서 빈 거리가 need 이상인 조향을 찾는다 (조향 안전 필터).
+
+    12/3 bag 에서 AEB 15번 중 10번은 요청 조향만 막혀 있었고 몇 도 덜 꺾으면 지나갈 수 있었다.
+    - 1727 17.7 s: 왼쪽 코너 안쪽 덕트에 0.3 m 로 붙은 채 +25° → 안쪽 모서리에 걸림. +10~15° 는 비어 있었다
+    - 1726 5.98 s: 폭 1 m 덕트에서 2.5 m/s 로 가다가 DWA 가 +13° → 0° 는 4.5 m 비어 있었다
+
+    1. 요청 조향이 need 만큼 비어 있으면 그대로 쓴다.
+    2. 아니면 요청에서 step 씩 좌우로 넓혀 가며 처음으로 need 만큼 빈 조향을 고른다.
+       같은 거리면 직진 쪽을 먼저 본다. 후보는 ±max_steer 안.
+    3. 어느 쪽도 없으면 요청 조향을 그대로 돌려준다 (AEB 가 세운다).
+
+    Args:
+        steer: rad, 제어기가 요청한 조향
+        need: m, 차 앞끝에서 이만큼은 비어 있어야 한다
+        max_steer, step: rad
+
+    Returns:
+        (조향 rad, 그 조향의 빈 거리 m)
+    """
+    free = arc_free(ranges, angles, steer, wheelbase, half_width, lidar_x, margin)
+    if free >= need or step <= 0.0:
+        return steer, free
+    toward_zero = -1.0 if steer > 0.0 else 1.0
+    n = int(np.ceil(2.0 * max_steer / step))
+    for k in range(1, n + 1):
+        for sign in (toward_zero, -toward_zero):
+            candidate = steer + sign * k * step
+            if abs(candidate) > max_steer + 1e-9:
+                continue
+            f = arc_free(ranges, angles, candidate, wheelbase, half_width, lidar_x, margin)
+            if f >= need:
+                return float(candidate), f
+    return steer, free
+
+
 def front_distance(ranges, angles, half_width):
     """차 앞의 폭 2×half_width 통로 안에서 가장 가까운 점까지의 x 거리. 없으면 inf."""
     valid = np.isfinite(ranges)

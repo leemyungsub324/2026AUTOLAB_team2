@@ -88,7 +88,9 @@ gap_planner:
     window: 3                 # 키우면 경계가 번진다. disparity_threshold 도 같이 낮춘다
     bubble_radius: 0.3
     disparity_threshold: 0.2  # window=3 이면 약 0.6 m 이상의 점프를 경계로 잡는다
-    half_width: 0.3           # 차 반폭 0.155 + 여유. mode_manager.ttc_half_width 보다 넓어야 박스 옆을 지날 때 AEB 가 안 걸린다
+    # 차 반폭 0.155 + 여유. mode_manager.ttc_half_width 보다 넓어야 박스 옆을 지날 때 AEB 가 안 걸린다.
+    # 12/3: 0.3 → 0.4 (fast 에서 옮김). 1203_1727 5.6 s, 52.7 s: 0.3 으로 박스 옆 0.26 m 를 지나다 바퀴마다 AEB
+    half_width: 0.4
     depth_ratio: 0.9
     front_half_deg: 10.0
     lidar_x: 0.27
@@ -269,3 +271,10 @@ mode_manager:
     transition_s: 0.5
     max_steer_rate_deg: 90.0
     ttc_cap_s: 0.0            # 0 = 끔. fast.yaml 에서 켠다 (빈 거리 / 이 시간 으로 속도 상한)
+    # 속도 명령이 실제 속도(odom)보다 이만큼만 앞선다. 0 = 끔. 1203_1726: RB 를 누르기 전 명령이 이미 5 m/s 라
+    # 누르는 순간 계단으로 들어갔고, 줄일 때도 명령 5.0 부터 내려오느라 0.4 s 를 헛썼다
+    speed_lead: 1.0
+    # 조향 안전 필터: 요청 조향의 원호가 (속도 × steer_guard_s) 만큼 비어 있지 않으면 가장 가까운 빈 조향으로.
+    # ttc_engage_s(0.6) 보다 조금 크게. 0 = 끔. 1203 bag 의 AEB 15번 중 10번이 몇 도 덜 꺾으면 지나갈 수 있었다
+    steer_guard_s: 0.8
+    steer_guard_step_deg: 2.5
