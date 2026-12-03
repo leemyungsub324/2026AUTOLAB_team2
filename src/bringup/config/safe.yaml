@@ -194,7 +194,10 @@ lane_follow:
     lookahead_m: 1.5          # waypoint 1.0~2.5 m 의 가운데쯤. 폭 1.5 m 차선이면 양쪽 테이프가 실제로 보이는 거리
     max_steer_deg: 25.0        # 바닥 실측 왼쪽 끝 24.7° (bag 1203_1654). 오른쪽 25° 는 서보 약 0.98 (servo_max 1.0, 아직 실측 전)
     speed: 0.8
-    lost_hold_s: 1.0          # 실측: 테이프 끝과 파이프 시작 사이 거리 / lost_speed 보다 크게
+    # 실측: 테이프 끝과 파이프 시작 사이 거리 / lost_speed 보다 크게.
+    # 12/3: 1.0 → 2.0. 1203_1727 30.8 s: 덕트를 나와 커브에서 차선을 잃고 −18° 로 0.3 m/s 밖에 못 가다가 1 초 만에
+    # 명령이 끊겨 5 초 섰다. 그곳은 열린 곳이라 라이다 유효 빔이 1 % 라 WALL/GAP 으로 넘길 수도 없다 (fsm.py 주석)
+    lost_hold_s: 2.0
     lost_speed: 0.45          # 12/3: 0.4 → 0.45. mode_manager.min_speed(0.45) 이상이어야 한다 (test_config)
     use_model: true           # 모델 노드가 없으면 저절로 고전 경로만 쓴다
     model_timeout_s: 0.2
@@ -210,7 +213,7 @@ mode_manager:
     n_clear: 5
     n_lane: 5
     n_walls: 5
-    n_lane_lost: 15           # 20 Hz 스캔 기준 0.75초. lane_follow.lost_hold_s(1.0)보다 짧아야 명령이 안 끊긴다
+    n_lane_lost: 15           # 20 Hz 스캔 기준 0.75초. lane_follow.lost_hold_s(2.0)보다 짧아야 명령이 안 끊긴다
 
     break_dist: 0.1
     break_ratio: 0.05
