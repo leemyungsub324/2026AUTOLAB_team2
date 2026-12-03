@@ -265,3 +265,4 @@ mode_manager:
     max_steer_deg: 20.0
     transition_s: 0.5
     max_steer_rate_deg: 90.0
+    ttc_cap_s: 0.0            # 0 = 끔. fast.yaml 에서 켠다 (빈 거리 / 이 시간 으로 속도 상한)

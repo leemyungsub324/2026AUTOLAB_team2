@@ -1,25 +1,44 @@
-# 속도형 프로필. safe.yaml 위에 바꿀 값만 덮어쓴다. 값은 완주를 확보한 뒤 튜닝한다.
+# 속도형 프로필. safe.yaml 위에 바꿀 값만 덮어쓴다. 1차 시도는 safe, 2차 시도는 fast 로 달린다.
+#
+# 2026-12-03 랩타임 단축. 생각: 속도는 "앞에 비어 있는 거리" 로 정하고, 조향각·전방거리 표는 거의 풀어 둔다.
+# - mode_manager.ttc_cap_s: 지금 조향으로 갈 길의 빈 거리 / 1.2 s 를 속도 상한으로 쓴다.
+#   박스·코너 앞에서 AEB(0.6 s)가 걸리기 전에 미리 줄이고, 길이 비면 다시 낸다. 이것이 빨라지는 핵심이다.
+# - gap_planner.half_width 0.3 → 0.4: 0.3 은 두 번째 박스 옆을 1 cm 남기고 지나서 매 바퀴 AEB 로 섰다.
+# 간이 시뮬(autolab_track, 20 Hz 스캔, 지연 0.05 s, 마찰 0.7·1.05) 3바퀴 결과, 한 바퀴:
+#   safe 34 s / 예전 fast 26 s (AEB 2~5회) / 이 fast 17.5 s (AEB 0회)
+#   덕트 직선이 짧아서 wall 최고 속도 3 → 5 m/s 는 0.7 s 만 줄었다. 실차가 불안하면 wall max_speed 부터 3.0 으로 내린다.
+#   바퀴가 명령보다 10% 덜 꺾이면 AEB 가 다시 걸린다 (20~24 s). 조향 보정이 맞는지 먼저 본다.
+# 직각 코너 안쪽으로 붙이는 목표점 이동(인코스)은 시뮬에서 0.1 m 만 줘도 오른쪽 덕트 꺾임에 막혀 넣지 않았다.
 
 wall_follow:
   ros__parameters:
-    speeds: [1.5, 1.0, 0.5]   # Lab 3 시작값
-    min_speed: 0.5
-    max_speed: 1.5
+    max_speed: 5.0
+    min_speed: 1.0            # 아래 slow/fast_dist 와 함께 앞 벽 감속은 사실상 끈다. 감속은 ttc_cap_s 가 맡는다
+    slow_dist: 0.5
+    fast_dist: 1.0
+    speeds: [5.0, 2.5, 1.5]   # 조향 10° 미만 / 10~20° / 20° 이상
     lost_speed: 0.5
 
 gap_follow:
   ros__parameters:
-    min_speed: 0.5
-    max_speed: 1.5
-    speeds: [1.5, 1.0, 0.5]
+    max_speed: 2.0            # 박스 옆. 2.5 도 시뮬에서 같은 랩타임이라 낮은 쪽
+    min_speed: 0.8
+    slow_dist: 0.5
+    fast_dist: 1.0
+    speeds: [2.0, 1.5, 1.0]
+
+gap_planner:
+  ros__parameters:
+    half_width: 0.4           # 박스에서 떨어질 거리 (차 반폭 0.155 + 여유). 0.35 는 아직 AEB 가 걸렸다
 
 lane_follow:
   ros__parameters:
-    speed: 1.2
+    speed: 1.5                # 시뮬(인지 완벽 가정)은 2.0 도 됐지만 실차 카메라가 직각 코너에서 놓쳐서 낮게 둔다
     lookahead_m: 1.75         # 빠를수록 멀리 본다. safe 보다 0.25 m 멀리
 
 mode_manager:
   ros__parameters:
-    max_speed: 2.5
-    max_accel: 3.0
-    max_decel: 5.0
+    max_speed: 5.0            # 어떤 제어기든 이 값을 넘지 못한다
+    max_accel: 4.0
+    max_decel: 6.0
+    ttc_cap_s: 1.2            # 0.9 는 AEB 가 자주 걸리고, 1.5 는 2.5 s 느렸다

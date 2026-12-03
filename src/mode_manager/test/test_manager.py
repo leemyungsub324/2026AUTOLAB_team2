@@ -391,3 +391,36 @@ def test_limit_speed():
     assert limit_speed(1.0, 2.0, 0.3, 2.0, 4.0, 0.1) == pytest.approx(1.2)
     assert limit_speed(1.0, 0.4, 0.3, 2.0, 4.0, 0.1) == pytest.approx(0.6)
     assert limit_speed(1.0, 1.05, 0.3, 2.0, 4.0, 0.1) == pytest.approx(1.05)
+
+
+class TestSpeedCapByFreePath:
+    """ttc_cap_s: 지금 조향으로 갈 길이 비어 있는 거리 / ttc_cap_s 를 속도 상한으로 쓴다 (fast.yaml)."""
+
+    # 폭 2 m 통로, 정면 3 m 에 0.3 m 박스. 박스 앞면은 LiDAR 에서 2.85 m, 차 앞끝(ttc_margin 0.15)에서 2.70 m.
+    BOX_SCAN = raycast(ANGLES, np.vstack([corridor(2.0), box(3.0, 0.0, 0.3, 0.3)]))
+
+    def drive(self, scan, steer, speed, **overrides):
+        manager = forced(max_speed=5.0, **overrides)
+        manager.on_scan(scan, ANGLES, 0.0)
+        manager.on_command(Mode.WALL, steer, speed, 0.0)
+        return manager.output(0.0)
+
+    def test_safe_yaml_keeps_it_off(self):
+        assert make_params().ttc_cap_s == 0.0
+        assert self.drive(self.BOX_SCAN, 0.0, 4.0).speed == pytest.approx(4.0)
+
+    def test_box_ahead_caps_speed_to_free_distance(self):
+        out = self.drive(self.BOX_SCAN, 0.0, 4.0, ttc_cap_s=1.2)
+        assert out.mode == Mode.WALL
+        assert out.speed == pytest.approx(2.70 / 1.2, abs=0.05)
+
+    def test_empty_path_is_not_capped(self):
+        assert self.drive(CLEAR_SCAN, 0.0, 4.0, ttc_cap_s=1.2).speed == pytest.approx(4.0)
+
+    def test_cap_follows_the_steering_not_the_front(self):
+        # 폭 4 m 통로, 정면 2 m 박스. 오른쪽 8° 원호는 박스 옆 (y ≈ -0.9 m) 을 지나서 박스로 줄이지 않는다
+        scan = raycast(ANGLES, np.vstack([corridor(4.0), box(2.0, 0.0, 0.3, 0.3)]))
+        straight = self.drive(scan, 0.0, 4.0, ttc_cap_s=1.2).speed
+        turning = self.drive(scan, np.radians(-8.0), 4.0, ttc_cap_s=1.2).speed
+        assert straight == pytest.approx(1.70 / 1.2, abs=0.05)
+        assert turning > straight + 0.5
