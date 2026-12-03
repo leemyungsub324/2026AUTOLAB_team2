@@ -235,7 +235,7 @@ grep -h "STOP\|RECOVER\|자율주행" $(ls -td ~/.ros/log/*/ | head -1)launch.lo
 <summary>odom 보정 시험 (ERPM 게인, 약 9 % 과대 문제)</summary>
 
 ```bash
-./tools/odom_check/speed_steps.sh 0   # /drive 로 0.3 → 0.8 m/s 계단을 3초씩 (RB 누른 동안만 움직임)
+./tools/odom_check/speed_steps.sh 0   # /drive 로 0.3 → 0.8 m/s 계단을 3초씩 (RB 한 번 = 자율 ON 일 때만 움직임. 끝나면 RB 로 끈다)
 python3 tools/odom_check/report.py distance bags/dist_1 --actual 5.12 5.08 5.15   # 줄자 거리와 odom 비교
 ```
 녹화는 다른 터미널에서 `./scripts/record_bag.sh motor dist_1`. 절차는 TODO/week14_CONTROL.md.

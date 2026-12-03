@@ -6,7 +6,7 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `report.py` | bag → 표. `distance`, `circle`, `yaw`, `stall` 네 가지 |
-| `speed_steps.sh` | `/drive` 로 0.3 → 0.4 → 0.5 → 0.6 → 0.8 m/s 를 3초씩 (RB 누른 동안) |
+| `speed_steps.sh` | `/drive` 로 0.3 → 0.4 → 0.5 → 0.6 → 0.8 m/s 를 3초씩 (RB 한 번으로 자율 ON 일 때만 움직임. 끝나면 RB 를 다시 눌러 끈다) |
 | `analysis.py` | 계산 (numpy 만). 테스트 `test_odom_check.py` |
 | `bag_io.py` | bag 읽기. vesc_msgs 없이 `/sensors/core`, `/sensors/imu` 를 직접 읽는다 |
 

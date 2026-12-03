@@ -91,13 +91,14 @@ ros2 launch bringup drivers.launch.py camera_serial:=25320907    # VESC, 조이�
 ./scripts/record_bag.sh motor dist_1      # bags/dist_1 에 저장. 다 달리면 Ctrl-C
 ```
 
-**터미널 3** (속도 명령. **조이스틱 RB 를 누르고 있는 동안만** 차가 간다):
+**터미널 3** (속도 명령. **조이스틱 RB 를 한 번 누르면 자율이 켜져서** 차가 간다. 다시 한 번 누르면 선다):
 ```bash
 export ROS_DOMAIN_ID=2
 ros2 topic pub -r 20 /drive ackermann_msgs/msg/AckermannDriveStamped "{drive: {speed: 0.8}}"
 ```
 
-1. RB 를 누르면 출발한다. 5 m 쯤 갔을 때 **RB 를 놓는다** → 선다. 정확히 5 m 에서 설 필요는 없다.
+1. RB 를 **한 번** 누르면 출발한다. 5 m 쯤 갔을 때 **RB 를 한 번 더 누른다** → 자율 OFF, 선다. 정확히 5 m 에서 설 필요는 없다.
+   - RB 는 토글이다. **손을 떼도 서지 않는다.** 급할 때는 LB 를 누르거나 터미널 3 에서 Ctrl-C.
 2. **선 자리에서 뒷바퀴 축 가운데까지의 거리**를 줄자로 잰다 (cm 까지). 이게 "줄자 거리"다.
 3. 차를 출발선으로 다시 가져온다 (들고 와도 된다). **녹화는 끄지 않고** 1~2 를 **3번** 한다.
 4. 터미널 2 에서 Ctrl-C, 터미널 3 에서 Ctrl-C.
@@ -169,7 +170,8 @@ python3 tools/odom_check/report.py distance bags/dist_1 --actual 5.12 5.08 5.15 
 ./scripts/record_bag.sh noimage circle_2     # 이번엔 noimage (라이다 포함). 다 끝나면 Ctrl-C
 ```
 
-터미널 3 에서 **아래 4개를 하나씩**. 하나 끝나면 RB 를 놓고, 지름을 재고, 다음 것. **속도는 0.8 m/s 고정.**
+터미널 3 에서 **아래 4개를 하나씩**. 하나 끝나면 **RB 를 한 번 더 눌러 자율을 끄고**, 지름을 재고, 다음 것. **속도는 0.8 m/s 고정.**
+자율을 켜 둔 채 다음 명령을 치면 바로 출발한다. 스크립트는 끝에 정지 명령만 보내고 자율은 끄지 않는다.
 
 ```bash
 STEP_S=20 ./tools/odom_check/speed_steps.sh 0.436 0.8     # 왼쪽 25°, 20초 (약 3.5바퀴)
@@ -178,7 +180,7 @@ STEP_S=30 ./tools/odom_check/speed_steps.sh -0.262 0.8    # 오른쪽 15°
 STEP_S=20 ./tools/odom_check/speed_steps.sh -0.436 0.8    # 오른쪽 25°
 ```
 
-> 오른쪽 25° 에서 서보가 **"지잉" 소리**를 내거나 만져서 뜨거우면 바로 RB 를 놓는다. 총괄에게 알린다 (`servo_max` 를 낮춰야 한다).
+> 오른쪽 25° 에서 서보가 **"지잉" 소리**를 내거나 만져서 뜨거우면 바로 RB 를 한 번 더 누르거나 LB 를 누른다. 총괄에게 알린다 (`servo_max` 를 낮춰야 한다).
 
 ### 3-3. 지름 재기 (원마다)
 
@@ -248,7 +250,7 @@ python3 tools/odom_check/report.py yaw bags/<주행 bag 이름>     # "주행 �
 ./scripts/record_bag.sh noimage stall_before        # 터미널 2. 끝나면 Ctrl-C
 ```
 ```bash
-./tools/odom_check/speed_steps.sh 0.436             # 터미널 3. 왼쪽 25° 로 0.3 → 0.4 → 0.5 → 0.6 → 0.8 m/s, 3초씩 (RB 누른 채)
+./tools/odom_check/speed_steps.sh 0.436             # 터미널 3. 왼쪽 25° 로 0.3 → 0.4 → 0.5 → 0.6 → 0.8 m/s, 3초씩 (RB 한 번으로 자율 ON. 끝나면 RB 로 끈다)
 ./tools/odom_check/speed_steps.sh -0.436            # 오른쪽 25° 로 같은 것
 ```
 ```bash
@@ -357,14 +359,14 @@ python3 scripts/speed_report.py bags/stall_before      # "지연" = 명령을 �
 시뮬에서는 AEB 로 선 뒤 앞이 계속 막혀 있으면 0.3 m 후진하며 빠져나온다(**RECOVER**, [docs/interfaces.md](../docs/interfaces.md)). 3바퀴 완주에 큰 역할을 했다.
 **실차는 VESC 가 음수 속도로 제대로 후진하는지 확인하기 전까지 꺼 두었다** (`safe.yaml` 의 `recover_enable: false`). 이 확인이 끝나야 켤 수 있다.
 
-1. **바퀴 띄움**: RB 를 누른 채 아래 명령. 바퀴가 **뒤로** 돌고, 명령을 0 으로 바꾸면 선다.
+1. **바퀴 띄움**: 아래 명령을 띄운 뒤 RB 를 한 번 눌러 자율을 켠다. 바퀴가 **뒤로** 돌고, RB 를 다시 누르거나 명령을 0 으로 바꾸면 선다.
 2. 그때 `/odom` 의 `linear.x` 가 **음수**인지 본다 (AEB 와 RECOVER 거리 계산이 이 부호를 쓴다).
 3. **바닥**: 같은 명령으로 1초. 0.4 m 쯤 곧게 뒤로 가는가, 출발이 끊기지 않는가 (스톨).
 4. 전진 → 바로 후진 전환을 해 본다 (0.4 → −0.4). ESC 에 따라 "브레이크 후 후진" 이 되어 바로 안 갈 수 있다. 몇 초 걸리는지 적는다.
 
 ```bash
 export ROS_DOMAIN_ID=2
-ros2 topic pub -r 20 /drive ackermann_msgs/msg/AckermannDriveStamped "{drive: {speed: -0.4}}"   # RB 누른 채, 처음엔 바퀴 띄움
+ros2 topic pub -r 20 /drive ackermann_msgs/msg/AckermannDriveStamped "{drive: {speed: -0.4}}"   # RB 한 번으로 자율 ON, 처음엔 바퀴 띄움
 ```
 ```bash
 export ROS_DOMAIN_ID=2

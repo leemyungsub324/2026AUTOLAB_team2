@@ -3,7 +3,8 @@
     ros2 launch bringup race.launch.py profile:=safe   (카메라 시리얼 기본값 25320907, 다른 카메라면 camera_serial:=번호)
     ros2 launch bringup race.launch.py profile:=safe planner:=dwa course:=cw   # DWA + 코스 기억
 
-자율주행은 조이스틱 RB를 누르고 있는 동안에만 차로 전달된다. 손을 떼면 멈춘다.
+자율주행은 조이스틱 RB 를 한 번 누르면 켜지고 다시 누르면 꺼진다 (joy_toggle). LB 는 수동이며 자율도 끈다.
+rb_toggle:=false 면 옛 방식(RB 를 누르고 있는 동안만 자율).
 drivers.launch.py 와 stack.launch.py 가 각각 ROS_DOMAIN_ID=2 를 지정한다. 자세한 절차는 FULLSTACK.md.
 """
 from launch import LaunchDescription

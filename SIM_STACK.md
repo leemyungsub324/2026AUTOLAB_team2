@@ -26,7 +26,7 @@ source install/setup.bash      # zsh는 setup.zsh
 ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO
 ```
 
-**시뮬레이터에는 조이스틱 RB(데드맨)가 없다.** 터미널 2를 띄우는 순간 차가 움직인다. 멈추려면 터미널 2에서 `Ctrl-C`.
+**시뮬레이터에는 조이스틱 RB(자율 ON/OFF)가 없다.** 터미널 2를 띄우는 순간 차가 움직인다. 멈추려면 터미널 2에서 `Ctrl-C`.
 끝나면 아래 명령으로 남은 노드까지 모두 끈다. 터미널을 그냥 닫으면 노드가 남아 다음 실행과 같은 토픽에 겹쳐 쓴다.
 
 ```bash
@@ -52,7 +52,7 @@ cd ~/2026AUTOLAB_team2
 | 트랙 | 시연 트랙 | `autolab_track`: 11/26 사진 4장으로 복원한 시연 트랙. 덕트, 노란 테이프, 박스 2개. 위치 오차 ±10 cm 안팎 |
 | LiDAR | TEA 300°, 약 20 Hz, 노이즈·드롭아웃 (검은 덕트에서 많이 빠진다) | TEA 흉내: 300°, 1250빔, 40 Hz, 노이즈·드롭아웃 없음 |
 | 카메라 | FLIR 실영상 | 가상 카메라 약 16 Hz. 바닥 타일과 테이프만 그린 단순한 장면이다 |
-| `/drive` 가는 곳 | ackermann_mux → VESC (RB 누를 때만) | 시뮬레이터가 바로 받는다 (데드맨 없음) |
+| `/drive` 가는 곳 | ackermann_mux → VESC (RB 로 자율 ON 일 때만) | 시뮬레이터가 바로 받는다 (자율 ON/OFF 없음) |
 | 속도 측정 (AEB용) | `/odom` (VESC) | `/ego_racecar/odom` |
 | AEB 뒤 후진 (RECOVER) | 꺼짐 (`recover_enable: false`, VESC 후진 확인 전) | 켜짐 |
 | 파라미터 | `safe.yaml` + `fast.yaml` | `safe.yaml` + `sim.yaml` (형상·속도는 safe 와 같고 odom 토픽과 RECOVER 만 다르다) |
