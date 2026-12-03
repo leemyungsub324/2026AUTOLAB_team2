@@ -1,35 +1,43 @@
 # 속도형 프로필. safe.yaml 위에 바꿀 값만 덮어쓴다. 1차 시도는 safe, 2차 시도는 fast 로 달린다.
 #
-# 2026-12-03 랩타임 단축. 생각: 속도는 "앞에 비어 있는 거리" 로 정하고, 조향각·전방거리 표는 거의 풀어 둔다.
-# - mode_manager.ttc_cap_s: 지금 조향으로 갈 길의 빈 거리 / 1.2 s 를 속도 상한으로 쓴다.
-#   박스·코너 앞에서 AEB(0.6 s)가 걸리기 전에 미리 줄이고, 길이 비면 다시 낸다. 이것이 빨라지는 핵심이다.
-# - gap_planner.half_width 0.3 → 0.4: 0.3 은 두 번째 박스 옆을 1 cm 남기고 지나서 매 바퀴 AEB 로 섰다.
-# 간이 시뮬(autolab_track, 20 Hz 스캔, 지연 0.05 s, 마찰 0.7·1.05) 3바퀴 결과, 한 바퀴:
-#   safe 34 s / 예전 fast 26 s (AEB 2~5회) / 이 fast 17.5 s (AEB 0회)
-#   덕트 직선이 짧아서 wall 최고 속도 3 → 5 m/s 는 0.7 s 만 줄었다. 실차가 불안하면 wall max_speed 부터 3.0 으로 내린다.
-#   바퀴가 명령보다 10% 덜 꺾이면 AEB 가 다시 걸린다 (20~24 s). 조향 보정이 맞는지 먼저 본다.
-# 직각 코너 안쪽으로 붙이는 목표점 이동(인코스)은 시뮬에서 0.1 m 만 줘도 오른쪽 덕트 꺾임에 막혀 넣지 않았다.
+# 2026-12-03 (밤) DWA 기준으로 다시 맞췄다. planner:=dwa 로 띄운다:
+#   ros2 launch bringup race.launch.py profile:=fast planner:=dwa course:=cw
+# planner:=dwa 면 wall_follow, gap_follow 둘 다 /path_dwa 를 따라간다. 아래 wall_follow·gap_follow 의 속도표는
+# "모드가 WALL/GAP 일 때 DWA 원호를 몇 m/s 로 따라갈지" 이다.
+#
+# 근거 (bag 1203_1724~1727):
+# - 1725 safe+DWA 46 s AEB 0회. 1727 safe+wall_gap AEB 13회. 그래서 DWA 를 기준으로 올린다.
+# - 1726 예전 fast+DWA: 폭 1 m 덕트에서 2.5 m/s 가 되자 조향이 ±5° 만 돌아도 원호 빈 거리가 1.1~1.5 m 라
+#   AEB(0.6 s)가 걸렸다 (3번 모두 달린 지 2 초 안). 그래서
+#   · wall 최고 속도 5.0 → 2.5. 5.0 은 라이다가 완벽한 시뮬에서 정한 값. 실차 덕트 정면 유효 빔은 18 %
+#   · dwa w_smooth 0.3 → 0.8. 1726 스캔을 순서대로 다시 돌리면 0.3 은 ±17.5° 로 7번 튀고 0.8 은 0번.
+#     1725 를 2 m/s 로 돌려도 조향 흔들림이 평균 4.7° → 1.6° 로 줄고 코너에서는 그대로 꺾는다
+#   · mode_manager 의 speed_lead(실제 속도 + 1 m/s 까지만 명령), steer_guard_s(막힌 원호 대신 가까운 빈 조향)는
+#     safe.yaml 에 있고 여기서도 그대로 쓴다. 이 둘을 켜고 1726 을 다시 넣으면 AEB 3 → 0
+# - 덕트에서 AEB 없이 2 바퀴가 되면 wall max_speed 와 speeds[0] 를 0.5 씩 올린다.
+#
+# 예전 값 (wall_gap 기준, 간이 시뮬 17.5 s/바퀴): wall 5.0, gap 2.0, mode_manager max 5.0 / accel 4.0.
 
 wall_follow:
   ros__parameters:
-    max_speed: 5.0
+    max_speed: 2.5
     min_speed: 1.0            # 아래 slow/fast_dist 와 함께 앞 벽 감속은 사실상 끈다. 감속은 ttc_cap_s 가 맡는다
     slow_dist: 0.5
     fast_dist: 1.0
-    speeds: [5.0, 2.5, 1.5]   # 조향 10° 미만 / 10~20° / 20° 이상
-    lost_speed: 0.5
+    speeds: [2.5, 1.5, 1.0]   # 조향 10° 미만 / 10~20° / 20° 이상
+    lost_speed: 0.5           # planner:=dwa 면 launch 가 0.0 으로 덮어쓴다 (막히면 선다)
 
 gap_follow:
   ros__parameters:
-    max_speed: 2.0            # 박스 옆. 2.5 도 시뮬에서 같은 랩타임이라 낮은 쪽
+    max_speed: 1.5            # 박스 옆. 1726·1727 박스 구간은 1.0 m/s 에서도 0.26 m 로 지났다
     min_speed: 0.8
     slow_dist: 0.5
     fast_dist: 1.0
-    speeds: [2.0, 1.5, 1.0]
+    speeds: [1.5, 1.2, 1.0]
 
-gap_planner:
+dwa_planner:
   ros__parameters:
-    half_width: 0.4           # 박스에서 떨어질 거리 (차 반폭 0.155 + 여유). 0.35 는 아직 AEB 가 걸렸다
+    w_smooth: 0.8             # 고속에서 조향이 튀지 않게. 위 근거 참고
 
 lane_follow:
   ros__parameters:
@@ -38,7 +46,7 @@ lane_follow:
 
 mode_manager:
   ros__parameters:
-    max_speed: 5.0            # 어떤 제어기든 이 값을 넘지 못한다
-    max_accel: 4.0
+    max_speed: 2.5            # 어떤 제어기든 이 값을 넘지 못한다
+    max_accel: 3.0            # 1726: 4.0 에서 0.5 s 만에 0 → 2.5 m/s (VESC 가 따라왔지만 바퀴가 헛돌 수 있다)
     max_decel: 6.0
-    ttc_cap_s: 1.2            # 0.9 는 AEB 가 자주 걸리고, 1.5 는 2.5 s 느렸다
+    ttc_cap_s: 1.2            # 지금 조향으로 갈 길의 빈 거리 / 1.2 s 를 속도 상한으로. 0.9 는 AEB 가 자주 걸렸다
