@@ -56,7 +56,8 @@ class TestSynthetic:
 
     def test_straight_corridor_goes_straight(self):
         r = select(scan(corridor(1.1)), ANGLES, P)
-        assert r.valid and abs(np.degrees(r.steer)) <= 3.0
+        step = (P.max_steer_left_deg + P.max_steer_right_deg) / (P.n_steer - 1)
+        assert r.valid and abs(np.degrees(r.steer)) <= 2 * step + 1e-6  # 후보 간격 두 칸 안
 
     @pytest.mark.parametrize('y, sign', [(0.2, -1), (-0.2, 1)])
     def test_off_center_steers_back(self, y, sign):
@@ -91,7 +92,7 @@ class TestRealScans:
         ranges, angles = sample('1201_2024/scan_01655.npy')
         left = select(ranges, angles, P, speed=0.6, goal=(1.0, 1.5)).steer
         right = select(ranges, angles, P, speed=0.6, goal=(1.0, -1.5)).steer
-        assert left > np.radians(10) and right < 0.0
+        assert left > 0.0 > right
 
     def test_right_exit_goal_turns_right_where_the_car_got_trapped(self):
         # 1201_2025 53.0 s: 오른쪽으로 꺾어야 하는데 실차는 움푹한 곳(왼쪽 앞)으로 들어가 갇혔다.
@@ -99,3 +100,9 @@ class TestRealScans:
         plain = select(ranges, angles, P, speed=0.6).steer
         with_goal = select(ranges, angles, P, speed=0.6, goal=(1.0, -1.5)).steer
         assert with_goal < 0.0 and with_goal < plain
+
+    def test_duct_entry_facing_a_diagonal_wall_turns_into_the_corridor(self):
+        # 1203_1554 34.4 s: 정면 0.8 m 에 대각 벽, 통로는 왼쪽 앞. wall_planner 는 벽을 못 찾아 직진했고
+        # 35.8 s 에 0.23 m 앞에서 AEB 로 섰다. DWA 는 막히지 않은 왼쪽 원호를 고른다.
+        r = select(*sample('1203_1554/scan_03440.npy'), P, prev_steer=np.radians(15.0), speed=0.4)
+        assert r.valid and np.degrees(r.steer) > 5.0

@@ -36,3 +36,4 @@ ros2 bag play bags/lap1 --topics /scan /flir_camera/image_raw /odom
 | `1201_2018/scan_03605.npy` | 36.0 s. 검은 덕트 직선, 유효 빔 47 %. 녹화 당시 /mode 가 GAP↔STOP 을 깜빡이며 기어가던 곳. `test_dwa.py` (DWA 가 멈추지 않는다) |
 | `1201_2024/scan_01655.npy` | 16.5 s. 넓어진 코너(바깥 움푹, 박스) 앞, 왼쪽으로 꺾어 통과한 방향. `test_dwa.py` (goal 이 방향을 정한다) |
 | `1201_2025/scan_05302.npy` | 53.0 s. 같은 코너를 반대로, 오른쪽으로 꺾어야 하는 방향. 이 직후 움푹한 곳으로 들어가 54.8 s 에 갇혔다. `test_dwa.py` |
+| `1203_1554/scan_03440.npy` | 12/3 주행 34.4 s. 덕트 입구, 정면 약 0.8 m 에 대각 벽, 통로는 왼쪽 앞. wall_planner 는 벽을 못 찾아(valid=false) lost_speed 로 직진해 35.8 s 에 0.23 m 앞에서 AEB. `test_dwa.py` (DWA 는 왼쪽으로 튼다) |

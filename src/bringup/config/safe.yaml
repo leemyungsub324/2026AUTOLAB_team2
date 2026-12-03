@@ -73,13 +73,13 @@ wall_follow:
     ki: 0.0
     kd: 0.1
     i_limit: 0.2
-    min_speed: 0.4            # 앞 벽(코너)이 slow_dist 이내면
+    min_speed: 0.5            # 앞 벽(코너)이 slow_dist 이내면. 12/3 실차: 0.4 는 코너에서 너무 느렸다
     max_speed: 1.0
     slow_dist: 0.8
     fast_dist: 2.5
     steer_breaks_deg: [10.0, 20.0]
-    speeds: [1.0, 0.7, 0.4]   # Lab 3 시작값(1.5, 1.0, 0.5)보다 낮게 시작
-    lost_speed: 0.4           # 양쪽 벽이 다 없을 때. 곧고 느리게 가며 mode_manager 판단을 기다린다
+    speeds: [1.0, 0.8, 0.6]   # 12/3: [1.0, 0.7, 0.4] → 코너 탈출이 느리고 0.4 근처에서 모터가 멈칫했다
+    lost_speed: 0.45          # 양쪽 벽이 다 없을 때 곧게 간다. 1203_1554 35.8 s: 이걸로 벽에 0.23 m 까지 가서 AEB. 바닥(0.45)보다 빠르게 하지 않는다
 
 gap_planner:
   ros__parameters:
@@ -103,12 +103,12 @@ gap_follow:
     ki: 0.0
     kd: 0.0
     i_limit: 0.0
-    min_speed: 0.4
+    min_speed: 0.5            # 12/3: 0.4 → 0.5 (wall_follow 와 같은 이유)
     max_speed: 1.0
     slow_dist: 0.8
     fast_dist: 2.5
     steer_breaks_deg: [10.0, 20.0]
-    speeds: [1.0, 0.7, 0.4]   # 크게 꺾을 때도 감속한다
+    speeds: [1.0, 0.8, 0.6]   # 크게 꺾을 때도 감속한다. 12/3: [1.0, 0.7, 0.4] → [1.0, 0.8, 0.6]
     lost_speed: 0.0           # 틈이 없으면 선다
 
 # DWA + 코스 기억 (라이다 담당, 2026-12-03). stack.launch.py planner:=dwa 일 때만 뜬다 (기본은 wall_planner + gap_planner).
@@ -117,13 +117,15 @@ gap_follow:
 #   시뮬 근거: 개인 레포 andong0620/f1tenth_project 브랜치 dwa 의 docs/course_sim.md
 dwa_planner:
   ros__parameters:
-    # 차량. max_steer_*_deg 는 "실제로 나오는" 값을 쓴다 (계획이 못 도는 원호를 고르지 않게).
-    # 지금 오른쪽은 서보 상한 0.85 때문에 약 13° (TODO/week14_CONTROL.md 1-1, 12/1 bag 자이로로 확인).
-    # 혼을 다시 맞춰 오른쪽이 늘면 여기도 고친다.
+    # 차량. max_steer_*_deg 는 차가 "실제로 도는" 각도(회전 반경 = wheelbase / tan)를 쓴다. 바퀴 각도가 아니다.
+    # 12/3 서보 0.297~0.849 (바퀴 약 ±20°). 자이로로 잰 실제 회전 (0.4 m/s 정상 선회):
+    #   왼쪽 끝 0.297: 17.6° (1203_1554 bag, 214 샘플, 사분위 15.7~18.6)
+    #   오른쪽 끝 0.849: 1203_1554 에 오른쪽 선회 샘플이 거의 없다. 1201 bag 0.85: 13.6° (73 샘플, 퍼짐 큼)
+    # 바닥 원 지름(week14_CONTROL 1-2 의 4)을 재면 그 값으로. 지름 D 이면 각도 = atan(0.323 / (D/2)).
     wheelbase: 0.323
     lidar_x: 0.27             # wall_planner, gap_planner 와 같아야 한다 (test_config.py)
-    max_steer_left_deg: 20.0
-    max_steer_right_deg: 13.0
+    max_steer_left_deg: 17.5
+    max_steer_right_deg: 14.5     # 오른쪽은 측정이 불확실해서 보수적으로
     body_circles_x: [0.06, 0.17, 0.28]   # 후륜축 기준. 차 뒤 0.08 ~ 앞끝(lidar_x + 0.15) 을 덮는다
     body_radius: 0.16         # 차폭 0.288 의 절반 + 1.6 cm
     # 후보 원호
@@ -143,6 +145,7 @@ dwa_planner:
     grid_res: 0.02
     # 점수
     clear_cap: 0.4
+    clear_mean_ratio: 0.5     # 12/3: 최솟값만 보면 치우친 차가 가운데로 안 돌아온다 (지금 위치 여유는 어느 원호나 같다)
     free_cap: 2.5
     probe_half_width: 0.2
     w_clear: 1.0
@@ -188,7 +191,7 @@ lane_follow:
     max_steer_deg: 25.0        # 바닥 실측 왼쪽 끝 24.7° (bag 1203_1654). 오른쪽 25° 는 서보 약 0.98 (servo_max 1.0, 아직 실측 전)
     speed: 0.8
     lost_hold_s: 1.0          # 실측: 테이프 끝과 파이프 시작 사이 거리 / lost_speed 보다 크게
-    lost_speed: 0.4
+    lost_speed: 0.45          # 12/3: 0.4 → 0.45. mode_manager.min_speed(0.45) 이상이어야 한다 (test_config)
     use_model: true           # 모델 노드가 없으면 저절로 고전 경로만 쓴다
     model_timeout_s: 0.2
     max_model_dev_m: 0.15     # 모델과 고전 waypoint 가 이보다 벌어지면 고전을 쓴다
@@ -242,7 +245,7 @@ mode_manager:
     # 실차는 VESC 후진(음수 속도)을 확인하기 전까지 끈다. sim.yaml 은 켠다.
     recover_enable: false
     recover_after_s: 1.5      # aeb_hold_s 보다 길게. 그 사이에 저절로 풀리면 후진하지 않는다
-    recover_speed: 0.4        # min_speed 보다 조금 빠르게
+    recover_speed: 0.5        # min_speed 보다 조금 빠르게
     recover_dist: 0.3         # 방금 지나온 길만 되돌아간다 (뒤 60° 는 TEA 사각)
     recover_max_s: 1.5        # 0.3 m / 0.4 m/s 의 두 배. 바퀴가 헛돌거나 odom 이 없을 때의 상한
     recover_max_tries: 3
@@ -259,7 +262,7 @@ mode_manager:
     lane_timeout_s: 0.25
     odom_timeout_s: 0.25
     max_speed: 1.5
-    min_speed: 0.3            # 실측: 3300 kV 모터가 고르게 도는 가장 느린 속도
+    min_speed: 0.45           # 12/3 실차: 0.3 근처 명령에서 모터가 못 돌고 서는 구간이 있었다 (11/30 컨트롤 보고서 권장 0.40 이상)
     max_accel: 1.5            # 모터 a_max 보다 작게. tools/motor_sim 결과로 정한다
     max_decel: 3.0
     max_steer_deg: 25.0        # 바닥 실측 왼쪽 끝 24.7° (bag 1203_1654). 오른쪽 25° 는 서보 약 0.98 (servo_max 1.0, 아직 실측 전)
