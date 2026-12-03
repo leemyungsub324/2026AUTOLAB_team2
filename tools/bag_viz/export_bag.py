@@ -178,10 +178,10 @@ def replay(data, p):
             steer = manager._last_steer
             manager.on_scan(ranges, angles, t)
             obs = observe(ranges, angles, False, p)
-            per_scan[value] = (
-                valid_ratio(ranges, angles, p.ttc_fov_deg, 0.0),
-                path_ttc(ranges, angles, manager._current_speed(t), steer, p.wheelbase,
-                         p.lidar_x, p.aeb_clear_half_width, p.ttc_margin, p.ttc_fov_deg),
+            per_scan[value] = (  # manager.on_scan 과 같은 인자로 셈한다
+                valid_ratio(ranges, angles, p.ttc_fov_deg),
+                path_ttc(ranges, angles, manager._current_speed(t), np.tan(steer) / p.wheelbase,
+                         p.ttc_half_width, p.lidar_x, p.ttc_margin),
                 steer, obs.left_wall, obs.right_wall, obs.obstacle_ahead,
                 obs.obstacle_alongside, manager.fsm.mode.value)
         elif kind == 'lane':
@@ -321,14 +321,16 @@ def main():
         },
         'params': {
             'wheelbase': manager_p.wheelbase, 'lidar_x': manager_p.lidar_x,
-            'path_half_width': manager_p.aeb_clear_half_width, 'ttc_margin': manager_p.ttc_margin,
+            'path_half_width': manager_p.ttc_half_width, 'ttc_margin': manager_p.ttc_margin,
             'ttc_fov_deg': manager_p.ttc_fov_deg, 'ttc_engage_s': manager_p.ttc_engage_s,
             'wall_window_deg': manager_p.wall_window_deg, 'wall_max_dist': manager_p.wall_max_dist,
             'alongside': [manager_p.alongside_x_behind, manager_p.alongside_x_ahead,
                           manager_p.alongside_half_width],
             'corridor_width': manager_p.corridor_width, 'd_obs': manager_p.d_obs,
             'max_steer_deg': manager_p.max_steer_deg,
-            'max_steer_right_deg': manager_p.max_steer_right_deg,
+            # 오른쪽 한계를 따로 두는 브랜치(MS_1201)도 있다. 없으면 좌우가 같다.
+            'max_steer_right_deg': getattr(manager_p, 'max_steer_right_deg',
+                                           manager_p.max_steer_deg),
             'hsv_low': list(lane_p.hsv_low), 'hsv_high': list(lane_p.hsv_high),
         },
         'joy': {'rb': segments(joy_t, [b[1] for b in data['joy']]),
