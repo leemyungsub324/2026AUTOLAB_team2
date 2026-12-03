@@ -1,0 +1,5 @@
+# bag 재생 때 /tf_static 을 transient_local 로 내보낸다 (TF 리스너가 그것만 받는다)
+/tf_static:
+  history: keep_all
+  reliability: reliable
+  durability: transient_local

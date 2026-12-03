@@ -1,0 +1,23 @@
+# 속도 프로파일 설계값 (tools/speed_profile/plan.py 가 읽는다). 아직 차에는 안 들어간다.
+# 차에 넣을 때 mode_manager 파라미터로 옮겨 fast.yaml 에 둔다.
+profile:
+  ds: 0.1            # m
+  smooth_m: 1.0      # m, SLAM 궤적 톱니 제거
+  v_min: 1.0         # m/s, 12/3: 0.4 근처에서 모터가 멈칫했다 (safe.yaml speeds 주석)
+  a_acc: 3.0         # m/s², fast.yaml mode_manager.max_accel
+  a_brake: 4.0       # m/s², fast.yaml max_decel 6.0 보다 여유
+  preview_m: 0.8     # m, 측위 앞뒤 오차 p95 (1203_1554 2바퀴째 측위 시험)
+
+# 아직 재지 않은 두 값은 여러 개로 돌려 본다
+a_lat_list: [2.0, 3.0, 4.0]     # m/s², 옆 미끄러짐 한계. 실측 전 (원돌이 속도를 올려 가며 잰다)
+v_max_list: [2.5, 3.5, 5.0]     # m/s, 2.5 = 지금 fast.yaml 상한. 5.0 = 예전 시뮬 값
+
+# 비교 기준: 지금 fast.yaml (조향각 10° 미만 / 10~20° / 20° 이상 일 때 속도), 차선 구간 1.5 m/s
+baseline:
+  speeds: [2.5, 1.5, 1.0]
+  bands_deg: [10.0, 20.0]
+  lane_speed: 1.5
+  # 차선 구간(벽 없음)의 s 범위 [m, m]. 경로 시작점에 따라 다르다. 1554_lap1 지도: 오른쪽 열린 구간 1.0 ~ 5.5 m
+  # (벽까지 거리로 자동 판정은 안 된다: 덕트 0.3~0.7 m, 차선 구간 0.75~1.25 m 로 겹치고 섬 안 잡음이 있다)
+  lane_s: [1.0, 5.5]
+  wheelbase: 0.323
