@@ -51,6 +51,19 @@ class TestGeometry:
         d = np.hypot(pts[:, 0] - P.lidar_x, pts[:, 1])
         assert d == pytest.approx(np.full(len(pts), P.unknown_range), abs=P.voxel)
 
+    def test_body_circles_cover_the_measured_footprint(self):
+        # 12/3 줄자 실측 (docs/hardware.md): 후륜축 → 뒤 범퍼 0.125, LiDAR → 앞 범퍼 0.16, 차폭 0.29
+        rear, front, half = -0.125, P.lidar_x + 0.16, 0.145
+        xs = np.linspace(rear, front, 200)
+        edge = np.concatenate([
+            np.stack([xs, np.full_like(xs, half)], 1),                       # 옆면 (대칭이라 한쪽만)
+            np.stack([np.full(50, rear), np.linspace(0, half, 50)], 1),      # 뒤 범퍼
+            np.stack([np.full(50, front), np.linspace(0, half, 50)], 1),     # 앞 범퍼
+        ])
+        cx = np.asarray(P.body_circles_x)
+        d = np.hypot(edge[:, :1] - cx[None, :], edge[:, 1:]).min(axis=1)
+        assert d.max() <= P.body_radius + 1e-3   # 귀퉁이까지 원 안 (1 mm 반올림 여유)
+
 
 class TestSynthetic:
 
