@@ -21,7 +21,7 @@ lane_detector:
     # 2026-11-26: bag 1124_2123 추정값(6.45°, 0.221 m)으로 바꿨다. 높이는 줄자 실측 22 cm 와 맞다.
     cam_height_m: 0.221       # bag 추정. 도면으로는 plate.z 0.094 + 판 위 0.127
     cam_pitch_deg: 6.45       # bag 추정. 크래들 좌석면은 6.0
-    cam_x_m: 0.236            # plate.x 0.20 + 판 위 0.036
+    cam_x_m: 0.231            # plate.x 0.195 (12/3 실측) + 판 위 0.036
     # BEV 규격은 IRCV 3주차 모델 입력과 같다: 380 x 300 px, 1 cm/px
     bev_x_range_m: [0.2, 4.0]
     bev_y_range_m: [-1.5, 1.5]
@@ -57,7 +57,7 @@ wall_planner:
     max_wall_dist: 1.5        # 실측: 트랙 폭보다 조금 넓게
     half_width: 0.6           # 실측: 트랙 폭의 절반
     corner_front_dist: 1.5    # 통로 방향(heading_gain)이 먼저 꺾는다. 2.0 이면 코너 안쪽 덕트에 4 cm 까지 붙어 AEB (2026-12-02 시뮬)
-    lidar_x: 0.27
+    lidar_x: 0.265            # 12/3 실측: 후륜축 중심 → TEA 회전 중심 (mount.yaml plate.x + 0.070)
     # 통로 방향(양쪽 벽 각도의 평균)으로 목표점을 돌린다. 꺾임 앞에서 미리 꺾는다 (2026-12-02 시뮬 꺾임 정지).
     # 실차에서 직선 통로가 출렁이면 줄인다. 0이면 예전 방식(정면 목표점)이다.
     heading_gain: 1.0
@@ -93,7 +93,7 @@ gap_planner:
     half_width: 0.4
     depth_ratio: 0.9
     front_half_deg: 10.0
-    lidar_x: 0.27
+    lidar_x: 0.265            # 12/3 실측: 후륜축 중심 → TEA 회전 중심 (mount.yaml plate.x + 0.070)
 
 gap_follow:
   ros__parameters:
@@ -125,10 +125,12 @@ dwa_planner:
     #   오른쪽 끝 0.849: 1203_1554 에 오른쪽 선회 샘플이 거의 없다. 1201 bag 0.85: 13.6° (73 샘플, 퍼짐 큼)
     # 바닥 원 지름(week14_CONTROL 1-2 의 4)을 재면 그 값으로. 지름 D 이면 각도 = atan(0.323 / (D/2)).
     wheelbase: 0.323
-    lidar_x: 0.27             # wall_planner, gap_planner 와 같아야 한다 (test_config.py)
+    lidar_x: 0.265            # wall_planner, gap_planner 와 같아야 한다 (test_config.py)
     max_steer_left_deg: 17.5
     max_steer_right_deg: 14.5     # 오른쪽은 측정이 불확실해서 보수적으로
-    body_circles_x: [0.06, 0.17, 0.28]   # 후륜축 기준. 차 뒤 0.08 ~ 앞끝(lidar_x + 0.15) 을 덮는다
+    # 후륜축 기준 몸통 원 중심. 12/3 실측 몸통은 x −0.125(뒤 범퍼) ~ 0.425(앞 범퍼 = lidar_x 0.265 + 0.16), 폭 0.29.
+    # 지금 원(반지름 0.16)은 범퍼 가운데까지는 덮지만 네 모서리는 못 덮는다. 라이다 담당이 다시 본다
+    body_circles_x: [0.06, 0.17, 0.28]
     body_radius: 0.16         # 차폭 0.288 의 절반 + 1.6 cm
     # 후보 원호
     n_steer: 15
@@ -229,12 +231,12 @@ mode_manager:
     ahead_max_dist: 1.5       # 실측: 트랙 폭 정도. 입구 0.3 m 앞에서 두 덕트 끝이 0.8~1.2 m
 
     ttc_fov_deg: 60.0         # LiDAR blind 판정용 정면 시야
-    ttc_margin: 0.15          # LiDAR 중심에서 차 앞쪽 돌출부까지 약 0.15 m
+    ttc_margin: 0.16          # 12/3 실측: TEA 회전 중심 → 앞 범퍼 끝
     # TTC 는 지금 조향으로 갈 원호 위, 반폭 ttc_half_width 안의 점만 본다 (core/aeb.py path_ttc).
     # 옆으로 지나칠 박스·벽 모서리에 서지 않는다 (2026-12-02 시뮬).
     ttc_half_width: 0.2       # 차 반폭 0.155 + 여유. 0.25 는 좁은 코너 안쪽 덕트(실제로는 안 닿는 점)에 걸렸다
     wheelbase: 0.323          # 실측. wall_follow 와 같은 값
-    lidar_x: 0.27             # wall_planner, gap_planner 와 같은 값
+    lidar_x: 0.265            # wall_planner, gap_planner 와 같은 값 (12/3 실측)
     ttc_engage_s: 0.6          # 0.4 m/s 바닥 제동 시험에서 확인
     n_aeb_engage: 2           # 20 Hz 스캔 기준 0.1초
     aeb_hold_s: 1.0
@@ -253,7 +255,7 @@ mode_manager:
     recover_max_tries: 3
     recover_reset_s: 3.0
     recover_side_deg: 90.0
-    recover_rear_x: 0.8       # LiDAR → 뒤 범퍼 약 0.37 m + recover_dist + 여유
+    recover_rear_x: 0.8       # LiDAR → 뒤 범퍼 0.39 m (12/3 실측 0.265 + 0.125) + recover_dist 0.3 + 여유 0.11
     recover_rear_half_width: 0.25  # 차 반폭 + 여유
 
     # 선택된 제어기의 명령이 오면 바로 /drive 로 낸다. 타이머는 명령이 끊겼을 때 STOP 을 내는 감시용이다.

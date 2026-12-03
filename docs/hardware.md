@@ -35,7 +35,7 @@
 | `safe.yaml` `scan_filter.yaw_offset_deg`, `flip` | 0, false (예상값) | TEA 의 0° 는 케이블 쪽이다. 케이블을 차 뒤로 달면 드라이버 출력이 REP-103 과 같다. 차에서 물체를 놓고 확인한다 |
 | `safe.yaml` `lane_detector.cam_pitch_deg` | 6.45 | bag 추정 (아래 "카메라 각도 결정"). 카메라 좌석면은 6.0 |
 | `safe.yaml` `lane_detector.cam_height_m` | 0.221 | bag 추정. 줄자 실측 22 cm 와 맞다. 판 위 0.127 + 판 높이 0.094 |
-| `safe.yaml` `lane_detector.cam_x_m` | 0.236 | 판 위 0.036 + 판 위치 0.20 (임시) |
+| `safe.yaml` `lane_detector.cam_x_m` | 0.231 | 판 위 0.036 + 판 위치 0.195 (12/3 실측) |
 | `safe.yaml` `mode_manager.ttc_margin` | 0.03 이상 | 판 앞끝(x 100)이 LiDAR 보다 0.03 m 앞이다. 실제 값은 범퍼까지 잰다 |
 
 ## 차에서 재야 하는 값
@@ -44,10 +44,11 @@
 
 | 값 | 넣을 곳 | 지금 값 |
 | --- | --- | --- |
-| 후륜축에서 도면 원점까지의 전방 거리 | `mount.yaml` `plate.x` | 0.20 m |
+| 후륜축에서 도면 원점까지의 전방 거리 | `mount.yaml` `plate.x` | 0.195 m (12/3 실측: 후륜축 중심 → TEA 회전 중심 0.265 m − 0.070) |
 | 지면에서 판 아랫면까지의 높이 | `mount.yaml` `plate.z` | 0.094 m (2026-11-26, 렌즈 중심 22 cm 실측에서 역산. 판 아랫면을 직접 재면 바꾼다) |
 | 축간 거리 | `vesc.yaml` `wheelbase`, `safe.yaml` `lane_follow.wheelbase`, `gap_follow.wheelbase`, `wall_follow.wheelbase` | 0.323 m |
-| LiDAR 에서 차 앞끝까지 | `safe.yaml` `ttc_margin` | 0.15 m |
+| LiDAR 에서 차 앞끝까지 | `safe.yaml` `ttc_margin` | 0.16 m (12/3 실측) |
+| 후륜축에서 뒤 범퍼 끝까지 | `safe.yaml` `recover_rear_x`, `dwa_planner.body_circles_x` | 0.125 m (12/3 실측) |
 | 차폭 | `safe.yaml` `corridor_width`, gap `half_width`, `aeb_clear_half_width` | 판 폭이 0.18 m 이므로 그보다 넓다 |
 | 렌즈 중심의 위치 | `safe.yaml` `cam_x_m`, `cam_height_m` | 도면 값은 몸체 중심이다. 렌즈는 2 ~ 3 cm 더 앞에 있다 |
 
