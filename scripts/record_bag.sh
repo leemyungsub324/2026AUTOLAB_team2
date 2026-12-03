@@ -4,7 +4,7 @@
 #   ./scripts/record_bag.sh lidar pipe1      LiDAR 데이터 (wall/gap 튜닝, 샘플 추출)
 #   ./scripts/record_bag.sh motor erpm1      모터·VESC 데이터 (ERPM 게인, 서보 오프셋)
 #   ./scripts/record_bag.sh all lap1         위 전부 + 우리 노드 출력
-#   ./scripts/record_bag.sh noimage lap1     all 에서 카메라 영상(image_raw)만 뺀다 (용량 절약)
+#   ./scripts/record_bag.sh noimage lap1     all 에서 카메라 영상(image_raw)을 빼고 /rosout 을 더한다 (용량 절약)
 #   ./scripts/record_bag.sh lap1             프리셋을 안 쓰면 all
 # 이름을 빼면 <프리셋>_<현재 시각>. 끝나면 bag 폴더에 그때의 config/*.yaml 과 git 커밋을 함께 남긴다.
 cd "$(dirname "$0")/.."
@@ -19,7 +19,10 @@ LIDAR="/scan /scan_filtered"
 # vesc_driver 가 내는 원본: ERPM·전류·전압·듀티(core), 서보 명령. ackermann_to_vesc 가 낸 모터·서보 명령
 MOTOR="/sensors/core /sensors/servo_position_command /sensors/imu \
 /commands/motor/speed /commands/servo/position"
-OURS="/drive /drive_wall /drive_gap /drive_lane /lane_state /lane_waypoints_model /mode"
+# 계획 결과도 남긴다: 목표점(/path_*)과 DWA 상태(/dwa_state: 고른 조향, 빈 거리, 코스 기억 goal).
+# 1203_1726 에서 DWA 가 ±15° 로 튄 이유를 bag 으로 확인할 수 없었다
+OURS="/drive /drive_wall /drive_gap /drive_lane /lane_state /lane_waypoints_model /mode \
+/path_wall /path_gap /path_dwa /dwa_state"
 
 PRESET=all
 case "$1" in
@@ -30,7 +33,8 @@ case "$PRESET" in
   lidar)  TOPICS="$LIDAR $COMMON" ;;
   motor)  TOPICS="$MOTOR $COMMON" ;;
   all)    TOPICS="$CAMERA $LIDAR $MOTOR $COMMON $OURS" ;;
-  noimage) TOPICS="/flir_camera/camera_info $LIDAR $MOTOR $COMMON $OURS" ;;
+  # /rosout: 노드 로그(경고·오류). bag 만으로 그때 무슨 경고가 떴는지 본다
+  noimage) TOPICS="/flir_camera/camera_info $LIDAR $MOTOR $COMMON $OURS /rosout" ;;
 esac
 
 NAME="${1:-${PRESET}_$(date +%Y%m%d_%H%M%S)}"
