@@ -15,7 +15,7 @@ setup(
     zip_safe=True,
     maintainer='Myungsub Lee',
     maintainer_email='leemyungsub@hanyang.ac.kr',
-    description='wall follow, gap follow, lane follow 제어기',
+    description='경로 추종 제어기: gap follow, wall follow, lane follow',
     license='MIT',
     entry_points={
         'console_scripts': [

@@ -23,16 +23,17 @@
 ### 1-1. 데이터 흐름
 
 ```text
-YDLIDAR TEA ─/scan─► scan_filter ─/scan_filtered─┬─► gap_follow ──/drive_gap──┐
- (드라이버)         (장착 보정, 0→NaN)            ├─► wall_follow ─/drive_wall─┤
-                                                   │                           ▼
+YDLIDAR TEA ─/scan─► scan_filter ─/scan_filtered─┬─► gap_planner ──/path_gap──► gap_follow ──/drive_gap──┐
+ (드라이버)         (장착 보정, 0→NaN)            ├─► wall_planner ─/path_wall─► wall_follow ─/drive_wall─┤
+                                                   │      (local_planner: 계획)      (control: 추종)        ▼
                                                    └──────────────────► mode_manager ─/drive─► ackermann_mux ─► VESC
                                                     ① 클러스터링: 벽인가 장애물인가        (조이스틱 RB가 우선)
                                                     ② 모드 FSM: LANE / WALL / GAP
                                                     ③ AEB: TTC가 작으면 STOP (항상 우선)
 ```
 
-- **gap_follow, wall_follow는 항상 같이 돈다.** 둘 다 매 스캔 명령을 낸다. 어느 쪽을 차에 보낼지는 `mode_manager` 가 고른다.
+- **계획과 추종이 나뉘어 있다.** `gap_planner`, `wall_planner` (local_planner) 는 목표점과 clearance 만 정하고, 조향각·속도는 `gap_follow`, `wall_follow` (control) 가 정한다. 라이다 담당 함수는 대부분 계획 쪽이다.
+- **gap, wall 은 항상 같이 돈다.** 둘 다 매 스캔 명령을 낸다. 어느 쪽을 차에 보낼지는 `mode_manager` 가 고른다.
 - **모드 전환 규칙** (조건이 N프레임 연속일 때만 바뀐다. 경계에서 깜빡이지 않게)
 
 | 지금 | → 다음 | 조건 | 프레임 수 (`safe.yaml`) |
@@ -51,15 +52,16 @@ YDLIDAR TEA ─/scan─► scan_filter ─/scan_filtered─┬─► gap_follow 
 | --- | --- | --- |
 | [perception/core/scan_utils.py](../src/perception/perception/core/scan_utils.py) | `normalize_scan`, `crop_fov` | ✅ 완료 (총괄) |
 | 〃 | **`cluster_scan`, `find_obstacles`** — 벽/장애물 판정 | 🟡 **라이다 담당** |
-| [control/core/gap.py](../src/control/control/core/gap.py) | **`preprocess`, `safety_bubble`, `disparity_extend`, `find_max_gap`, `best_point`** | 🟡 **라이다 담당** |
-| 〃 | `speed_from_front` | 🟡 컨트롤 담당 |
-| 〃 | `follow_gap` (위 함수 조립) | ✅ 완료 |
-| [control/core/wall.py](../src/control/control/core/wall.py) | **`wall_distance`, `center_error`, `PID`** | 🟡 **라이다 담당** |
-| 〃 | `front_distance`, `follow_walls` (코너 처리 포함 조립) | ✅ 완료 |
-| 〃 | `speed_from_steer` | 🟡 컨트롤 담당 |
+| [local_planner/core/gap.py](../src/local_planner/local_planner/core/gap.py) | **`preprocess`, `safety_bubble`, `disparity_extend`, `find_max_gap`, `best_point`** | 🟡 **라이다 담당** |
+| 〃 | `plan_gap` (위 함수 조립 → 목표점, clearance) | ✅ 완료 |
+| [local_planner/core/wall.py](../src/local_planner/local_planner/core/wall.py) | **`wall_distance`, `center_error`** | 🟡 **라이다 담당** |
+| 〃 | `front_distance`, `plan_walls` (코너 처리 포함 조립 → 목표점, clearance) | ✅ 완료 |
+| [control/core/tracking.py](../src/control/control/core/tracking.py) | **`PID`** (`steer_mode: pid` 일 때) | 🟡 **라이다 담당** |
+| 〃 | `speed_from_front`, `speed_from_steer` | 🟡 컨트롤 담당 |
+| 〃 | `pure_pursuit_steer`, `track` (목표점 → 조향각, 속도) | ✅ 완료 |
 | [mode_manager/core/observe.py](../src/mode_manager/mode_manager/core/observe.py) | 스캔 → FSM 판단 재료 (`cluster_scan` 을 부른다) | ✅ 완료 |
 | [mode_manager/core/fsm.py](../src/mode_manager/mode_manager/core/fsm.py), [aeb.py](../src/mode_manager/mode_manager/core/aeb.py) | 모드 전환, AEB | ✅ 완료 |
-| [bringup/config/safe.yaml](../src/bringup/config/safe.yaml) | 모든 파라미터 (`gap_follow`, `wall_follow`, `mode_manager`) | 값은 임시. 트랙 실측 후 수정 |
+| [bringup/config/safe.yaml](../src/bringup/config/safe.yaml) | 모든 파라미터 (`gap_planner`, `wall_planner`, `gap_follow`, `wall_follow`, `mode_manager`) | 값은 임시. 트랙 실측 후 수정 |
 
 각 함수의 **docstring에 구현 방법이 적혀 있다.** 먼저 읽고 시작한다.
 
@@ -67,9 +69,10 @@ YDLIDAR TEA ─/scan─► scan_filter ─/scan_filtered─┬─► gap_follow 
 
 ```bash
 cd ~/2026AUTOLAB_team2
-python3 -m pytest src/control/test/test_gap.py -v                 # gap 함수만
+python3 -m pytest src/local_planner/test/test_gap.py -v           # gap 함수만
 python3 -m pytest src/perception/test/test_scan_utils.py -v       # 클러스터링
-python3 -m pytest src/control/test/test_wall.py -v                # wall
+python3 -m pytest src/local_planner/test/test_wall.py -v          # wall
+python3 -m pytest src/control/test/test_tracking.py -v            # PID, 속도 함수
 python3 -m pytest                                                 # 전부 (ROS 없이 돈다)
 ```
 
@@ -128,10 +131,10 @@ python3 -m pytest                                                 # 전부 (ROS 
 
 ### 3-1. gap follow (먼저 한다 — 이것만 돼도 완주 백업이 된다)
 
-`follow_gap` 이 아래 순서로 부른다. 그림은 AILAB 교안의 follow the gap과 같다.
+`plan_gap` 이 아래 순서로 부른다. 그림은 AILAB 교안의 follow the gap과 같다. 마지막 조향은 control 의 `gap_follow` 가 한다.
 
 ```text
-crop_fov(±90°) → preprocess → safety_bubble → disparity_extend → find_max_gap → best_point → 조향
+crop_fov(±90°) → preprocess → safety_bubble → disparity_extend → find_max_gap → best_point → 목표점 → (control) pure pursuit
                   NaN 보간,     가장 가까운 점    거리 차가 큰 경계에서  가장 긴 열린     그 틈에서
                   max_range     주변 반경 0.3 m   차 반폭만큼 가까운     구간            가장 먼 쪽
                   자르기        를 0으로          값으로 덮기
@@ -147,9 +150,10 @@ crop_fov(±90°) → preprocess → safety_bubble → disparity_extend → find_
 ```text
        왼쪽 벽                              e = center_error(d_left, d_right)
         ┃  b ╲ θ                             · 차가 가운데보다 오른쪽이면 e > 0
-        ┃      ╲  a                          · steer = +PID(e)  (왼쪽 +)
-        ┃        🚗                          · 한쪽 벽만 보이면 그 벽에서 half_width 유지
-                                             · 코너(한쪽 벽이 사라지고 앞이 막힘)는 follow_walls 가 처리
+        ┃      ╲  a                          · 목표점 = 중앙선 위 (lidar_x + L, e). control 이 pure pursuit
+        ┃        🚗                            (steer_mode: pid 면 예전처럼 steer = +PID(e), 왼쪽 +)
+                                             · 한쪽 벽만 보이면 그 벽에서 half_width 유지
+                                             · 코너(한쪽 벽이 사라지고 앞이 막힘)는 plan_walls 가 처리
 ```
 
 `wall_distance` 는 교안의 두 빔 삼각법(빔 a, b 사이 각 θ, lookahead L)이다. 빔 하나 대신 `beam_window_deg` 폭의 **중앙값**을 쓴다 (TEA 드롭아웃 대비).
@@ -174,7 +178,7 @@ crop_fov(±90°) → preprocess → safety_bubble → disparity_extend → find_
 
 | | A. gym만 (ROS 없음) | B. ROS 브리지 + 우리 launch |
 | --- | --- | --- |
-| 무엇을 시험 | core 함수 (`follow_gap`, `follow_walls`) | 노드, 토픽, 모드 전환, AEB까지 전체 |
+| 무엇을 시험 | core 함수 (`plan_gap`/`plan_walls` + `track`) | 노드, 토픽, 모드 전환, AEB까지 전체 |
 | 속도 | 빠름. 파라미터 바꿔 반복하기 좋음 | 느림. 실차와 같은 구조 |
 | 필요 | `~/f1sim_ms` C++ 코어 빌드 | `~/f1sim_ms` colcon 빌드 + 우리 레포 빌드 |
 
@@ -274,7 +278,7 @@ python3 ~/f1sim_ms/tools/obstacle_map_maker.py  # 창이 뜬다
 `~/sim/sim_check.py` 로 저장한다. 파라미터는 **실차와 같은 `safe.yaml`** 에서 읽는다. 그래서 시뮬에서 맞춘 값을 그대로 실차에 쓸 수 있다.
 
 ```python
-"""f1sim_ms(gym)에서 우리 core 함수(follow_gap, follow_walls)를 ROS 없이 돌려 본다.
+"""f1sim_ms(gym)에서 우리 core 함수(계획 plan_gap/plan_walls + 추종 track)를 ROS 없이 돌려 본다.
     python3 sim_check.py gap --render                      # 화면을 보며
     python3 sim_check.py wall --map maps/pipe_obs_wall     # 화면 없이 결과만
 """
@@ -283,9 +287,10 @@ import gym, numpy as np, yaml
 from f110_gym.envs import Integrator
 
 REPO = pathlib.Path.home() / '2026AUTOLAB_team2'
-sys.path += [str(REPO / 'src/perception'), str(REPO / 'src/control')]
-from control.core.gap import GapParams, follow_gap          # noqa: E402
-from control.core.wall import PID, WallParams, follow_walls  # noqa: E402
+sys.path += [str(REPO / 'src/perception'), str(REPO / 'src/local_planner'), str(REPO / 'src/control')]
+from local_planner.core.gap import GapParams, plan_gap        # noqa: E402
+from local_planner.core.wall import WallParams, plan_walls    # noqa: E402
+from control.core.tracking import PID, TrackParams, track     # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument('ctrl', choices=['gap', 'wall'])
@@ -301,15 +306,16 @@ def params(cls, node):
     return cls(**{k: p[k] for k in cls.__dataclass_fields__})
 
 if args.ctrl == 'gap':
-    gp = params(GapParams, 'gap_follow')
-    control = lambda r, a, dt: follow_gap(r, a, gp)
+    plan, pp = plan_gap, params(GapParams, 'gap_planner')      # 계획 (local_planner)
 else:
-    wp = params(WallParams, 'wall_follow')
-    pid = PID(wp.kp, wp.ki, wp.kd, wp.i_limit)
-    control = lambda r, a, dt: follow_walls(r, a, pid, dt, wp)
+    plan, pp = plan_walls, params(WallParams, 'wall_planner')
+tp = params(TrackParams, f'{args.ctrl}_follow')                # 추종 (control)
+pid = PID(tp.kp, tp.ki, tp.kd, tp.i_limit)
+control = lambda r, a, dt: track(*plan(r, a, pp), pid, dt, tp)
 
 env = gym.make('f110_gym:f110-v0', map=str(pathlib.Path(args.map).resolve()), map_ext='.png',
-               num_agents=1, timestep=0.01, integrator=Integrator.RK4)
+               num_agents=1, timestep=0.01, integrator=Integrator.RK4,
+               lidar_dist=pp.lidar_x)  # LiDAR 를 후륜축 앞 lidar_x 에 둔다. planner 가 같은 값으로 목표점을 옮긴다
 obs, _, done, _ = env.reset(np.array([args.start]))
 CTRL_EVERY = 5                       # 0.01 s × 5 = 20 Hz, TEA 스캔 주기와 같다
 steer = speed = 0.0
@@ -387,7 +393,7 @@ ros2 topic hz /scan_filtered                             # 스캔이 오는지 (
 
 > [!WARNING]
 > - **11/19 확인한 것**: 시뮬레이터 → `/scan` → `scan_filter` → `/scan_filtered` (40 Hz) → `gap_follow` 까지 연결된다. gap 함수가 stub이라 `gap_follow` 가 `NotImplementedError` 로 죽고, `mode_manager` 가 `STOP: no command from GAP` 을 찍으며 `/drive` 에 0을 낸다. **구현 후 실제로 달리는 것은 아직 못 봤다.** 막힌 곳을 [FULLSTACK.md](../FULLSTACK.md) 6절에 적어 준다.
-> - `profile:=sim` 은 `src/bringup/config/sim.yaml` 을 덮어쓴다. 지금 값은 Levine 복도(폭 약 2 m)용이다. 우리 맵(폭 1.2 m)을 쓰면 `wall_follow.half_width`, `max_wall_dist`, `mode_manager.wall_max_dist` 를 맵에 맞게 고친다.
+> - `profile:=sim` 은 `src/bringup/config/sim.yaml` 을 덮어쓴다. 지금 값은 Levine 복도(폭 약 2 m)용이다. 우리 맵(폭 1.2 m)을 쓰면 `wall_planner.half_width`, `max_wall_dist`, `mode_manager.wall_max_dist` 를 맵에 맞게 고친다.
 > - launch 터미널의 `STOP: ...` 로그가 차가 멈춘 이유다 (`no scan` 이면 도메인, `no command from GAP/WALL` 이면 그 노드가 죽었다 → 위로 올려 `NotImplementedError` 나 다른 에러를 찾는다).
 > - 브리지는 키보드 조종용 `/cmd_vel` 도 받는다. `teleop_twist_keyboard` 를 같이 켜 두면 우리 `/drive` 와 섞이니 시험할 때는 끈다.
 
@@ -412,7 +418,7 @@ ros2 topic hz /scan_filtered                             # 스캔이 오는지 (
 ## ✅ 체크리스트
 
 - [ ] 1절 파이프라인과 각 함수 docstring 읽기
-- [ ] `gap.py` 5개 함수 구현, `test_gap.py` failed 0
+- [ ] `local_planner/core/gap.py` 5개 함수 구현, `test_gap.py` failed 0
 - [ ] `~/f1sim_ms` 설치 (4-0), `import f110_gym` 경로 확인
 - [ ] 장애물 생성기로 `~/sim/maps` 에 맵 3종 이상 (박스 좌우 번갈아 / 연달아 / 벽에 붙임)
 - [ ] `sim_check.py gap` 3바퀴 무충돌, 랩타임 ____ s

@@ -295,7 +295,7 @@ ros2 topic pub -r 20 /drive ackermann_msgs/msg/AckermannDriveStamped "{drive: {s
 3. **출발 킥**: 정지 상태(|odom| < 0.05)에서 출발할 때만 0.3초 동안 더 큰 속도를 주는 방법이다. mode_manager 코드를 바꿔야 해서 1, 2로 안 될 때만 한다. **odom 부호(1절)를 먼저 고쳐야 한다.**
 
 > [!IMPORTANT]
-> `speed_from_steer` (wall)와 `speed_from_front` (gap)이 내는 가장 느린 속도도 `min_speed` 보다 작으면 의미가 없다. mode_manager가 어차피 올린다. 속도표의 최저값을 `min_speed` 이상으로 맞춘다.
+> `speed_from_steer` 와 `speed_from_front` (gap·wall 둘 다 min 으로 쓴다)가 내는 가장 느린 속도도 `min_speed` 보다 작으면 의미가 없다. mode_manager가 어차피 올린다. 속도표의 최저값을 `min_speed` 이상으로 맞춘다.
 
 ---
 

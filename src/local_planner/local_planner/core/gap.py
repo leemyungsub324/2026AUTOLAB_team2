@@ -1,9 +1,11 @@
-"""Follow the Gap (Lab 4 응용). rclpy import 금지. (담당: 라이다)
+"""Follow the Gap 의 계획 부분 (Lab 4 응용). rclpy import 금지. (담당: 라이다)
 
 참고: https://github.com/f1tenth/f1tenth_lab4_template
 Lab 4와 다른 점: disparity extender를 더해 차가 못 들어가는 틈을 없앤다.
 
-speed_from_front 만 하드웨어·컨트롤 담당이다. 처리 순서는 맨 아래 follow_gap 함수에 있다. 배열 안에서 0은 "막힘"을 뜻한다.
+여기서는 "어디로 갈지"(목표점)와 "앞이 얼마나 비었는지"(clearance)만 정한다.
+조향각과 속도는 control 패키지(control/core/tracking.py)가 이 결과로 계산한다.
+처리 순서는 맨 아래 plan_gap 함수에 있다. 배열 안에서 0은 "막힘"을 뜻한다.
 """
 from dataclasses import dataclass
 
@@ -14,7 +16,7 @@ from perception.core.scan_utils import crop_fov
 
 @dataclass(frozen=True)
 class GapParams:
-    """gap_follow 노드 파라미터. 값은 bringup/config/*.yaml 에 있다."""
+    """gap_planner 노드 파라미터. 값은 bringup/config/*.yaml 에 있다."""
 
     fov_deg: float              # 사용할 전체 시야각. 180이면 ±90°
     max_range: float            # m, 이보다 먼 값은 잘라낸다
@@ -23,18 +25,8 @@ class GapParams:
     disparity_threshold: float  # m, 이웃 빔 거리 차가 이보다 크면 경계로 본다
     half_width: float           # m, 차 반폭 + 여유
     depth_ratio: float          # 최대 거리의 이 비율 이상이면 "먼 점"으로 본다
-    front_half_deg: float       # 속도 계산에 쓸 정면 범위. 10이면 ±10°
-    min_speed: float            # m/s
-    max_speed: float            # m/s
-    slow_dist: float            # m, 전방 거리가 이 이하면 min_speed
-    fast_dist: float            # m, 전방 거리가 이 이상이면 max_speed
-    max_steer_deg: float        # 조향각 제한
-    # 아래 4개는 기본값이 있어서 이 레포의 sim 스크립트는 yaml 에 없어도 예전과 똑같이 돈다.
-    # 팀 ROS 노드(load_params)는 yaml 에 없는 필드가 있으면 시작하자마자 멈춘다 → 팀 safe.yaml 에 4개를 꼭 넣는다.
-    steer_mode: str = 'angle'   # 'angle': 목표점 각도 = 조향각 / 'pursuit': pure pursuit 식
-    wheelbase: float = 0.33     # m, 축간 거리 (pursuit 에서만). RoboRacer 표준 차체. 실측으로 바꾼다
-    lidar_x: float = 0.27       # m, base_link(후륜축) → LiDAR 전방 거리 (pursuit 에서만). mount.yaml 과 맞춘다
-    pursuit_max_dist: float = 1.0  # m, 목표점이 이보다 멀면 같은 방향 이 거리의 점을 쓴다
+    front_half_deg: float       # clearance 를 잴 정면 범위. 10이면 ±10°
+    lidar_x: float              # m, base_link(후륜축) → LiDAR 전방 거리. mount.yaml 과 맞춘다
 
 
 def preprocess(ranges, angles, max_range, window):
@@ -184,54 +176,28 @@ def best_point(ranges, start, end, depth_ratio):
     return int(deep[np.argmin(np.abs(deep - center))])
 
 
-def speed_from_front(front_dist, min_speed, max_speed, slow_dist, fast_dist):
-    """전방 거리로 속도를 정한다. (담당: 하드웨어·컨트롤)
+def plan_gap(ranges, angles, p):
+    """스캔 하나로 목표점과 clearance 를 정한다. 위 함수들을 순서대로 부르는 조립 함수다.
 
-    front_dist <= slow_dist 이면 min_speed, front_dist >= fast_dist 이면 max_speed,
-    그 사이는 직선으로 잇는다. (np.interp)
+    Returns:
+        (valid, xs, ys, clearance)
+        - xs, ys: 목표점 하나짜리 배열. 후륜축(base_link) 기준 x 전방, y 왼쪽 + (m).
+          LiDAR 기준 (거리 r, 각도 a) 인 빔이면 x = lidar_x + r·cos(a), y = r·sin(a).
+        - clearance: 정면 ±front_half_deg 안에서 가장 가까운 거리 (m). 속도는 control 이 정한다.
+        - 틈이 없으면 valid=False, 빈 배열. control 은 이때 차를 세운다.
     """
-    # TODO(컨트롤 담당): 임시 구현. 담당자 버전이 오면 교체한다.
-    if not np.isfinite(front_dist):
-        return float(max_speed)  # 정면에 아무것도 안 보이면 뚫린 것으로 본다
-    return float(np.interp(front_dist, [slow_dist, fast_dist], [min_speed, max_speed]))
-
-
-def pure_pursuit_steer(r, angle, wheelbase, lidar_x, max_dist):
-    """LiDAR 기준 목표점(거리 r, 각도 angle)을 pure pursuit 조향각으로 바꾼다.
-
-    1. 목표점이 max_dist 보다 멀면 같은 방향으로 max_dist 인 점을 쓴다 (lookahead 상한).
-    2. LiDAR 좌표 → base_link(후륜축) 좌표: x = lidar_x + r·cos(angle), y = r·sin(angle).
-    3. 후륜축에서 목표점을 지나는 원호: 곡률 κ = 2y / (x² + y²), 조향각 δ = atan(wheelbase·κ).
-
-    목표점 각도를 그대로 조향각으로 쓰면 가까운 점이든 먼 점이든 똑같이 꺾는다.
-    pure pursuit 은 먼 목표점에는 덜, 가까운 목표점에는 더 꺾고, 축간 거리와 LiDAR 위치가 들어간다.
-    """
-    d = min(float(r), float(max_dist))
-    x = lidar_x + d * np.cos(angle)
-    y = d * np.sin(angle)
-    return float(np.arctan(wheelbase * 2.0 * y / (x * x + y * y)))
-
-
-def follow_gap(ranges, angles, p):
-    """스캔 하나로 (조향각, 속도)를 계산한다. 위 함수들을 순서대로 부르는 조립 함수다."""
     ranges, angles = crop_fov(ranges, angles, p.fov_deg)
     clean = preprocess(ranges, angles, p.max_range, p.window)
     free = safety_bubble(clean, angles, p.bubble_radius)
     free = disparity_extend(free, angles, p.disparity_threshold, p.half_width)
 
+    front = np.abs(angles) <= np.radians(p.front_half_deg)
+    clearance = float(clean[front].min())
+
     start, end = find_max_gap(free)
     if start < 0:
-        return 0.0, 0.0  # 틈이 없다. 멈춘다.
+        return False, np.empty(0), np.empty(0), clearance  # 틈이 없다
 
     idx = best_point(free, start, end, p.depth_ratio)
-    max_steer = np.radians(p.max_steer_deg)
-    if p.steer_mode == 'pursuit':
-        raw = pure_pursuit_steer(free[idx], angles[idx], p.wheelbase, p.lidar_x, p.pursuit_max_dist)
-    else:
-        raw = angles[idx]
-    steer = float(np.clip(raw, -max_steer, max_steer))
-
-    front = np.abs(angles) <= np.radians(p.front_half_deg)
-    speed = speed_from_front(
-        float(clean[front].min()), p.min_speed, p.max_speed, p.slow_dist, p.fast_dist)
-    return steer, speed
+    r, a = free[idx], angles[idx]
+    return True, np.array([p.lidar_x + r * np.cos(a)]), np.array([r * np.sin(a)]), clearance

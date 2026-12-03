@@ -66,9 +66,9 @@ class ModeManagerNode(Node):
         drive.drive.speed = out.speed
         self.drive_pub.publish(drive)
         self.mode_pub.publish(String(data=out.mode.value))
-        if out.reason:
+        if out.reason:  # 'STOP: aeb', 'RECOVER: aeb, try 1/3'
             self.get_logger().warning(
-                f'STOP: {out.reason}', throttle_duration_sec=LOG_THROTTLE_S)
+                f'{out.mode.value}: {out.reason}', throttle_duration_sec=LOG_THROTTLE_S)
 
 
 def main():

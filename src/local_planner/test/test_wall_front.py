@@ -1,8 +1,8 @@
-"""follow_walls 의 코너 판단에 쓰는 front_distance 테스트. 구현 완료된 함수다."""
+"""plan_walls 의 코너 판단에 쓰는 front_distance 테스트. 구현 완료된 함수다."""
 import numpy as np
 import pytest
 
-from control.core.wall import front_distance
+from local_planner.core.wall import front_distance
 from perception.core.synth import beam_angles, raycast
 
 

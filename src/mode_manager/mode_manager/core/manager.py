@@ -2,14 +2,16 @@
 
 원칙: 판단할 수 없으면 멈춘다. 스캔이 끊기거나, 선택된 제어기의 명령이 끊기거나,
 판단 코드에서 예외가 나면(아직 stub인 함수 포함) 전부 속도 0을 낸다.
+예외는 하나다: AEB로 선 채 앞이 계속 막혀 있으면 짧게 후진한다 (RECOVER, core/recover.py).
 """
 from dataclasses import dataclass
 
 import numpy as np
 
-from mode_manager.core.aeb import AebLatch, front_distance, min_ttc, valid_ratio
+from mode_manager.core.aeb import AebLatch, front_distance, path_ttc, valid_ratio
 from mode_manager.core.fsm import Mode, ModeFSM
 from mode_manager.core.observe import observe
+from mode_manager.core.recover import Recovery, free_side, rear_blocked
 
 AUTO = 'AUTO'
 
@@ -26,7 +28,8 @@ class ManagerParams:
     n_obstacle: int              # WALL → GAP
     n_clear: int                 # GAP → WALL
     n_lane: int                  # WALL → LANE
-    n_walls: int                 # LANE → WALL
+    n_walls: int                 # LANE → WALL (양쪽 벽)
+    n_lane_lost: int             # LANE → WALL (차선을 잃음). lane_follow 의 lost_hold_s 보다 짧게
 
     # 장애물 판정
     break_dist: float            # m
@@ -43,9 +46,17 @@ class ManagerParams:
     wall_max_dist: float         # m
     wall_min_ratio: float        # 0~1
 
+    # 덕트 입구 판정 (LANE → WALL, 차선을 잃었을 때). observe.walls_ahead
+    ahead_min_deg: float
+    ahead_max_deg: float
+    ahead_max_dist: float        # m
+
     # AEB
-    ttc_fov_deg: float
-    ttc_margin: float            # m
+    ttc_fov_deg: float           # LiDAR blind 판정에 쓰는 정면 시야
+    ttc_margin: float            # m, LiDAR → 차 앞끝
+    ttc_half_width: float        # m, TTC 를 볼 길의 반폭 (차 반폭 + 여유)
+    wheelbase: float             # m, 조향각 → 곡률. wall_follow 의 wheelbase 와 같다
+    lidar_x: float               # m, 후륜축 → LiDAR. planner 의 lidar_x 와 같다
     ttc_engage_s: float          # s
     n_aeb_engage: int
     aeb_hold_s: float            # s
@@ -53,6 +64,18 @@ class ManagerParams:
     aeb_clear_half_width: float  # m
     n_aeb_release: int
     min_valid_ratio: float       # 유효 빔이 이 비율 미만이면 LiDAR 이상으로 보고 멈춘다
+
+    # RECOVER: AEB 가 안 풀리면 짧게 후진한다 (docs/interfaces.md)
+    recover_enable: bool         # VESC 후진을 실차에서 확인하기 전까지 safe.yaml 은 false
+    recover_after_s: float       # s, AEB 가 이만큼 안 풀리면 후진한다
+    recover_speed: float         # m/s, 후진 속도의 크기
+    recover_dist: float          # m, 한 번에 후진할 거리
+    recover_max_s: float         # s, 한 번의 후진 시간 상한 (odom 이 없거나 바퀴가 헛돌 때)
+    recover_max_tries: int       # AEB 한 번에 후진할 최대 횟수
+    recover_reset_s: float       # s, AEB 가 이만큼 풀려 있으면 시도 횟수를 지운다
+    recover_side_deg: float      # 빈 쪽을 볼 앞쪽 좌우 범위 (도)
+    recover_rear_x: float        # m, LiDAR 에서 뒤로 이만큼 안에 점이 있으면 후진하지 않는다
+    recover_rear_half_width: float  # m
 
     # 출력. 선택된 제어기의 명령이 오면 바로 낸다. 타이머는 끊김 감시용이다.
     watchdog_rate_hz: float      # 감시 타이머 주기
@@ -85,9 +108,12 @@ class ModeManager:
         self.p = p
         self.forced = p.force_mode != AUTO
         initial = Mode(p.force_mode if self.forced else p.initial_mode)
-        self.fsm = ModeFSM(initial, p.n_obstacle, p.n_clear, p.n_lane, p.n_walls)
+        self.fsm = ModeFSM(initial, p.n_obstacle, p.n_clear, p.n_lane, p.n_walls, p.n_lane_lost)
         self.aeb = AebLatch(
             p.ttc_engage_s, p.n_aeb_engage, p.aeb_hold_s, p.aeb_clear_dist, p.n_aeb_release)
+        self.recover = Recovery(
+            p.recover_after_s, p.recover_speed, p.recover_dist, p.recover_max_s,
+            p.recover_max_tries, p.recover_reset_s)
         self.fault = None
         self.blind = False
         self._commands = {}
@@ -133,10 +159,21 @@ class ModeManager:
         self.blind = valid_ratio(ranges, angles, p.ttc_fov_deg) < p.min_valid_ratio
 
         was_active = self.aeb.active
-        ttc = min_ttc(ranges, angles, self._current_speed(now), p.ttc_fov_deg, p.ttc_margin)
+        curvature = np.tan(self._last_steer) / p.wheelbase  # 지금 바퀴 각도로 갈 길
+        ttc = path_ttc(ranges, angles, self._current_speed(now), curvature,
+                       p.ttc_half_width, p.lidar_x, p.ttc_margin)
         front = front_distance(ranges, angles, p.aeb_clear_half_width)
-        if self.aeb.update(ttc, front, now):
+        aeb_active = self.aeb.update(ttc, front, now)
+        if self.recover.active:
+            self._step_recovery(ranges, angles, now)
+            return  # 후진하는 동안에는 모드를 바꾸지 않는다
+        if aeb_active:
+            if p.recover_enable and not self.blind:
+                self.recover.on_aeb(
+                    now, not self._rear_blocked(ranges, angles),
+                    free_side(ranges, angles, p.recover_side_deg), np.radians(p.max_steer_deg))
             return  # 멈춰 있는 동안에는 모드를 바꾸지 않는다. 해제되면 이전 모드로 돌아간다.
+        self.recover.on_released(now)
         if was_active:
             self._transition_t = now
 
@@ -153,12 +190,30 @@ class ModeManager:
         if self.fsm.step(obs) != previous:
             self._transition_t = now
 
+    def _rear_blocked(self, ranges, angles):
+        return rear_blocked(ranges, angles, self.p.recover_rear_x, self.p.recover_rear_half_width)
+
+    def _step_recovery(self, ranges, angles, now):
+        odom_fresh = now - self._odom_t <= self.p.odom_timeout_s
+        can_reverse = not self.blind and not self._rear_blocked(ranges, angles)
+        self.recover.on_reversing(now, self._odom_speed if odom_fresh else None, can_reverse)
+        if not self.recover.active:
+            self._transition_t = now  # 후진 조향에서 제어기 조향으로 천천히 옮긴다
+
     def output(self, now):
         """지금 내보낼 명령을 계산한다. 명령이 도착했을 때와 감시 타이머에서 부른다."""
         dt = 0.0 if self._last_output_t is None else now - self._last_output_t
         self._last_output_t = now
 
-        reason = self._stop_reason(now)
+        hard = self._hard_stop_reason(now)
+        if not hard and self.recover.active:
+            # 후진은 제어기 명령과 상관없이 낸다. 속도 제한(limit_speed)은 전진용이라 거치지 않는다.
+            self._last_speed = 0.0
+            self._last_steer = self.recover.steer
+            reason = f'aeb, try {self.recover.tries}/{self.recover.max_tries}'
+            return Output(self.recover.steer, -self.recover.speed, Mode.RECOVER, reason)
+
+        reason = hard or self._stop_reason(now)
         if reason:
             self._last_speed = 0.0
             return Output(self._last_steer, 0.0, Mode.STOP, reason)
@@ -175,12 +230,18 @@ class ModeManager:
             self.p.min_speed, self.p.max_accel, self.p.max_decel, dt)
         return Output(steer, self._last_speed, self.fsm.mode)
 
-    def _stop_reason(self, now):
+    def _hard_stop_reason(self, now):
+        """후진 중에도 멈춰야 하는 이유. LiDAR 를 못 믿으면 뒤를 볼 수 없다."""
         if now - self._scan_t > self.p.scan_timeout_s:
             return 'no scan'  # 스캔이 없으면 AEB도 눈이 멀었다.
         if self.blind:
             return 'lidar blind'
+        return ''
+
+    def _stop_reason(self, now):
         if self.aeb.active:
+            if self.p.recover_enable and self.recover.exhausted:
+                return f'aeb, recover failed {self.recover.tries}/{self.recover.max_tries}'
             return 'aeb'
         if self.fault:
             return self.fault

@@ -55,8 +55,8 @@
 ## 3. 시스템 구조
 
 ```text
-YDLIDAR TEA ─/scan─► scan_filter ─/scan_filtered─┬► wall_follow ─/drive_wall─┐
-                                                  ├► gap_follow  ─/drive_gap──┤
+YDLIDAR TEA ─/scan─► scan_filter ─/scan_filtered─┬► wall_planner ─/path_wall─► wall_follow ─/drive_wall─┐
+                                                  ├► gap_planner  ─/path_gap──► gap_follow  ─/drive_gap──┤
                                                   └──────────────────────────►│
 FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─► lane_follow(pure pursuit) ─/drive_lane─┤
                                 └► lane_classic(HSV+IPM, 백업·valid 판정) ────►│
@@ -69,7 +69,7 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 - WALL → GAP: 스캔 클러스터링으로 판정한 장애물이 전방 d_obs 이내에 N프레임 연속 보일 때
 - GAP → WALL: 장애물이 차 옆을 완전히 통과한 뒤 N프레임
 - WALL → LANE: 양쪽 파이프가 사라지고 노란 차선이 검출될 때
-- LANE → WALL: 양쪽 파이프가 N프레임 연속 감지될 때
+- LANE → WALL: 양쪽 파이프가 N프레임 연속 감지될 때, 또는 차선을 N프레임 연속 잃었을 때 (덕트 입구: 테이프는 끝났는데 파이프가 아직 옆에 안 보인다. WALL 은 벽이 없으면 곧고 느리게 간다)
 - STOP: TTC가 임계값 아래로 떨어지면 모든 모드보다 우선한다. LANE 모드에서도 LiDAR AEB는 유지한다.
 
 ---

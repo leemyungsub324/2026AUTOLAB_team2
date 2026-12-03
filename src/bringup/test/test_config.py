@@ -8,9 +8,12 @@ import pathlib
 import pytest
 import yaml
 
-from control.core.gap import GapParams
 from control.core.lane_ctrl import LaneCtrlParams
-from control.core.wall import WallParams
+from control.core.tracking import TrackParams
+from local_planner.core.course import CourseInputParams, CourseParams
+from local_planner.core.dwa import DwaParams
+from local_planner.core.gap import GapParams
+from local_planner.core.wall import WallParams
 from mode_manager.core.manager import ManagerParams
 from perception.core.lane import LaneParams
 from perception.core.model_io import WaypointModelParams
@@ -21,8 +24,11 @@ NODE_PARAMS = {
     'scan_filter': ScanFilterParams,
     'lane_detector': LaneParams,
     'lane_model': WaypointModelParams,
-    'wall_follow': WallParams,
-    'gap_follow': GapParams,
+    'wall_planner': WallParams,
+    'gap_planner': GapParams,
+    'dwa_planner': (DwaParams, CourseParams, CourseInputParams),  # 한 노드가 세 dataclass 를 읽는다
+    'wall_follow': TrackParams,
+    'gap_follow': TrackParams,
     'lane_follow': LaneCtrlParams,
     'mode_manager': ManagerParams,
 }
@@ -34,6 +40,8 @@ def load(name):
 
 
 def field_names(params_cls):
+    if isinstance(params_cls, tuple):
+        return set().union(*(field_names(c) for c in params_cls))
     return {f.name for f in fields(params_cls)}
 
 
@@ -63,13 +71,34 @@ def test_steering_limit_is_not_wider_in_controllers_than_manager(node, profile):
     assert value(node, 'max_steer_deg') <= value('mode_manager', 'max_steer_deg')
 
 
-def test_wall_speed_table_shape():
-    params = load('safe.yaml')['wall_follow']['ros__parameters']
-    assert len(params['speeds']) == len(params['steer_breaks_deg']) + 1
-    assert params['steer_breaks_deg'] == sorted(params['steer_breaks_deg'])
+def value_in(profile, node, key):
+    """profile 이 덮어쓴 값, 없으면 safe.yaml 값."""
+    section = load(profile).get(node, {}).get('ros__parameters', {})
+    return section.get(key, load('safe.yaml')[node]['ros__parameters'][key])
 
 
-@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml'])
+@pytest.mark.parametrize('node', ['wall_follow', 'gap_follow'])
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_speed_table_shape(node, profile):
+    breaks = value_in(profile, node, 'steer_breaks_deg')
+    assert len(value_in(profile, node, 'speeds')) == len(breaks) + 1
+    assert breaks == sorted(breaks)
+
+
+@pytest.mark.parametrize('node', ['wall_follow', 'gap_follow'])
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_steer_mode_is_known(node, profile):
+    assert value_in(profile, node, 'steer_mode') in ('pursuit', 'pid')
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_lidar_x_is_the_same_in_both_planners(profile):
+    # 두 planner 가 같은 LiDAR 위치로 목표점을 후륜축 기준으로 옮겨야 한다.
+    nodes = ('wall_planner', 'gap_planner', 'dwa_planner', 'mode_manager')  # mode_manager 는 AEB 경로에 쓴다
+    assert len({value_in(profile, node, 'lidar_x') for node in nodes}) == 1
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
 def test_no_controller_is_faster_than_the_manager_limit(profile):
     safe = load('safe.yaml')
     overrides = load(profile)
@@ -79,8 +108,9 @@ def test_no_controller_is_faster_than_the_manager_limit(profile):
         return section.get(key, safe[name]['ros__parameters'][key])
 
     limit = value('mode_manager', 'max_speed')
-    assert max(value('wall_follow', 'speeds')) <= limit
-    assert value('gap_follow', 'max_speed') <= limit
+    for node in ('wall_follow', 'gap_follow'):
+        # 실제 속도는 min(clearance 규칙, 조향각 표) 라서 둘 중 큰 쪽 상한만 넘지 않으면 된다
+        assert min(value(node, 'max_speed'), max(value(node, 'speeds'))) <= limit
     assert value('lane_follow', 'speed') <= limit
 
 
@@ -109,8 +139,9 @@ def test_speed_floor_is_below_every_speed_the_controllers_ask_for(profile):
         return section.get(key, safe[name]['ros__parameters'][key])
 
     floor = value('mode_manager', 'min_speed')
-    assert floor <= min(value('wall_follow', 'speeds'))
-    assert floor <= value('gap_follow', 'min_speed')
+    for node in ('wall_follow', 'gap_follow'):
+        assert floor <= min(value(node, 'min_speed'), min(value(node, 'speeds')))
+    assert floor <= value('wall_follow', 'lost_speed')
     assert floor <= value('lane_follow', 'lost_speed')
 
 
@@ -132,7 +163,8 @@ def test_odom_gain_undoes_the_driver_sign_flip(motor):
 
 def test_wheelbase_is_the_same_everywhere():
     vesc = load('vesc.yaml')['vesc_to_odom_node']['ros__parameters']['wheelbase']
-    assert load('safe.yaml')['lane_follow']['ros__parameters']['wheelbase'] == vesc
+    for node in ('lane_follow', 'wall_follow', 'gap_follow'):
+        assert load('safe.yaml')[node]['ros__parameters']['wheelbase'] == vesc
 
 
 def test_waypoints_fit_inside_the_bev():
@@ -149,3 +181,58 @@ def test_lookahead_is_one_of_the_waypoint_distances(profile):
     lookahead = section.get(
         'lookahead_m', load('safe.yaml')['lane_follow']['ros__parameters']['lookahead_m'])
     assert dists[0] <= lookahead <= dists[-1]
+
+
+def test_recover_is_off_on_the_real_car_until_reverse_is_checked():
+    # VESC 후진(음수 속도)을 실차에서 확인하기 전까지 safe, fast 는 후진하지 않는다 (docs/interfaces.md)
+    assert value_in('safe.yaml', 'mode_manager', 'recover_enable') is False
+    assert value_in('fast.yaml', 'mode_manager', 'recover_enable') is False
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_recover_is_short_and_slow(profile):
+    def v(key):
+        return value_in(profile, 'mode_manager', key)
+
+    assert 0.0 < v('recover_speed') <= v('max_speed')
+    assert v('recover_after_s') > v('aeb_hold_s')  # 저절로 풀릴 기회를 먼저 준다
+    assert v('recover_rear_x') > v('recover_dist')
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_fsm_leaves_lane_before_lane_follow_stops_commanding(profile):
+    # 차선을 잃으면 lane_follow 는 lost_hold_s 뒤 명령을 끊는다. 그 전에 FSM 이 WALL 로 넘어가야
+    # 'no command from LANE' 으로 서지 않는다. 스캔은 실차 TEA 20 Hz 가 가장 느리다.
+    slowest_scan_period = 1.0 / 20.0
+    lost = value_in(profile, 'mode_manager', 'n_lane_lost') * slowest_scan_period
+    assert lost < value_in(profile, 'lane_follow', 'lost_hold_s')
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_aeb_uses_the_same_wheelbase_as_the_controllers(profile):
+    assert value_in(profile, 'mode_manager', 'wheelbase') == value_in(profile, 'wall_follow', 'wheelbase')
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_gap_passes_wider_than_the_aeb_path(profile):
+    # gap 이 박스 옆을 지나는 여유가 AEB 경로 반폭과 같으면 지날 때마다 AEB 가 걸린다 (2026-12-02 시뮬)
+    assert value_in(profile, 'gap_planner', 'half_width') > value_in(profile, 'mode_manager', 'ttc_half_width')
+
+
+@pytest.mark.parametrize('course', ['course_ccw.yaml', 'course_cw.yaml'])
+def test_course_files_only_set_course_inputs(course):
+    # planner:=dwa course:=... 로 safe.yaml 위에 덮어쓴다. legs 는 [길이, 각, 폭] 의 묶음이다.
+    params = load(course)['dwa_planner']['ros__parameters']
+    assert set(params) <= field_names(CourseInputParams)
+    legs = params['legs']
+    assert len(legs) % 3 == 0 and len(legs) >= 3
+    assert all(length > 0 and width > 0 for length, _, width in zip(legs[0::3], legs[1::3], legs[2::3]))
+    assert legs[-2] == 0  # 마지막 구간 끝은 덕트 끝이라 꺾지 않는다
+
+
+def test_dwa_does_not_steer_wider_than_the_controllers():
+    # dwa 가 고른 원호를 추종 노드가 ±max_steer_deg 로 자르면 다른 길로 간다
+    dwa = load('safe.yaml')['dwa_planner']['ros__parameters']
+    for node in ('wall_follow', 'gap_follow'):
+        limit = load('safe.yaml')[node]['ros__parameters']['max_steer_deg']
+        assert max(dwa['max_steer_left_deg'], dwa['max_steer_right_deg']) <= limit

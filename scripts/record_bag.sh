@@ -4,6 +4,7 @@
 #   ./scripts/record_bag.sh lidar pipe1      LiDAR 데이터 (wall/gap 튜닝, 샘플 추출)
 #   ./scripts/record_bag.sh motor erpm1      모터·VESC 데이터 (ERPM 게인, 서보 오프셋)
 #   ./scripts/record_bag.sh all lap1         위 전부 + 우리 노드 출력
+#   ./scripts/record_bag.sh noimage lap1     all 에서 카메라 영상(image_raw)만 뺀다 (용량 절약)
 #   ./scripts/record_bag.sh lap1             프리셋을 안 쓰면 all
 # 이름을 빼면 <프리셋>_<현재 시각>. 끝나면 bag 폴더에 그때의 config/*.yaml 과 git 커밋을 함께 남긴다.
 cd "$(dirname "$0")/.."
@@ -22,13 +23,14 @@ OURS="/drive /drive_wall /drive_gap /drive_lane /lane_state /lane_waypoints_mode
 
 PRESET=all
 case "$1" in
-  camera|lidar|motor|all) PRESET="$1"; shift ;;
+  camera|lidar|motor|all|noimage) PRESET="$1"; shift ;;
 esac
 case "$PRESET" in
   camera) TOPICS="$CAMERA $COMMON" ;;
   lidar)  TOPICS="$LIDAR $COMMON" ;;
   motor)  TOPICS="$MOTOR $COMMON" ;;
   all)    TOPICS="$CAMERA $LIDAR $MOTOR $COMMON $OURS" ;;
+  noimage) TOPICS="/flir_camera/camera_info $LIDAR $MOTOR $COMMON $OURS" ;;
 esac
 
 NAME="${1:-${PRESET}_$(date +%Y%m%d_%H%M%S)}"
@@ -50,7 +52,7 @@ for t in $TOPICS; do
 done
 [ -n "$MISSING" ] && echo "지금 안 나오는 토픽:$MISSING"
 case "$PRESET" in
-  lidar|all) echo "$MISSING" | grep -q '/scan_filtered' &&
+  lidar|all|noimage) echo "$MISSING" | grep -q '/scan_filtered' &&
     echo "  /scan_filtered 가 필요하면 scan_filter 를 띄운다 (docs/car_bringup.md 5절 터미널 2)" ;;
 esac
 

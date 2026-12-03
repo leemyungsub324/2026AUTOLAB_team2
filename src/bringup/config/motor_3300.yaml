@@ -6,7 +6,10 @@
   ros__parameters:
     speed_to_erpm_gain: 3600.0
     speed_to_erpm_offset: 0.0
-    steering_angle_to_servo_gain: -1.2135
+    # 2026-12-03 f1tenth 기본값 −1.2135 에서 바꿨다. 11/30 받침대 영상에서 서보 1단위당 바퀴가 약 72.4° 돌았다
+    # (왼쪽 0.15 → 앞바퀴 평균 30.8°, 오른쪽 0.85 → 20.0°). 1 ÷ (72.4° in rad) = 0.791.
+    # 바닥 회전 반경(TODO/week12_MOTOR_CONTROL.md 6-2)으로 다시 재면 그 값으로 바꾼다.
+    steering_angle_to_servo_gain: -0.791
     steering_angle_to_servo_offset: 0.5728
 
 # 설치된 vesc_to_odom은 변환 전에 측정한 ERPM의 부호를 뒤집는다.
