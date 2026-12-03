@@ -77,15 +77,15 @@ echo 'export ROS_DOMAIN_ID=2' >> ~/.bashrc   # zsh는 ~/.zshrc
 Jetson 에는 레포가 `~/2026AUTOLAB_team2` 에 이미 있다. 달리기 전에 GitHub 의 최신 코드를 받아 빌드한다. 첫 줄의 `BRANCH` 에 받을 브랜치 이름을 넣는다 (`main`, `reactive` 등).
 
 ```bash
-BRANCH=main                                    # 받을 브랜치
+BRANCH=main                                    
 cd ~/2026AUTOLAB_team2
-git status -s                                  # 로컬에서 바뀐 파일 목록. 비어 있으면 다음 두 줄은 건너뛴다
-git add -A                                     # 바뀐 파일과 새 파일을 모두 스테이징한다
-git stash push -m "jetson $(date +%m%d-%H%M)"  # 스테이징한 것을 따로 보관하고 작업 폴더를 비운다
-git fetch origin                               # GitHub 의 최신 상태를 받아 온다
-git switch $BRANCH                             # 그 브랜치로 옮긴다
-git pull --ff-only origin $BRANCH              # 최신 커밋으로 맞춘다
-./scripts/build.sh                             # 전체 빌드
+git status -s                                  
+git add -A                                     
+git stash push -m "jetson $(date +%m%d-%H%M)"  
+git fetch origin                               
+git switch MS_1203                             
+git pull --ff-only origin MS_1203              
+./scripts/build.sh                             
 source install/setup.bash && export ROS_DOMAIN_ID=2
 ```
 
