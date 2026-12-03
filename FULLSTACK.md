@@ -24,6 +24,22 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 | `race` | `cd $HOME/2026AUTOLAB_team2 && source install/setup.bash && export ROS_DOMAIN_ID=2 && ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907` | 우리 풀스택. 수동(LB)과 자율(RB) 모두 |
 | `f110` | `cd $HOME/f1tenth_ws && source install/setup.bash && ros2 launch f1tenth_stack bringup_launch.py` | f1tenth 기본 스택. 수동 주행만 |
 
+```bash
+export ROS_DOMAIN_ID=2
+cd ~/2026AUTOLAB_team2 && source install/setup.bash
+
+# U-Net v1
+ros2 launch bringup race.launch.py profile:=safe use_model:=true model_dir:=models/unet_v1 camera_serial:=25320907
+
+# ResNet-18 v3
+ros2 launch bringup race.launch.py profile:=safe use_model:=true model_dir:=models/resnet18_v3 camera_serial:=25320907
+```
+
+```bash
+cd ~/2026AUTOLAB_team2
+./scripts/record_bag.sh noimage 1203_0000   # 카메라 원본 영상만 빼고 전부 녹화 (용량 절약)
+```
+
 - **`race` 와 `f110` 을 동시에 켜지 않는다.** 둘 다 joy, joy_teleop, VESC 3개, ackermann_mux 를 같은 이름으로 띄운다. VESC 시리얼 포트를 둘이 잡으려 하고, mux 가 두 개라 한쪽이 정지를 내는 동안 다른 쪽이 주행 명령을 낼 수 있다.
 - `f110` 은 우리 보정값(`motor_3300.yaml`, `vesc.yaml`), TEA 라이다, 카메라를 쓰지 않는다. 수동 주행도 `race` 를 띄우고 LB 로 하면 된다.
 - 켜기 전에 다른 쪽이 꺼졌는지 확인한다. 아무것도 안 나와야 한다.
@@ -154,14 +170,14 @@ ros2 topic echo /drive --field drive      # mode_manager 가 내는 명령
 | `use_model` | `true`, `false` | `false` | waypoint 모델 사용. false 면 고전 검출만으로 달린다 |
 | `model_dir` | 폴더 | `models/current` | `model.onnx`, `meta.json` 위치. 레포 루트 기준 |
 | `use_camera` | `true`, `false` | `true` | 카메라 드라이버 사용 여부 |
-| `camera_serial` | 숫자 | 없음 | 이 차는 `25320907`. 다른 카메라면 아무 값을 넣는다. 드라이버 오류 메시지에 실제 시리얼이 나온다 |
+| `camera_serial` | 숫자 | `25320907` | 이 차의 카메라. 다른 카메라면 아무 값을 넣는다. 드라이버 오류 메시지에 실제 시리얼이 나온다 |
 
 ## 5. 기록 남기기
 
 launch를 띄운 채로 다른 터미널에서 실행하고, `Ctrl-C` 로 끝낸다. 도메인은 스크립트가 맞춰 준다.
 
 ```bash
-./scripts/record_bag.sh all lap1                 # bags/lap1 에 저장. 프리셋 camera | lidar | motor | all
+./scripts/record_bag.sh all lap1                 # bags/lap1 에 저장. 프리셋 camera | lidar | motor | all | noimage(영상만 뺌)
 python3 scripts/extract_samples.py bags/lap1     # 테스트용 샘플을 data/samples/ 로 추출
 python3 scripts/scan_report.py bags/lap1         # LiDAR 주파수, 유효 각도 범위, 구간별 유효 비율
 python3 scripts/latency_report.py bags/lap1      # 스캔이 찍힌 뒤 /ackermann_cmd 까지의 지연 (ms)
@@ -201,7 +217,7 @@ launch 터미널의 `STOP:` 로그가 차가 멈춘 이유다.
 | launch 직후 5초쯤 `STOP: no scan` | TEA 가 켜지는 중이다 (init 약 3초 + 시작 약 2.6초) | 정상이다. `Lidar has started!` 가 나올 때까지 기다린다. 이 사이에 `Ctrl-C` 하면 드라이버가 꼬여 죽는다 |
 | 라이다 노드가 `Checksum error` 뒤 `YdDataStream: read past end of buffer` 로 죽는다 (`exit code -6`) | `tea.yaml` 에 `intensity_bit` 가 없으면 SDK 가 0 비트로 시작해 비트 수를 추측하다가 죽는다. TEA 는 16 비트 | `tea.yaml` 의 `intensity_bit: 16` 확인 후 bringup 다시 빌드. 그래도 죽으면 2초 뒤 자동으로 다시 뜬다(`respawn`). 계속 죽으면 라이다 전원을 껐다 켠다 |
 | `/joy` 가 `ros2 topic list` 에는 있는데 `echo` 하면 아무것도 안 나온다 | 계정이 `input` 그룹에 없어 `joy_node` 가 조이스틱을 못 열었다. launch 로그에 `Opened joystick` 이 없다 | `sudo usermod -aG input $USER` 후 ssh 를 다시 접속. `id \| grep input` 으로 확인 |
-| 카메라가 `no camera found with serial:` (빈 값) 뒤 죽는다 | `camera_serial` 을 안 줬다 | `camera_serial:=25320907` 을 붙이거나 `race` 를 쓴다 |
+| 카메라가 `no camera found with serial: 25320907` 뒤 죽는다 | USB 가 빠졌거나 다른 카메라다 | USB3 케이블 확인. 다른 카메라면 오류 메시지에 나온 시리얼로 `camera_serial:=번호` 를 붙인다 |
 | 노드가 두 개씩 보이거나 VESC 연결이 실패한다 | `f110` 과 `race` 를 같이 켰다 | 하나를 `Ctrl-C` 로 끈다 ([단축 명령](#단축-명령-race-와-f110)) |
 | 종료할 때 `joy_teleop` 이 `rcl_shutdown already called` 를 낸다 | joy_teleop 드라이버의 버그 | 무시한다 |
 | 조이스틱 조향이 왼쪽 끝에 고정된다 | F710 이 D 모드다. `joy_teleop.yaml` 은 X 모드 기준(조향 = 축 3) | 조이스틱 뒷면 스위치를 X 로 |
