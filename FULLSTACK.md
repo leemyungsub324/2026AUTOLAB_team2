@@ -24,6 +24,17 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 | `race` | `cd $HOME/2026AUTOLAB_team2 && source install/setup.bash && export ROS_DOMAIN_ID=2 && ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907` | 우리 풀스택. 수동(LB)과 자율(RB) 모두 |
 | `f110` | `cd $HOME/f1tenth_ws && source install/setup.bash && ros2 launch f1tenth_stack bringup_launch.py` | f1tenth 기본 스택. 수동 주행만 |
 
+```bash
+export ROS_DOMAIN_ID=2
+cd ~/2026AUTOLAB_team2 && source install/setup.bash
+
+# U-Net v1
+ros2 launch bringup race.launch.py profile:=safe use_model:=true model_dir:=models/unet_v1
+
+# ResNet-18 v3
+ros2 launch bringup race.launch.py profile:=safe use_model:=true model_dir:=models/resnet18_v3
+```
+
 - **`race` 와 `f110` 을 동시에 켜지 않는다.** 둘 다 joy, joy_teleop, VESC 3개, ackermann_mux 를 같은 이름으로 띄운다. VESC 시리얼 포트를 둘이 잡으려 하고, mux 가 두 개라 한쪽이 정지를 내는 동안 다른 쪽이 주행 명령을 낼 수 있다.
 - `f110` 은 우리 보정값(`motor_3300.yaml`, `vesc.yaml`), TEA 라이다, 카메라를 쓰지 않는다. 수동 주행도 `race` 를 띄우고 LB 로 하면 된다.
 - 켜기 전에 다른 쪽이 꺼졌는지 확인한다. 아무것도 안 나와야 한다.
