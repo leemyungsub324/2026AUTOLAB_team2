@@ -102,6 +102,7 @@ class TestRealScans:
 
     def test_goal_decides_the_side_at_the_widened_corner(self):
         # 1201_2024 16.5 s: 넓어진 코너 앞. 실차는 왼쪽으로 꺾어 통과했다.
+        # 21° 에서는 왼쪽으로 U 자로 말린 원호가 넓은 곳을 보고 goal 을 이겼다 → max_end_heading_deg (12/7)
         ranges, angles = sample('1201_2024/scan_01655.npy')
         left = select(ranges, angles, P, speed=0.6, goal=(1.0, 1.5)).steer
         right = select(ranges, angles, P, speed=0.6, goal=(1.0, -1.5)).steer
@@ -112,7 +113,8 @@ class TestRealScans:
         ranges, angles = sample('1201_2025/scan_05302.npy')
         plain = select(ranges, angles, P, speed=0.6).steer
         with_goal = select(ranges, angles, P, speed=0.6, goal=(1.0, -1.5)).steer
-        assert with_goal < 0.0 and with_goal < plain
+        # 조향 한계 21° (12/7) 부터는 goal 없이도 오른쪽을 고른다. goal 이 그보다 왼쪽으로 끌면 안 된다
+        assert with_goal < 0.0 and with_goal <= plain
 
     def test_duct_entry_facing_a_diagonal_wall_turns_into_the_corridor(self):
         # 1203_1554 34.4 s: 정면 0.8 m 에 대각 벽, 통로는 왼쪽 앞. wall_planner 는 벽을 못 찾아 직진했고
