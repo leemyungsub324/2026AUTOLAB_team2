@@ -236,3 +236,11 @@ def test_dwa_does_not_steer_wider_than_the_controllers():
     for node in ('wall_follow', 'gap_follow'):
         limit = load('safe.yaml')[node]['ros__parameters']['max_steer_deg']
         assert max(dwa['max_steer_left_deg'], dwa['max_steer_right_deg']) <= limit
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
+def test_dwa_speed_map_matches_wall_follow(profile):
+    """dwa_planner 는 계획 속도를 clearance 로 바꿔 보낸다 (speed_to_clearance). wall_follow 와 같은 값이어야 그 속도가 난다."""
+    for mine, theirs in (('follow_min_speed', 'min_speed'), ('follow_max_speed', 'max_speed'),
+                         ('follow_slow_dist', 'slow_dist'), ('follow_fast_dist', 'fast_dist')):
+        assert value_in(profile, 'dwa_planner', mine) == value_in(profile, 'wall_follow', theirs), mine

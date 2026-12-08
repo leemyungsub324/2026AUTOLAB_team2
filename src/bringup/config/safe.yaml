@@ -157,6 +157,19 @@ dwa_planner:
     free_cap: 2.5
     probe_half_width: 0.2
     max_end_heading_deg: 90.0   # 12/7: 21° 면 1.8 m 안에서 123° 까지 말린다. 그런 원호가 넓은 곳을 보고 트였다고 이겼다 (1201_2024 에서 오른쪽 goal 을 무시)
+    # 고속 (12/8, DH_1208_DWA_fast). safe 는 끈다 (max_lat_accel 0). 값은 fast.yaml
+    max_lat_accel: 0.0
+    brake_decel: 0.0
+    stop_margin: 0.3
+    horizon_time: 0.0
+    commit_time: 0.0
+    corner_radius: 0.84
+    clear_slow: 0.0
+    clear_fast: 0.0
+    follow_min_speed: 0.5     # = wall_follow min_speed, max_speed, slow_dist, fast_dist (test_config 가 본다)
+    follow_max_speed: 1.0
+    follow_slow_dist: 0.8
+    follow_fast_dist: 2.5
     w_clear: 1.0
     w_path: 2.0
     w_end_free: 1.5

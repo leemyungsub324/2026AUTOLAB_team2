@@ -7,7 +7,7 @@ import pytest
 import yaml
 
 from local_planner.core.course import (
-    CourseParams, corridor_pose, course_from_legs, course_goal, course_reset, course_step)
+    CourseParams, corridor_pose, course_corner_ahead, course_from_legs, course_goal, course_reset, course_step)
 
 LEGS = [[6.5, 90, 1.05], [8.0, 90, 1.2], [6.5, 0, 1.2]]
 REPO = pathlib.Path(__file__).parents[3]
@@ -109,3 +109,13 @@ def test_corner_fix_pulls_s_toward_measured_corner():
     wrong = CourseState(True, 4.3, 0.0, 0.0, 1)           # odom 이 0.6 m 덜 왔다고 한다
     fixed = course_corner_fix(wrong, c, r, a, lx, replace(P, fix_gain=1.0))
     assert fixed.s == pytest.approx(4.9, abs=0.15)
+
+
+def test_corner_ahead_counts_down_to_the_next_big_corner():
+    c = course_from_legs(LEGS)
+    st = course_reset(c)
+    first = course_corner_ahead(st, c, P)
+    assert first == pytest.approx(c.s_at[1])
+    st = drive(st, c, [0.5] * 4, [0.0] * 4)
+    assert course_corner_ahead(st, c, P) == pytest.approx(first - 2.0, abs=0.05)
+    assert course_corner_ahead(replace(st, active=False), c, P) is None

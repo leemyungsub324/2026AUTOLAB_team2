@@ -10,7 +10,10 @@ import numpy as np
 import pytest
 import yaml
 
-from local_planner.core.dwa import DwaParams, arc, plan_dwa, scan_points, select, steer_candidates, steer_to_kappa
+from dataclasses import replace
+
+from local_planner.core.dwa import (DwaParams, arc, plan_dwa, plan_speed, scan_points, select, speed_limited,
+                                    speed_to_clearance, steer_candidates, steer_to_kappa, stop_speed)
 from perception.core.synth import beam_angles, box, corridor, raycast, to_car_frame
 
 REPO = pathlib.Path(__file__).parents[3]
@@ -121,3 +124,49 @@ class TestRealScans:
         # 35.8 s 에 0.23 m 앞에서 AEB 로 섰다. DWA 는 막히지 않은 왼쪽 원호를 고른다.
         r = select(*sample('1203_1554/scan_03440.npy'), P, prev_steer=np.radians(15.0), speed=0.4)
         assert r.valid and np.degrees(r.steer) > 5.0
+
+
+FAST_YAML = yaml.safe_load((REPO / 'src' / 'bringup' / 'config' / 'fast.yaml').read_text())['dwa_planner']['ros__parameters']
+FAST = replace(P, **FAST_YAML)
+
+
+class TestFast:
+    """고속 (fast.yaml). safe 는 꺼져 있어 예전과 같다."""
+
+    def test_safe_is_off(self):
+        assert speed_limited(P, 2.0) == (P, P)
+        r = select(scan(corridor(1.2, 6.0)), ANGLES, P, speed=2.0)
+        assert plan_speed(r, P, None, 2.0) == float('inf')
+        assert speed_to_clearance(float('inf'), r.clearance, P) == r.clearance
+
+    def test_steer_limit_shrinks_with_speed(self):
+        slow, _ = speed_limited(FAST, 1.0)
+        fast, tail = speed_limited(FAST, 2.0)
+        assert slow.max_steer_left_deg == pytest.approx(P.max_steer_left_deg)
+        assert fast.max_steer_left_deg == pytest.approx(np.degrees(np.arctan(P.wheelbase * 3.0 / 4.0)))
+        assert tail.max_steer_left_deg == pytest.approx(P.max_steer_left_deg)   # 2단은 plan_speed 가 감속
+        assert fast.horizon == pytest.approx(2.6) and fast.commit_dist == pytest.approx(1.2)
+
+    def test_stop_speed_stops_within_the_distance(self):
+        v = stop_speed(1.5, FAST)
+        assert v * FAST.latency + v * v / (2 * FAST.brake_decel) == pytest.approx(1.5 - FAST.stop_margin)
+
+    def test_corner_from_memory_slows_down_before_lidar_sees_it(self):
+        r = select(scan(corridor(1.2, 6.0)), ANGLES, FAST, speed=2.0)
+        near = plan_speed(r, FAST, 1.0, 2.0)
+        assert near == pytest.approx(np.sqrt(3.0 * FAST.corner_radius + 2 * 3.0 * (1.0 - FAST.corner_radius)))
+        assert near < plan_speed(r, FAST, None, 2.0)
+
+    def test_planned_speed_comes_back_from_the_follower(self):
+        # wall_follow 의 speed_from_front 에 넣으면 계획 속도가 다시 나와야 한다
+        for v in (1.2, 1.8, 2.2):
+            c = speed_to_clearance(v, 3.0, FAST)
+            back = np.interp(c, [FAST.follow_slow_dist, FAST.follow_fast_dist],
+                             [FAST.follow_min_speed, FAST.follow_max_speed])
+            assert back == pytest.approx(v)
+        assert speed_to_clearance(1.8, 0.7, FAST) == 0.7      # 원래 clearance 보다 크게 보내지 않는다
+
+    def test_real_corner_scan_slows_down_at_speed(self):
+        # 1201_2024 넓어진 코너 앞: 2 m/s 로 들어오면 크게 꺾는 길을 골라 코너 속도 근처로 줄인다
+        r = select(*sample('1201_2024/scan_01655.npy'), FAST, speed=2.0)
+        assert r.valid and plan_speed(r, FAST, None, 2.0) < 2.0

@@ -38,6 +38,19 @@ gap_follow:
 dwa_planner:
   ros__parameters:
     w_smooth: 0.8             # 고속에서 조향이 튀지 않게. 위 근거 참고
+    # 12/8 (DH_1208_DWA_fast): 속도에 따른 조향 한계와 속도 계획 (core/dwa.py plan_speed). 계획 속도는
+    # /path_dwa 의 clearance 로 바꿔 보내고 wall_follow 의 speed_from_front 가 그 속도를 낸다 (speed_to_clearance).
+    # 개인 repo 시뮬(가감속 3/4 m/s², 옆 4 m/s² 넘으면 덜 돎), 박스 없음 2.0 m/s: 예전 DWA 4/20 → 20/20.
+    max_lat_accel: 3.0        # m/s². 12/3 2111 에서 덜 돌지 않고 본 최대 2.9. 2 m/s 면 1단 조향 13.6° 까지
+    brake_decel: 3.0          # mode_manager max_decel 6.0 의 절반
+    horizon_time: 1.3         # 2 m/s → 2.6 m 앞까지
+    commit_time: 0.6          # 2 m/s → 1단 1.2 m
+    clear_slow: 0.05          # 고른 길 1단 최소 여유 0.05 m 이하면 follow_min_speed, 0.3 m 이상이면 최고
+    clear_fast: 0.3           # 폭 1.2 m 통로 가운데는 0.44 라 안 걸린다
+    follow_min_speed: 1.0     # = wall_follow (아래 test_config 가 본다)
+    follow_max_speed: 2.5
+    follow_slow_dist: 0.5
+    follow_fast_dist: 1.0
 
 lane_follow:
   ros__parameters:

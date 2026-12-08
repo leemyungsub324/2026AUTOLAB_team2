@@ -18,7 +18,7 @@ from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 
 from local_planner.core import course as C
-from local_planner.core.dwa import DwaParams, select
+from local_planner.core.dwa import DwaParams, plan_speed, select, speed_to_clearance
 from local_planner.ros_utils import make_path
 from msgs.msg import LocalPath
 from perception.ros_utils import load_params, scan_to_numpy, spin_node
@@ -89,17 +89,20 @@ class DwaPlannerNode(Node):
             self.ds = self.dyaw = 0.0
             goal = C.course_goal(self.mem, self.course, self.cp)
         r = select(ranges, angles, self.p, self.prev_steer, self.speed, goal=goal)
+        corner = C.course_corner_ahead(self.mem, self.course, self.cp) if self.course is not None else None
+        v_plan = plan_speed(r, self.p, corner, self.speed or 0.0)   # 고속(fast)만. safe 는 inf
         if r.valid:
             self.prev_steer = r.steer
             xs, ys = r.target[:1], r.target[1:2]
         else:
             xs, ys = np.empty(0), np.empty(0)
-        self.pub.publish(make_path(msg.header, r.valid, xs, ys, r.clearance))
+        self.pub.publish(make_path(msg.header, r.valid, xs, ys, speed_to_clearance(v_plan, r.clearance, self.p)))
         st = self.mem
         self.pub_state.publish(String(data=(
             f'valid={r.valid} steer={np.degrees(r.steer):+.1f}deg free={r.free_len:.2f}m '
             f'mem={"on" if st.active else "off"} s={st.s:.2f} d={st.d:+.2f} psi={np.degrees(st.psi):+.0f}deg '
-            f'k={st.k} goal={None if goal is None else np.round(goal, 2).tolist()}')))
+            f'k={st.k} goal={None if goal is None else np.round(goal, 2).tolist()} '
+            f'v_plan={v_plan:.2f} corner={None if corner is None else round(corner, 2)}')))
 
 
 def main():

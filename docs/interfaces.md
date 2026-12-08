@@ -75,6 +75,9 @@ LiDAR 구간은 계획과 추종을 나눈다. 계획은 "어디로 갈지"(목�
 
 - `stamp` 는 계획에 쓴 스캔의 시각이다. 추종의 PID 는 이 시각 차로 dt 를 구한다.
 - 속도 = min(clearance 로 정한 속도, 조향각 표의 속도). 계획은 속도를 정하지 않는다.
+- 예외: `dwa_planner` 는 고속 설정(fast.yaml 의 `max_lat_accel` > 0)에서 원호 곡률·정지 거리·좁은 틈·코스 기억 코너로 정한
+  계획 속도를, wall_follow 가 그 속도를 내는 clearance 로 바꿔 보낸다 (`speed_to_clearance`, 원래 값보다 크게는 안 보낸다).
+  메시지는 그대로다. safe 에서는 꺼져 있어 원래 clearance 를 보낸다.
 
 차선 구간의 흐름은 다음과 같다. 고전 검출이 심판이고 모델은 그 위에 얹는다.
 
@@ -251,3 +254,4 @@ rear_blocked(ranges, angles, rear_x, half_width) -> bool
 | gap·wall 의 기본 추종을 pure pursuit 로, control 에서 `lidar_x` 제거 (2026-12-02) | 목표점이 후륜축 기준이면 추종은 센서 위치를 몰라도 된다. 벽 PID 는 `steer_mode: pid` 로 남겼다. |
 | `mode_manager` 에 `speed_lead`, `steer_guard_s`, `steer_guard_step_deg` 추가, AEB 해제를 원호로 (2026-12-03 밤) | 1203_1726 fast: 폭 1 m 덕트를 2.5 m/s 로 가다 조향 몇 도에 AEB 3번, 명령이 실제 속도보다 2.5 m/s 앞서 있었다. 1203_1727: 코너 안쪽·박스 옆에서 AEB 10번, 다 몇 도 덜 꺾으면 비어 있었다. bag 리플레이로 AEB 13 → 2 (남은 2번은 다 막힌 코너라 후진이 필요하다) |
 | `dwa_planner` 노드, `/path_dwa`, `/dwa_state` 추가, launch 에 `planner`, `course` 인자 (2026-12-03, 라이다) | 1201_2025 에서 바깥이 움푹 넓어진 오른쪽 코너의 박스 쪽으로 들어가 오른쪽 13° 로 못 빠져나왔다. gap 은 "가장 깊은 틈"을 고르고 그리로 갈 수 있는지는 보지 않는다. DWA 는 실제로 그릴 수 있는 원호(왼쪽 20°/오른쪽 13°)만 고르고, 코스 기억이 출구 방향을 알려 준다. 기본값(`planner:=wall_gap`)은 예전과 같다. |
+| `dwa_planner` 가 fast 에서 계획 속도를 `/path_dwa` 의 clearance 로 보냄, `/dwa_state` 에 `v_plan`, `corner` (2026-12-08, 라이다) | 조향 21° 를 2 m/s 로 꺾으면 옆 가속도 4.8 m/s² 라 미끄러진다. 추종 노드는 조향 표와 정면 거리만 보고 다음 코너·좁은 틈은 모른다. LocalPath 에 속도 칸을 더하는 대신 clearance 로 보내 메시지와 추종 노드는 그대로 둔다. 개인 repo 시뮬 박스 없음 2.0 m/s: 4/20 → 20/20. |
