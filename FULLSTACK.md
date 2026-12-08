@@ -392,7 +392,7 @@ launch 터미널의 `STOP:` 로그가 차가 멈춘 이유다. `RECOVER:` 는 AE
 | --- | --- | --- |
 | `STOP: no scan` | LiDAR 스캔이 안 온다 | 이더넷 고정 IP 확인, `ros2 topic hz /scan` |
 | launch 직후 5초쯤 `STOP: no scan` | TEA 가 켜지는 중이다 (init 약 3초 + 시작 약 2.6초) | 정상이다. `Lidar has started!` 가 나올 때까지 기다린다. 이 사이에 `Ctrl-C` 하면 드라이버가 꼬여 죽는다 |
-| `STOP: lidar blind` | 유효한 빔이 거의 없다 | LiDAR 전원과 가림 확인. 검은 덕트 구간에서는 빔이 많이 빠진다 (`live_watch` 의 유효 빔 %) |
+| `STOP: lidar blind` | 전체 시야(±150°)에 유효한 빔이 거의 없다. 정면만 빈 곳(덕트 출구)은 서지 않고 `front_empty_speed` 로 감속한다 | LiDAR 전원과 가림 확인. 검은 덕트 구간에서는 빔이 많이 빠진다 (`live_watch` 의 유효 빔 %) |
 | `STOP: aeb` | 앞이 막혀서 멈췄다 | 앞을 치우면 풀린다. 막힌 것이 없으면 `ttc_engage_s` 와 `/odom` 속도 확인 |
 | `STOP: no command from WALL` | 그 제어기 노드가 죽었거나, 차선을 오래 잃었다 | 로그 위쪽의 오류를 본다. `LANE` 이면 `/lane_state` 확인 |
 | `/mode` 는 정상인데 차가 안 움직인다 | RB를 안 눌렀거나 VESC 문제 | `ros2 topic echo /autonomy`, `ros2 topic hz /ackermann_cmd`, VESC 전원과 `/dev/sensors/vesc` 확인 |

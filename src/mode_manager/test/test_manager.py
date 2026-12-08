@@ -1,4 +1,5 @@
 """mode_manager 판단 로직 테스트. 차가 언제 멈추고 무엇을 내보내는지를 고정한다."""
+import pathlib
 from unittest import mock
 
 import numpy as np
@@ -9,6 +10,7 @@ from mode_manager.core.manager import ModeManager, limit_rate, limit_speed
 from mode_manager_test_params import make_params
 from perception.core.synth import beam_angles, box, corridor, raycast
 
+SAMPLES = pathlib.Path(__file__).parents[3] / 'data' / 'samples'
 ANGLES = beam_angles()
 CLEAR_SCAN = raycast(ANGLES, corridor(2.0))
 BLOCKED_SCAN = raycast(ANGLES, np.vstack([corridor(2.0), box(0.4, 0.0, 0.3, 0.3)]))
@@ -75,6 +77,27 @@ class TestAlwaysStopsWhenItCannotDecide:
         manager.on_scan(DEAD_SCAN, ANGLES, 0.0)
         out = manager.output(0.0)
         assert out.mode == Mode.STOP and out.reason == 'lidar blind'
+
+    def test_open_front_at_duct_exit_is_not_blind(self):
+        # 1208_2235 20.0 s: ccw 덕트 출구. 정면 60° 유효 0 %, 옆 벽은 보여 전체 53 %.
+        # 예전(정면만 보던 blind)에는 여기서 서서 다시 못 갔다. 이제는 front_empty_speed 까지만 낸다.
+        ranges, angles = np.load(SAMPLES / '1208_2235' / 'scan_exit_open.npy').T
+        manager = forced('LANE')
+        manager.on_command(Mode.LANE, 0.0, 1.5, 0.0)
+        manager.on_scan(ranges, angles, 0.0)
+        out = manager.output(0.0)
+        assert not manager.blind and manager.front_empty
+        assert out.mode == Mode.LANE
+        assert out.speed == pytest.approx(make_params().front_empty_speed)
+
+    def test_dead_lidar_still_stops_with_wide_blind_fov(self):
+        # 전체 시야가 비면(케이블·가림) 그대로 blind. 정면 ±5° (전체의 3 %) 만 살아 있어도 고장으로 본다.
+        angles = ANGLES
+        ranges = np.where(np.abs(angles) <= np.radians(5), 2.0, np.nan)
+        manager = forced()
+        manager.on_command(Mode.WALL, 0.0, 1.0, 0.0)
+        manager.on_scan(ranges, angles, 0.0)
+        assert manager.output(0.0).reason == 'lidar blind'
 
     def test_exception_in_observe_stops_the_car(self):
         # cluster_scan 이 아직 stub이어도 차는 달리지 않고 이유를 남겨야 한다.

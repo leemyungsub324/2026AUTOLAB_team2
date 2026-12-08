@@ -62,7 +62,7 @@ class ManagerParams:
     ahead_max_dist: float        # m
 
     # AEB
-    ttc_fov_deg: float           # LiDAR blind 판정에 쓰는 정면 시야
+    ttc_fov_deg: float           # 정면이 비었는지(front_empty) 보는 시야
     ttc_margin: float            # m, LiDAR → 차 앞끝
     ttc_half_width: float        # m, TTC 를 볼 길의 반폭 (차 반폭 + 여유)
     wheelbase: float             # m, 조향각 → 곡률. wall_follow 의 wheelbase 와 같다
@@ -73,7 +73,9 @@ class ManagerParams:
     aeb_clear_dist: float        # m
     aeb_clear_half_width: float  # m
     n_aeb_release: int
-    min_valid_ratio: float       # 유효 빔이 이 비율 미만이면 LiDAR 이상으로 보고 멈춘다
+    min_valid_ratio: float       # 유효 빔이 이 비율 미만이면 LiDAR 이상(blind) 또는 정면이 빔(front_empty)
+    blind_fov_deg: float         # LiDAR blind 판정 시야. 이 안 전체가 비면 고장으로 보고 멈춘다
+    front_empty_speed: float     # m/s, 정면(ttc_fov_deg)만 비었을 때의 속도 상한. 트인 곳이거나 검은 물체일 수 있다
 
     # RECOVER: AEB 가 안 풀리면 짧게 후진한다 (docs/interfaces.md)
     recover_enable: bool         # VESC 후진을 실차에서 확인하기 전까지 safe.yaml 은 false
@@ -139,6 +141,7 @@ class ModeManager:
             p.recover_max_tries, p.recover_reset_s)
         self.fault = None
         self.blind = False
+        self.front_empty = False
         self._commands = {}
         self._lane_valid = False
         self._lane_t = -np.inf
@@ -199,7 +202,10 @@ class ModeManager:
         self._scan_t = now
         self._scan = (ranges, angles)
         p = self.p
-        self.blind = valid_ratio(ranges, angles, p.ttc_fov_deg) < p.min_valid_ratio
+        # 12/8 1208_2235: 덕트 출구에서 정면 60° 는 0 % 인데 옆 벽은 보여 전체는 51 % 였다. 정면만 보면
+        # 멀쩡한 라이다를 고장으로 보고 서서 움직이지 못했다. 고장은 전체 시야로, 정면은 속도 상한으로 본다.
+        self.blind = valid_ratio(ranges, angles, p.blind_fov_deg) < p.min_valid_ratio
+        self.front_empty = valid_ratio(ranges, angles, p.ttc_fov_deg) < p.min_valid_ratio
 
         was_active = self.aeb.active
         curvature = np.tan(self._last_steer) / p.wheelbase  # 지금 바퀴 각도로 갈 길
@@ -277,6 +283,8 @@ class ModeManager:
         steer = self._guard_steer(steer, now)
         self._last_steer = steer
         speed = min(speed, self._speed_cap(steer))
+        if self.front_empty:
+            speed = min(speed, self.p.front_empty_speed)
         self._last_speed = limit_speed(
             self._ramp_start(now), float(np.clip(speed, 0.0, self.p.max_speed)),
             self.p.min_speed, self.p.max_accel, self.p.max_decel, dt)

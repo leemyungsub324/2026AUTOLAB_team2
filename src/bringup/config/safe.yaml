@@ -266,7 +266,7 @@ mode_manager:
     ahead_max_deg: 90.0
     ahead_max_dist: 1.5       # 실측: 트랙 폭 정도. 입구 0.3 m 앞에서 두 덕트 끝이 0.8~1.2 m
 
-    ttc_fov_deg: 60.0         # LiDAR blind 판정용 정면 시야
+    ttc_fov_deg: 60.0         # 정면이 비었는지 보는 시야 (아래 front_empty_speed)
     ttc_margin: 0.16          # 12/3 실측: TEA 회전 중심 → 앞 범퍼 끝
     # TTC 는 지금 조향으로 갈 원호 위, 반폭 ttc_half_width 안의 점만 본다 (core/aeb.py path_ttc).
     # 옆으로 지나칠 박스·벽 모서리에 서지 않는다 (2026-12-02 시뮬).
@@ -280,6 +280,12 @@ mode_manager:
     aeb_clear_half_width: 0.2 # 실측: 차 반폭 + 여유
     n_aeb_release: 8          # 0.27초 (예전 5)
     min_valid_ratio: 0.05
+    # 12/8 (1208_2235): 예전에는 정면 60° 만 보고 blind 로 멈췄다. ccw 덕트 출구는 정면이 트여 0 % 인데
+    # 옆 벽은 보여(전체 51 %) 멀쩡한 라이다로 섰고, 시야가 안 바뀌어 다시 못 갔다 (blind 스캔 288장).
+    # 오늘 bag 들의 전체 시야 유효 비율은 가장 낮을 때 0.24 다. 고장(케이블·가림)이면 전체가 0 에 가깝다.
+    blind_fov_deg: 300.0      # scan_filtered 시야 ±150° 전체
+    # 정면만 비면 서지 않고 이 속도까지만 낸다. 정면 검은 박스는 라이다에 안 잡힐 수 있다 (덕트 결측과 같은 이유)
+    front_empty_speed: 1.0
 
     # RECOVER: AEB 로 선 채 앞이 계속 막혀 있으면 짧게 후진한다 (docs/interfaces.md).
     # 실차는 VESC 후진(음수 속도)을 확인하기 전까지 끈다. sim.yaml 은 켠다.

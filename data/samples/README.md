@@ -17,7 +17,7 @@ python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스
 가짜 스캔이 필요하면 `perception/core/synth.py` 로 만든다.
 
 <details>
-<summary>실차 스캔 (12/1, 12/3)</summary>
+<summary>실차 스캔 (12/1, 12/3, 12/8)</summary>
 
 12/1 것은 bag 뷰어 내보내기(10 Hz, mm 단위)에서 한 장씩 뽑았다. 형식은 같다.
 
@@ -30,6 +30,7 @@ python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스
 | `1203_1726/scan_duct_fast.npy` | fast+DWA 5.96 s. 폭 1 m 검은 덕트 직선(유효 빔 78 %). 2.5 m/s 에서 DWA 가 +13° 를 내 AEB | `test_steer_guard.py` (필터가 거의 직진으로 바꿔 지나간다) |
 | `1203_1727/scan_corner_inside.npy` | safe+wall_gap 17.7 s. 왼쪽 코너 안쪽 덕트에 0.3 m 로 붙은 채 +25° → 안쪽 모서리에 AEB 5번 반복. +10~15° 는 비어 있다 | `test_steer_guard.py` |
 | `1203_1727/scan_corner_deadend.npy` | 175.4 s. 오른쪽 직각 코너 정면 벽 0.45 m, 어느 조향도 0.3 m 안에서 막혀 12.7 s 동안 못 빠져나왔다 (후진이 필요) | `test_steer_guard.py` |
+| `1208_2235/scan_exit_open.npy` | 20.0 s. ccw 덕트 출구. 정면 60° 유효 0 %, 옆 벽(5~6 m)은 보여 전체 53 %. 예전 blind 판정이 여기서 차를 세웠다 | `test_manager.py` (blind 아님, front_empty_speed 로 감속) |
 
 </details>
 
