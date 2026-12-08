@@ -25,7 +25,7 @@ source install/setup.bash && export ROS_DOMAIN_ID=2
 ```bash
 export ROS_DOMAIN_ID=2
 cd ~/2026AUTOLAB_team2 && source install/setup.bash
-ros2 launch bringup race.launch.py profile:=fast planner:=dwa course:=cw  camera_serial:=25320907 use_model:=true model_dir:=models/unet_v1
+ros2 launch bringup race.launch.py profile:=fast planner:=dwa course:=ccw  camera_serial:=25320907 use_model:=true model_dir:=models/unet_v1
 ```
 <details>
 <summary>resnet18은 이걸로 하기</summary>
