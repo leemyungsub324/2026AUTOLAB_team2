@@ -113,7 +113,7 @@ gap_follow:
     speeds: [1.0, 0.8, 0.6]   # 크게 꺾을 때도 감속한다. 12/3: [1.0, 0.7, 0.4] → [1.0, 0.8, 0.6]
     lost_speed: 0.0           # 틈이 없으면 선다
 
-# DWA + 코스 기억 (라이다 담당, 2026-12-03). stack.launch.py planner:=dwa 일 때만 뜬다 (기본은 wall_planner + gap_planner).
+# DWA + 코스 기억 (라이다 담당, 2026-12-03). stack.launch.py planner:=dwa(12/8 부터 기본)일 때 뜬다. planner:=wall_gap 이면 wall_planner + gap_planner.
 #   스캔 → 실제로 그릴 수 있는 원호 중 하나 → 목표점 (/path_dwa). wall_follow, gap_follow 가 그 목표점을 따라간다.
 #   코스 기억은 course:=ccw|cw 로 켠다 (config/course_ccw.yaml, course_cw.yaml 의 legs). 여기 기본은 꺼짐.
 #   시뮬 근거: 개인 레포 andong0620/f1tenth_project 브랜치 dwa 의 docs/course_sim.md
@@ -227,11 +227,13 @@ mode_manager:
     initial_mode: WALL        # 출발 위치가 차선 구간이면 LANE
     odom_topic: /odom
 
-    n_obstacle: 3             # 20 Hz 스캔 기준 0.15초
-    n_clear: 5
-    n_lane: 5
-    n_walls: 5
-    n_lane_lost: 15           # 20 Hz 스캔 기준 0.75초. lane_follow.lost_hold_s(2.0)보다 짧아야 명령이 안 끊긴다
+    # 아래 n_* 는 연속 스캔 수다. 12/8 TEA 20 → 30 Hz 에서 시간이 같도록 1.5 배 (반올림).
+    # 시뮬 라이다는 40 Hz 라 같은 수가 시뮬에서는 조금 짧은 시간이다.
+    n_obstacle: 5             # 30 Hz 스캔 기준 0.17초 (예전 20 Hz 3)
+    n_clear: 8                # 0.27초 (예전 5)
+    n_lane: 8                 # 0.27초 (예전 5)
+    n_walls: 8                # 0.27초 (예전 5)
+    n_lane_lost: 23           # 30 Hz 스캔 기준 0.77초 (예전 15). lane_follow.lost_hold_s(2.0)보다 짧아야 명령이 안 끊긴다
 
     break_dist: 0.1
     break_ratio: 0.05
@@ -259,11 +261,11 @@ mode_manager:
     wheelbase: 0.323          # 실측. wall_follow 와 같은 값
     lidar_x: 0.265            # wall_planner, gap_planner 와 같은 값 (12/3 실측)
     ttc_engage_s: 0.6          # 0.4 m/s 바닥 제동 시험에서 확인
-    n_aeb_engage: 2           # 20 Hz 스캔 기준 0.1초
+    n_aeb_engage: 3           # 30 Hz 스캔 기준 0.1초 (예전 20 Hz 2)
     aeb_hold_s: 1.0
     aeb_clear_dist: 0.6
     aeb_clear_half_width: 0.2 # 실측: 차 반폭 + 여유
-    n_aeb_release: 5
+    n_aeb_release: 8          # 0.27초 (예전 5)
     min_valid_ratio: 0.05
 
     # RECOVER: AEB 로 선 채 앞이 계속 막혀 있으면 짧게 후진한다 (docs/interfaces.md).
@@ -281,7 +283,7 @@ mode_manager:
 
     # 선택된 제어기의 명령이 오면 바로 /drive 로 낸다. 타이머는 명령이 끊겼을 때 STOP 을 내는 감시용이다.
     watchdog_rate_hz: 50.0
-    republish_after_s: 0.1    # 스캔 두 주기. 한 주기(0.05)면 명령 사이마다 한 번 더 낸다. mux 타임아웃(0.2초)보다 짧게
+    republish_after_s: 0.1    # 30 Hz 스캔 세 주기. 한 주기(0.033)면 명령 사이마다 한 번 더 낸다. mux 타임아웃(0.2초)보다 짧게
     scan_timeout_s: 0.25
     command_timeout_s: 0.25
     lane_timeout_s: 0.25

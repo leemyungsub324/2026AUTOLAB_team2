@@ -18,9 +18,10 @@ Claude Code 는 CLAUDE.md 가 이 파일을 불러오고, Codex 는 이 파일�
 - 빌드: ./scripts/build.sh  (= colcon build --base-paths src --symlink-install --packages-skip f1tenth_stack)
 - 개발 PC 빌드: ./scripts/build.sh --packages-up-to bringup  (드라이버 제외)
 - 환경: source install/setup.bash  (zsh 는 install/setup.zsh. zsh 에서 setup.bash 를 source 하면 msgs 를 못 찾는다)
-- 실차: ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
-  - 지금 쓰는 조합: planner:=dwa course:=cw use_model:=true model_dir:=models/unet_v1
-  - 인자: profile safe|fast, planner wall_gap|dwa, course none|cw|ccw, force_mode AUTO|WALL|GAP|LANE, rb_toggle
+- 실차: ros2 launch bringup race.launch.py profile:=fast planner:=dwa camera_serial:=25320907
+  - 기본값이 profile:=fast planner:=dwa 다 (12/8). safe 는 검증된 대비용이고, 튜닝과 시험은 fast.yaml 기준으로 한다.
+  - 지금 쓰는 조합: course:=cw use_model:=true model_dir:=models/unet_v1
+  - 인자: profile fast|safe, planner dwa|wall_gap, course none|cw|ccw, force_mode AUTO|WALL|GAP|LANE, rb_toggle
 - 시뮬레이터: ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO
 - 주행 상태 화면: python3 scripts/live_watch.py. 남은 노드 끄기: ./scripts/stop_stack.sh
 - 녹화: ./scripts/record_bag.sh noimage <이름>  (프리셋 camera|lidar|motor|all|noimage)
@@ -28,12 +29,12 @@ Claude Code 는 CLAUDE.md 가 이 파일을 불러오고, Codex 는 이 파일�
 - 개발 PC 에서 bag 분석 스크립트(scripts/*_report.py, tools/*)는 앞에 PYTHONNOUSERSITE=1 (사용자 site-packages 의 numpy 2 와 충돌)
 
 ## 구조
-- bringup: launch(race = drivers + stack), config/safe.yaml(기본) + fast.yaml|sim.yaml(덮어쓰기), course_cw|ccw.yaml(코스 기억), mount.yaml(센서 위치) → static TF
+- bringup: launch(race = drivers + stack), config/safe.yaml(바탕) + fast.yaml(기본 프로필)|sim.yaml(덮어쓰기), course_cw|ccw.yaml(코스 기억), mount.yaml(센서 위치) → static TF
 - msgs: LaneState.msg (waypoint 배열), LocalPath.msg (LiDAR 목표점 + clearance)
 - perception: scan_filter, lane_detector(영상 → BEV → 고전 waypoint), lane_model(BEV → 모델 waypoint)
 - local_planner: 계획만 하고 조향·속도는 정하지 않는다
-  - planner:=wall_gap (기본): wall_planner, gap_planner → /path_wall, /path_gap
-  - planner:=dwa: dwa_planner(core/dwa.py) + 코스 기억(core/course.py) → /path_dwa, /dwa_state. 두 추종 노드가 /path_dwa 를 따른다
+  - planner:=dwa (기본): dwa_planner(core/dwa.py) + 코스 기억(core/course.py) → /path_dwa, /dwa_state. 두 추종 노드가 /path_dwa 를 따른다
+  - planner:=wall_gap: wall_planner, gap_planner → /path_wall, /path_gap
 - control: wall_follow, gap_follow (목표점 → pure pursuit/PID + 속도, core/tracking.py), lane_follow (경로 선택 + pure pursuit)
 - mode_manager: LANE/WALL/GAP/STOP/RECOVER 선택, AEB, 조향 안전 필터, 속도 램프, /drive 발행. joy_toggle: RB 한 번에 자율 ON/OFF (/teleop, /autonomy)
 - scripts/: 빌드·설치·점검·녹화·노드 끄기(.sh), 상태 화면(live_watch.py), bag 분석(*_report.py), 샘플 추출

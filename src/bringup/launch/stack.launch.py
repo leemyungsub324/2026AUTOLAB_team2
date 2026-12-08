@@ -2,15 +2,15 @@
 
     ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP
 
-profile: safe | fast | sim. 파라미터는 safe.yaml 위에 <profile>.yaml 을 덮어쓴다.
+profile: fast(기본) | safe | sim. 파라미터는 safe.yaml 위에 <profile>.yaml 을 덮어쓴다.
 force_mode: AUTO | LANE | WALL | GAP. 고정하면 제어기 하나만 시험할 수 있고 AEB는 그대로 동작한다.
 use_model: true 면 waypoint 모델 노드(lane_model)도 띄운다. model_dir 에 model.onnx 와 meta.json 이 있어야 한다.
     false(기본값)면 차선 구간을 고전 검출만으로 달린다.
-planner: wall_gap(기본) | dwa. dwa 면 wall_planner, gap_planner 대신 dwa_planner 하나가 /path_dwa 를 내고
+planner: dwa(기본) | wall_gap. dwa 면 wall_planner, gap_planner 대신 dwa_planner 하나가 /path_dwa 를 내고
     wall_follow, gap_follow 가 그것을 따라간다. 모드 전환(LANE/WALL/GAP)과 AEB 는 그대로다.
 course: none(기본) | ccw | cw. planner:=dwa 일 때 코스 기억을 켠다 (config/course_<course>.yaml).
 
-    ros2 launch bringup stack.launch.py profile:=safe planner:=dwa course:=cw
+    ros2 launch bringup stack.launch.py course:=cw          # fast + dwa + 코스 기억
 
 노드는 터미널 설정과 상관없이 ROS_DOMAIN_ID=2 로 뜬다. 시뮬레이터와 ros2 topic 을 쓰는 터미널은
 export ROS_DOMAIN_ID=2 를 먼저 해야 서로 보인다.
@@ -47,7 +47,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         SetEnvironmentVariable('ROS_DOMAIN_ID', ROS_DOMAIN_ID),
-        DeclareLaunchArgument('profile', default_value='safe'),
+        DeclareLaunchArgument('profile', default_value='fast'),
         DeclareLaunchArgument('force_mode', default_value='AUTO'),
         # 카메라 드라이버의 실제 토픽은 <노드 이름>/image_raw 다. drivers.launch.py 참고.
         DeclareLaunchArgument('image_topic', default_value='/flir_camera/image_raw'),
@@ -62,7 +62,7 @@ def generate_launch_description():
              extra_params=[{'model_dir': ParameterValue(
                  LaunchConfiguration('model_dir'), value_type=str)}],
              condition=IfCondition(LaunchConfiguration('use_model'))),
-        DeclareLaunchArgument('planner', default_value='wall_gap', description='wall_gap | dwa'),
+        DeclareLaunchArgument('planner', default_value='dwa', description='dwa | wall_gap'),
         DeclareLaunchArgument('course', default_value='none', description='none | ccw | cw (planner:=dwa 일 때)'),
         # 기본: wall_planner + gap_planner
         node('local_planner', 'wall_planner', condition=UnlessCondition(use_dwa)),  # /scan_filtered → /path_wall

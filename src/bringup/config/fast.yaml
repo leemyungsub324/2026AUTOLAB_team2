@@ -1,7 +1,8 @@
 # 속도형 프로필. safe.yaml 위에 바꿀 값만 덮어쓴다. 1차 시도는 safe, 2차 시도는 fast 로 달린다.
 #
-# 2026-12-03 (밤) DWA 기준으로 다시 맞췄다. planner:=dwa 로 띄운다:
-#   ros2 launch bringup race.launch.py profile:=fast planner:=dwa course:=cw
+# 12/8 부터 launch 기본 프로필이다 (planner 기본도 dwa). 주행·시험·튜닝은 이 파일 기준으로 한다.
+# 2026-12-03 (밤) DWA 기준으로 다시 맞췄다:
+#   ros2 launch bringup race.launch.py course:=cw      (= profile:=fast planner:=dwa course:=cw)
 # planner:=dwa 면 wall_follow, gap_follow 둘 다 /path_dwa 를 따라간다. 아래 wall_follow·gap_follow 의 속도표는
 # "모드가 WALL/GAP 일 때 DWA 원호를 몇 m/s 로 따라갈지" 이다.
 #
@@ -63,3 +64,11 @@ mode_manager:
     max_accel: 3.0            # 1726: 4.0 에서 0.5 s 만에 0 → 2.5 m/s (VESC 가 따라왔지만 바퀴가 헛돌 수 있다)
     max_decel: 6.0
     ttc_cap_s: 1.2            # 지금 조향으로 갈 길의 빈 거리 / 1.2 s 를 속도 상한으로. 0.9 는 AEB 가 자주 걸렸다
+    # 모드 전환 판정 (연속 스캔 수, TEA 30 Hz). 12/8: 모두 4장 = 0.13초. safe(5~8장, 0.17~0.27초)는 3 m/s 에서
+    # 0.27초면 0.8 m 를 가서 폭 1.2 m 차선에서 늦다. 0.15초 안에 반응한다 (test_config 가 본다).
+    # 차선이 깜빡이는 덕트 입구에서 LANE ↔ WALL 이 오가면 n_lane, n_lane_lost 부터 5 로 올린다.
+    n_obstacle: 4             # WALL → GAP (전방 장애물)
+    n_clear: 4                # GAP → WALL (장애물을 다 지남)
+    n_lane: 4                 # WALL → LANE (차선 보임 + 옆 벽 없음). 12/3: 깜빡이는 차선에서 5장 연속을 못 채워 늦었다
+    n_walls: 4                # LANE → WALL (양쪽 벽)
+    n_lane_lost: 4            # LANE → WALL (차선 잃음 + 앞쪽 덕트 입구)

@@ -40,7 +40,7 @@ cd ~/2026AUTOLAB_team2
 | 띄우는 것 | 노드 |
 | --- | --- |
 | 터미널 1 `autolab_sim_launch.py` (f1sim_ms) | gym_bridge(차량 동역학, 라이다, 충돌), fake_camera(3D 장면 → 카메라 영상), track_markers(rviz 3D), map_server, rviz |
-| 터미널 2 `stack.launch.py` (우리 레포) | scan_filter, lane_detector, wall_follow, gap_follow, lane_follow, mode_manager + 기본은 wall_planner, gap_planner / `planner:=dwa` 면 dwa_planner |
+| 터미널 2 `stack.launch.py` (우리 레포) | scan_filter, lane_detector, wall_follow, gap_follow, lane_follow, mode_manager + 기본은 dwa_planner / `planner:=wall_gap` 면 wall_planner, gap_planner |
 
 </details>
 
@@ -50,7 +50,7 @@ cd ~/2026AUTOLAB_team2
 | | 실차 (`race.launch.py`) | 시뮬레이터 (`autolab_sim_launch.py`) |
 | --- | --- | --- |
 | 트랙 | 시연 트랙 | `autolab_track`: 11/26 사진 4장으로 복원한 시연 트랙. 덕트, 노란 테이프, 박스 2개. 위치 오차 ±10 cm 안팎 |
-| LiDAR | TEA 300°, 약 20 Hz, 노이즈·드롭아웃 (검은 덕트에서 많이 빠진다) | TEA 흉내: 300°, 1250빔, 40 Hz, 노이즈·드롭아웃 없음 |
+| LiDAR | TEA 300°, 약 30 Hz, 노이즈·드롭아웃 (검은 덕트에서 많이 빠진다) | TEA 흉내: 300°, 1250빔, 40 Hz, 노이즈·드롭아웃 없음 |
 | 카메라 | FLIR 실영상 | 가상 카메라 약 16 Hz. 바닥 타일과 테이프만 그린 단순한 장면이다 |
 | `/drive` 가는 곳 | ackermann_mux → VESC (RB 로 자율 ON 일 때만) | 시뮬레이터가 바로 받는다 (자율 ON/OFF 없음) |
 | 속도 측정 (AEB용) | `/odom` (VESC) | `/ego_racecar/odom` |
@@ -201,8 +201,8 @@ rviz에서 우리 스캔을 겹쳐 보려면 왼쪽 아래 `Add` → `By topic` 
 
 | 하고 싶은 것 | 터미널 2 명령 |
 | --- | --- |
-| 전체 (wall + gap) | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO` |
-| **전체 (DWA)** | **`ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO planner:=dwa`** |
+| **전체 (DWA, 기본)** | **`ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO`** |
+| 전체 (wall + gap) | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO planner:=wall_gap` |
 
 - 어느 구성이든 AEB 는 동작한다. 제어기 하나만 시험하려면 `force_mode:=WALL|GAP|LANE` 을 쓴다. 그 모드에서 다른 모드로 넘어가지 않으므로, 예를 들어 GAP 만 띄우면 차선 구간에서 트랙 밖으로 나간다.
 - **시뮬에서는 코스 기억(`course:=cw|ccw`)이 동작하지 않는다.** `dwa_planner` 는 이동 거리를 `/odom`, 회전을 `/sensors/imu` 로 미는데, 시뮬레이터는 `/ego_racecar/odom` 만 내고 IMU 는 없다. DWA 만 시험한다.

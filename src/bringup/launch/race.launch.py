@@ -1,7 +1,8 @@
 """실차 전체: 드라이버 + 우리 노드.
 
-    ros2 launch bringup race.launch.py profile:=safe   (카메라 시리얼 기본값 25320907, 다른 카메라면 camera_serial:=번호)
-    ros2 launch bringup race.launch.py profile:=safe planner:=dwa course:=cw   # DWA + 코스 기억
+    ros2 launch bringup race.launch.py   (기본 profile:=fast planner:=dwa. 카메라 시리얼 기본값 25320907, 다른 카메라면 camera_serial:=번호)
+    ros2 launch bringup race.launch.py course:=cw                              # + 코스 기억
+    ros2 launch bringup race.launch.py profile:=safe planner:=wall_gap         # 12/8 이전 기본 (검증된 느린 조합)
 
 자율주행은 조이스틱 RB 를 한 번 누르면 켜지고 다시 누르면 꺼진다 (joy_toggle). LB 는 수동이며 자율도 끈다.
 rb_toggle:=false 면 옛 방식(RB 를 누르고 있는 동안만 자율).
@@ -24,12 +25,12 @@ def include(file_name, *arg_names):
 
 def generate_launch_description():
     return LaunchDescription([
-        DeclareLaunchArgument('profile', default_value='safe', description='safe | fast'),
+        DeclareLaunchArgument('profile', default_value='fast', description='fast | safe'),
         DeclareLaunchArgument('force_mode', default_value='AUTO'),
         DeclareLaunchArgument('use_model', default_value='false',
                               description='true 면 waypoint 모델도 쓴다'),
         DeclareLaunchArgument('model_dir', default_value='models/current'),
-        DeclareLaunchArgument('planner', default_value='wall_gap', description='wall_gap | dwa'),
+        DeclareLaunchArgument('planner', default_value='dwa', description='dwa | wall_gap'),
         DeclareLaunchArgument('course', default_value='none', description='none | ccw | cw (planner:=dwa 일 때)'),
         DeclareLaunchArgument('motor', default_value='3300', description='3300 | 4100 (kV)'),
         DeclareLaunchArgument('use_camera', default_value='true'),

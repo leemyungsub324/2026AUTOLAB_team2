@@ -202,8 +202,8 @@ def test_recover_is_short_and_slow(profile):
 @pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'sim.yaml'])
 def test_fsm_leaves_lane_before_lane_follow_stops_commanding(profile):
     # 차선을 잃으면 lane_follow 는 lost_hold_s 뒤 명령을 끊는다. 그 전에 FSM 이 WALL 로 넘어가야
-    # 'no command from LANE' 으로 서지 않는다. 스캔은 실차 TEA 20 Hz 가 가장 느리다.
-    slowest_scan_period = 1.0 / 20.0
+    # 'no command from LANE' 으로 서지 않는다. 스캔은 실차 TEA(tea.yaml frequency)가 가장 느리다 (시뮬 40 Hz).
+    slowest_scan_period = 1.0 / load('tea.yaml')['ydlidar_ros2_driver_node']['ros__parameters']['frequency']
     lost = value_in(profile, 'mode_manager', 'n_lane_lost') * slowest_scan_period
     assert lost < value_in(profile, 'lane_follow', 'lost_hold_s')
 
@@ -244,3 +244,10 @@ def test_dwa_speed_map_matches_wall_follow(profile):
     for mine, theirs in (('follow_min_speed', 'min_speed'), ('follow_max_speed', 'max_speed'),
                          ('follow_slow_dist', 'slow_dist'), ('follow_fast_dist', 'fast_dist')):
         assert value_in(profile, 'dwa_planner', mine) == value_in(profile, 'wall_follow', theirs), mine
+
+
+@pytest.mark.parametrize('key', ['n_obstacle', 'n_clear', 'n_lane', 'n_walls', 'n_lane_lost'])
+def test_fast_mode_switch_within_015_s(key):
+    # fast 는 3 m/s 까지 달린다. 0.15초면 0.45 m. 폭 1.2 m 차선에서 그보다 늦게 모드를 바꾸면 늦다 (12/8).
+    scan_period = 1.0 / load('tea.yaml')['ydlidar_ros2_driver_node']['ros__parameters']['frequency']
+    assert value_in('fast.yaml', 'mode_manager', key) * scan_period <= 0.15

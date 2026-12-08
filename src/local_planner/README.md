@@ -11,8 +11,8 @@ LiDAR 구간의 **계획**을 맡는다. 스캔을 보고 "어디로 갈지"(목
 
 launch 인자 `planner` 가 어느 쪽을 띄울지 정한다.
 
-- `planner:=wall_gap` (기본): `wall_planner` 와 `gap_planner` 가 **항상 동시에** 돈다. 무엇을 차로 보낼지는 `mode_manager` 가 고른다.
-- `planner:=dwa`: `dwa_planner` 하나만 돈다. `wall_follow`, `gap_follow` 가 모두 `/path_dwa` 를 따른다. `course:=cw|ccw` 를 붙이면 코스 기억을 켠다.
+- `planner:=wall_gap`: `wall_planner` 와 `gap_planner` 가 **항상 동시에** 돈다. 무엇을 차로 보낼지는 `mode_manager` 가 고른다.
+- `planner:=dwa` (기본, 12/8): `dwa_planner` 하나만 돈다. `wall_follow`, `gap_follow` 가 모두 `/path_dwa` 를 따른다. `course:=cw|ccw` 를 붙이면 코스 기억을 켠다.
 
 목표점은 후륜축(base_link) 기준이다. x 전방, y 왼쪽 + (m). LiDAR 는 후륜축에서 `lidar_x` 앞에 있으므로 planner 가 옮겨서 낸다.
 

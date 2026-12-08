@@ -31,6 +31,17 @@ def forced(mode='WALL', **overrides):
     return manager_with(force_mode=mode, **overrides)
 
 
+def block(manager, scan=BLOCKED_SCAN, t0=0.0, dt=0.05):
+    """AEB 가 걸리도록 막힌 스캔을 n_aeb_engage 장 연속으로 넣는다. 마지막 스캔 시각을 돌려준다.
+
+    장 수는 safe.yaml 값을 따른다 (라이다 주기를 바꾸면 n_aeb_engage 도 바뀐다).
+    """
+    times = t0 + dt * np.arange(manager.p.n_aeb_engage)
+    for t in times:
+        manager.on_scan(scan, ANGLES, t)
+    return float(times[-1])
+
+
 class TestAlwaysStopsWhenItCannotDecide:
 
     def test_before_first_scan(self):
@@ -136,9 +147,7 @@ class TestAeb:
             manager = forced(mode)
             manager.on_command(Mode(mode), 0.0, 1.0, 0.0)
             manager.on_odom(1.5, 0.0)
-            manager.on_scan(BLOCKED_SCAN, ANGLES, 0.0)
-            manager.on_scan(BLOCKED_SCAN, ANGLES, 0.05)
-            out = manager.output(0.05)
+            out = manager.output(block(manager))
             assert out.mode == Mode.STOP and out.speed == 0.0 and out.reason == 'aeb'
 
     def test_clear_corridor_does_not_engage(self):
@@ -153,23 +162,17 @@ class TestAeb:
         manager = forced()
         manager.on_command(Mode.WALL, 0.0, 0.0, 0.0)
         manager.on_odom(0.5, 0.0)
-        manager.on_scan(BLOCKED_SCAN, ANGLES, 0.0)
-        manager.on_scan(BLOCKED_SCAN, ANGLES, 0.05)
-        assert manager.output(0.05).reason == 'aeb'
+        assert manager.output(block(manager)).reason == 'aeb'
 
     def test_uses_commanded_speed_when_odom_is_lost(self):
         manager = forced()
         manager.on_command(Mode.WALL, 0.0, 1.5, 0.0)  # odom 없음
-        manager.on_scan(BLOCKED_SCAN, ANGLES, 0.0)
-        manager.on_scan(BLOCKED_SCAN, ANGLES, 0.05)
-        assert manager.output(0.05).reason == 'aeb'
+        assert manager.output(block(manager)).reason == 'aeb'
 
     def test_stays_stopped_while_blocked_even_though_ttc_is_infinite(self):
         manager = self.braking_manager()
-        manager.on_scan(BLOCKED_SCAN, ANGLES, 0.0)
-        manager.on_scan(BLOCKED_SCAN, ANGLES, 0.05)
-        manager.on_odom(0.0, 0.1)
-        for t in np.arange(0.1, 5.0, 0.05):
+        t_aeb = block(manager)
+        for t in np.arange(t_aeb + 0.05, 5.0, 0.05):
             manager.on_odom(0.0, t)
             manager.on_command(Mode.WALL, 0.05, 1.0, t)
             manager.on_scan(BLOCKED_SCAN, ANGLES, t)
@@ -179,10 +182,9 @@ class TestAeb:
         manager = manager_with(initial_mode='GAP')
         manager.on_odom(1.5, 0.0)
         with mock.patch(OBSERVE, return_value=OBSTACLE_OBS):
-            manager.on_scan(BLOCKED_SCAN, ANGLES, 0.0)
-            manager.on_scan(BLOCKED_SCAN, ANGLES, 0.05)
+            t_aeb = block(manager)
             assert manager.aeb.active
-            for t in np.arange(0.1, 3.0, 0.05):
+            for t in np.arange(t_aeb + 0.05, 3.0, 0.05):
                 manager.on_odom(0.0, t)
                 manager.on_command(Mode.GAP, 0.0, 1.0, t)
                 manager.on_scan(CLEAR_SCAN, ANGLES, t)
@@ -214,17 +216,16 @@ class TestRecover:
     REAR_BLOCKED_SCAN = raycast(ANGLES, np.vstack([corridor(0.4), box(0.4, 0.0, 0.1, 0.1)]))
 
     def stuck(self, scan=BLOCKED_SCAN, **overrides):
-        """t=0.05 에 AEB 가 작동하고 그 뒤로 계속 막혀 있는 manager. (manager, 다음 시각)"""
+        """0.05 s 간격 막힌 스캔으로 AEB 가 작동하고 그 뒤로 계속 막혀 있는 manager. (manager, 다음 시각)"""
         manager = forced(recover_enable=True, **overrides)
         manager.on_command(Mode.WALL, 0.05, 1.0, 0.0)
         manager.on_odom(1.5, 0.0)
-        manager.on_scan(scan, ANGLES, 0.0)
-        manager.on_scan(scan, ANGLES, 0.05)
+        t_aeb = block(manager, scan)
         assert manager.aeb.active
-        return manager, 0.1
+        return manager, t_aeb + 0.05
 
     def feed(self, manager, scan, t0, t1, odom):
-        """t0 부터 t1 직전까지 20 Hz 로 스캔·명령·odom 을 넣는다. 마지막 출력을 돌려준다."""
+        """t0 부터 t1 직전까지 0.05 s 간격으로 스캔·명령·odom 을 넣는다. 마지막 출력을 돌려준다."""
         out = None
         for t in np.arange(t0, t1, 0.05):
             manager.on_odom(odom, t)
@@ -238,9 +239,8 @@ class TestRecover:
         assert manager.p.recover_enable is False
         manager.on_command(Mode.WALL, 0.05, 1.0, 0.0)
         manager.on_odom(1.5, 0.0)
-        manager.on_scan(BLOCKED_SCAN, ANGLES, 0.0)
-        manager.on_scan(BLOCKED_SCAN, ANGLES, 0.05)
-        out = self.feed(manager, BLOCKED_SCAN, 0.1, 10.0, 0.0)
+        t_aeb = block(manager)
+        out = self.feed(manager, BLOCKED_SCAN, t_aeb + 0.05, 10.0, 0.0)
         assert out.mode == Mode.STOP and out.reason == 'aeb'
 
     def test_waits_then_reverses_with_counter_steer(self):
@@ -256,9 +256,9 @@ class TestRecover:
 
     def test_stops_after_recover_dist_and_waits_again(self):
         manager, t = self.stuck(recover_after_s=1.5, recover_dist=0.3)
-        self.feed(manager, BLOCKED_SCAN, t, 1.6, 0.0)
+        self.feed(manager, BLOCKED_SCAN, t, t + 1.55, 0.0)
         assert manager.recover.active
-        out = self.feed(manager, BLOCKED_SCAN, 1.6, 2.5, -0.4)  # 0.36 m 넘게 후진
+        out = self.feed(manager, BLOCKED_SCAN, t + 1.55, t + 2.45, -0.4)  # 0.36 m 넘게 후진
         assert out.mode == Mode.STOP and out.reason == 'aeb'
         assert not manager.recover.active and manager.recover.tries == 1
 
@@ -275,18 +275,18 @@ class TestRecover:
 
     def test_lost_scan_stops_reversing(self):
         manager, t = self.stuck(recover_after_s=1.5)
-        self.feed(manager, BLOCKED_SCAN, t, 1.6, 0.0)
+        self.feed(manager, BLOCKED_SCAN, t, t + 1.55, 0.0)
         assert manager.recover.active
-        out = manager.output(2.5)  # 스캔이 0.9 초 끊겼다
+        out = manager.output(t + 2.45)  # 스캔이 0.9 초 끊겼다
         assert out.mode == Mode.STOP and out.reason == 'no scan' and out.speed == 0.0
 
     def test_reverses_even_without_controller_command(self):
         # 후진은 제어기 명령과 상관없다. 제어기 노드가 죽어도 빠져나온다.
         manager, t = self.stuck(recover_after_s=1.5)
-        for now in np.arange(t, 1.6, 0.05):
+        for now in np.arange(t, t + 1.55, 0.05):
             manager.on_odom(0.0, now)
             manager.on_scan(BLOCKED_SCAN, ANGLES, now)
-        assert manager.output(1.6).mode == Mode.RECOVER
+        assert manager.output(t + 1.55).mode == Mode.RECOVER
 
     def test_returns_to_the_controller_once_clear(self):
         manager, t = self.stuck(recover_after_s=1.5, transition_s=0.5)
