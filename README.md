@@ -12,7 +12,7 @@
 | 시뮬레이터 | 12/2 `autolab_track` 에서 AUTO 3바퀴 연속 완주 ([SIM_STACK.md](SIM_STACK.md)) |
 | LiDAR 계획 | wall + gap (기본), DWA + 코스 기억 (`planner:=dwa course:=cw`) |
 | 차선 모델 | U-Net v1, ResNet-18 v3 ([결과](training/week13/RESULTS_1201.md)). 실차 검증 중 |
-| 남은 일 | odom 거리 약 9 % 과대(ERPM 게인), 코스 기억 구간 길이 실측, 담당별 [TODO/](TODO/) week14 문서 |
+| 남은 일 | 저속 모터 걸림(VESC 튜닝, odom 거리는 12/8 줄자로 맞음: [week15_CONTROL_MS.md](TODO/week15_CONTROL_MS.md)), 코스 기억 구간 길이 실측, 담당별 [TODO/](TODO/) week14 문서 |
 
 ## 빠르게 시작하기
 

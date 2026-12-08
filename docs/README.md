@@ -37,6 +37,7 @@
 | [week14_CAMERA.md](../TODO/week14_CAMERA.md) | 직각 코너 해결, 모델 waypoint 다듬기, 실차 확인 |
 | [week14_CONTROL.md](../TODO/week14_CONTROL.md) | 피니언, odom 거리, 원돌이 조향, VESC 저속, 속도 PID, 후진 |
 | [week14_LIDAR.md](../TODO/week14_LIDAR.md) | 시뮬 결과 정리, 실차 검증, 개선 후보 |
+| [week15_CONTROL_MS.md](../TODO/week15_CONTROL_MS.md) | 12/8 odom 거리·원돌이·직진 치우침 결과 (게인 그대로), 저속 VESC, 후진 |
 
 주가 끝나면 그 주 문서를 `docs/archive/` 로 옮긴다 (`git mv`). 옮긴 문서를 가리키던 링크도 같이 고친다.
 
