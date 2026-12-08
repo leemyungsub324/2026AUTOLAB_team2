@@ -199,19 +199,13 @@ rviz에서 우리 스캔을 겹쳐 보려면 왼쪽 아래 `Add` → `By topic` 
 
 ## 5. 구성 고르기
 
-<details>
-<summary>터미널 2 명령: 전체 또는 제어기 하나만 (force_mode)</summary>
-
 | 하고 싶은 것 | 터미널 2 명령 |
 | --- | --- |
-| 전체 (LANE/WALL/GAP 자동 전환) | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO` |
-| gap만 | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP` |
-| 벽 추종만 | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=WALL` |
-| 차선만 | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=LANE` (차를 차선 구간에 놓는다) |
+| 전체 (wall + gap) | `ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO` |
+| **전체 (DWA)** | **`ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO planner:=dwa`** |
 
-</details>
-
-어느 구성이든 AEB 는 동작한다. `force_mode` 로 하나만 볼 때는 다른 모드로 넘어가지 않는다. 예를 들어 GAP 만 띄우면 차선 구간에서 트랙 밖으로 나간다 (라이다에 테이프가 안 보인다).
+- 어느 구성이든 AEB 는 동작한다. 제어기 하나만 시험하려면 `force_mode:=WALL|GAP|LANE` 을 쓴다. 그 모드에서 다른 모드로 넘어가지 않으므로, 예를 들어 GAP 만 띄우면 차선 구간에서 트랙 밖으로 나간다.
+- **시뮬에서는 코스 기억(`course:=cw|ccw`)이 동작하지 않는다.** `dwa_planner` 는 이동 거리를 `/odom`, 회전을 `/sensors/imu` 로 미는데, 시뮬레이터는 `/ego_racecar/odom` 만 내고 IMU 는 없다. DWA 만 시험한다.
 
 <details>
 <summary>시뮬레이터 인자 (터미널 1): 시작 위치, 카메라, rviz, 가상 TEA</summary>
