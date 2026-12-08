@@ -187,6 +187,20 @@ def course_step(state, course, ds, dyaw, wall, p):
                        float(yaw_acc))
 
 
+def course_corner_ahead(state, course, p):
+    """다음 큰 코너(snap_turn_deg 이상) 꼭짓점까지 남은 거리 (m). 덕트 밖이거나 남은 코너가 없으면 None.
+
+    고속 DWA(plan_speed)가 라이다로 보이기 전부터 코너 앞에서 줄이는 데 쓴다.
+    """
+    if not state.active:
+        return None
+    big = np.abs(np.degrees(course.turns)) >= p.snap_turn_deg
+    for j in range(max(state.k, 0), len(course.turns)):
+        if big[j] and course.s_at[j] > state.s - 0.3:
+            return float(course.s_at[j] - state.s)
+    return None
+
+
 def course_goal(state, course, p):
     """goal (x, y) 를 차 기준(후륜축, x 전방, y 왼쪽)으로. 덕트 밖이면 None."""
     if not state.active:

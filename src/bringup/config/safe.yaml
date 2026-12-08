@@ -120,14 +120,16 @@ gap_follow:
 dwa_planner:
   ros__parameters:
     # 차량. max_steer_*_deg 는 차가 "실제로 도는" 각도(회전 반경 = wheelbase / tan)를 쓴다. 바퀴 각도가 아니다.
-    # 12/3 서보 0.297~0.849 (바퀴 약 ±20°). 자이로로 잰 실제 회전 (0.4 m/s 정상 선회):
-    #   왼쪽 끝 0.297: 17.6° (1203_1554 bag, 214 샘플, 사분위 15.7~18.6)
-    #   오른쪽 끝 0.849: 1203_1554 에 오른쪽 선회 샘플이 거의 없다. 1201 bag 0.85: 13.6° (73 샘플, 퍼짐 큼)
-    # 바닥 원 지름(week14_CONTROL 1-2 의 4)을 재면 그 값으로. 지름 D 이면 각도 = atan(0.323 / (D/2)).
+    # 서보 0.15~1.0 으로 넓힌 뒤(12/3, follow 는 ±25°) 자이로로 잰 실제 회전 = atan(0.323 × 요레이트 / 속도):
+    #   오른쪽: 1203_1727 명령 −20~−26° → 실제 −22.9° (사분위 −20.0~−23.8, 0.54 m/s, 322 샘플)
+    #           DWA 명령 −14.5° → 0000 −14.5° (0.53 m/s), 2111 −14.7° (1.48 m/s). 이 범위에서는 덜 돌지 않는다
+    #   왼쪽: 바닥 원 24.7° (vesc.yaml). 시계 방향 코스라 주행 중 큰 왼쪽 선회 샘플은 아직 없다
+    # 12/3 21시 DWA 주행은 덕트 시간의 8~10 % 를 오른쪽 한계 −14.5° 에 붙어 돌았다 → 좌우 21° (실측보다 2° 이상 여유).
+    # 2.5 m/s 처럼 빠를 때 미끄러져 덜 돌면 고른 원호보다 바깥으로 나가니, fast 에서 코너를 스치면 여기부터 낮춘다.
     wheelbase: 0.323
     lidar_x: 0.265            # wall_planner, gap_planner 와 같아야 한다 (test_config.py)
-    max_steer_left_deg: 17.5
-    max_steer_right_deg: 14.5     # 오른쪽은 측정이 불확실해서 보수적으로
+    max_steer_left_deg: 21.0
+    max_steer_right_deg: 21.0
     # 후륜축 기준 몸통 원 중심. 12/3 실측 몸통은 x −0.125(뒤 범퍼) ~ 0.425(앞 범퍼 = lidar_x 0.265 + 0.16), 폭 0.29.
     # 반지름 0.16 원 5개가 네 귀퉁이까지 덮는다: 양 끝 원은 범퍼에서 sqrt(0.16² − 0.145²) = 0.068 안쪽, 간격 0.104.
     # 예전 [0.06, 0.17, 0.28] 은 뒤 귀퉁이 7.5 cm, 앞 귀퉁이 4.5 cm, 뒤 범퍼 가운데 2.5 cm 가 원 밖이었다.
@@ -154,6 +156,20 @@ dwa_planner:
     clear_mean_ratio: 0.5     # 12/3: 최솟값만 보면 치우친 차가 가운데로 안 돌아온다 (지금 위치 여유는 어느 원호나 같다)
     free_cap: 2.5
     probe_half_width: 0.2
+    max_end_heading_deg: 90.0   # 12/7: 21° 면 1.8 m 안에서 123° 까지 말린다. 그런 원호가 넓은 곳을 보고 트였다고 이겼다 (1201_2024 에서 오른쪽 goal 을 무시)
+    # 고속 (12/8, DH_1208_DWA_fast). safe 는 끈다 (max_lat_accel 0). 값은 fast.yaml
+    max_lat_accel: 0.0
+    brake_decel: 0.0
+    stop_margin: 0.3
+    horizon_time: 0.0
+    commit_time: 0.0
+    corner_radius: 0.84
+    clear_slow: 0.0
+    clear_fast: 0.0
+    follow_min_speed: 0.5     # = wall_follow min_speed, max_speed, slow_dist, fast_dist (test_config 가 본다)
+    follow_max_speed: 1.0
+    follow_slow_dist: 0.8
+    follow_fast_dist: 2.5
     w_clear: 1.0
     w_path: 2.0
     w_end_free: 1.5
