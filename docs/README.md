@@ -38,6 +38,7 @@
 | [week14_CONTROL.md](../TODO/week14_CONTROL.md) | 피니언, odom 거리, 원돌이 조향, VESC 저속, 속도 PID, 후진 |
 | [week14_LIDAR.md](../TODO/week14_LIDAR.md) | 시뮬 결과 정리, 실차 검증, 개선 후보 |
 | [week15_CONTROL_MS.md](../TODO/week15_CONTROL_MS.md) | 12/8 odom 거리·원돌이·직진 치우침 결과 (게인 그대로), 저속 VESC, 후진 |
+| [week15_CONTROL_SW.md](../TODO/week15_CONTROL_SW.md) | 컨트롤 팀원 할 일 모음: 급가속 드드득(구동계 미끄러짐), 저속 VESC Tool, 속도 PID, 남은 확인 |
 
 주가 끝나면 그 주 문서를 `docs/archive/` 로 옮긴다 (`git mv`). 옮긴 문서를 가리키던 링크도 같이 고친다.
 
