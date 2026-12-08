@@ -235,6 +235,19 @@ mode_manager:
     n_walls: 8                # 0.27초 (예전 5)
     n_lane_lost: 23           # 30 Hz 스캔 기준 0.77초 (예전 15). lane_follow.lost_hold_s(2.0)보다 짧아야 명령이 안 끊긴다
 
+    # 덕트 출구 (12/8). planner:=dwa course:=cw|ccw 면 dwa_planner 가 /course_remaining 으로 덕트 끝까지 남은 거리를 낸다.
+    # 출구 구간에서는 "양쪽 벽 없음"을 기다리지 않고 차선만 n_lane_zone 번 보면 LANE. 덕트 안 노란 마커(5 cm)는 무시한다.
+    # 코스 기억이 없거나(시뮬, wall_gap) 끊기면 위의 n_lane 규칙 그대로다.
+    # 1203_2108·2111 리플레이 (/dwa_state 의 s): 덕트 안 차선 오검출은 모두 남은 거리 4 m 이상, 실제 전환은 0.1~0.7 m.
+    #   2~3 m + 연속 3 이면 오진입 0, 0.1~0.9 s 빨리 LANE. 4 m 는 오진입 1. 코스 legs 를 바꾸면 다시 본다
+    n_lane_zone: 3            # 30 Hz 스캔 기준 0.1초
+    lane_exit_m: 2.5
+    course_timeout_s: 0.25
+    # 출구 구간 WALL 에 LANE 명령을 근거(n_lane_zone 중 몇 번)만큼 섞는다. 넘어가는 순간 조향이 이어진다.
+    # 두 조향 차이가 blend_agree_deg 보다 크면 섞지 않는다. 1203_2108 출구: WALL 0°, LANE −8~−9°
+    blend_enable: true
+    blend_agree_deg: 12.0
+
     break_dist: 0.1
     break_ratio: 0.05
     corridor_width: 0.6       # 실측: 차폭 + 여유

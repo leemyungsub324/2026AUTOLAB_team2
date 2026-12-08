@@ -246,7 +246,7 @@ def test_dwa_speed_map_matches_wall_follow(profile):
         assert value_in(profile, 'dwa_planner', mine) == value_in(profile, 'wall_follow', theirs), mine
 
 
-@pytest.mark.parametrize('key', ['n_obstacle', 'n_clear', 'n_lane', 'n_walls', 'n_lane_lost'])
+@pytest.mark.parametrize('key', ['n_obstacle', 'n_clear', 'n_lane', 'n_walls', 'n_lane_lost', 'n_lane_zone'])
 def test_fast_mode_switch_within_015_s(key):
     # fast 는 3 m/s 까지 달린다. 0.15초면 0.45 m. 폭 1.2 m 차선에서 그보다 늦게 모드를 바꾸면 늦다 (12/8).
     scan_period = 1.0 / load('tea.yaml')['ydlidar_ros2_driver_node']['ros__parameters']['frequency']

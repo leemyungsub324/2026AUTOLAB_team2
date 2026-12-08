@@ -52,6 +52,7 @@ python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스
 | `1203_1727/odom_check.npz` | 0~100 s 의 servo, odom, imu, core, cmd (odom·imu·core 는 25 Hz 로 솎음). 조향 게인 −0.934 로 주행 중 odom yaw ÷ 자이로 ≈ 1.05, 70~80 s 사람이 들고 돌림 | `tools/odom_check/test_odom_check.py` |
 | `1203_1554/odom_check.npz` | 같은 형식, 25~80 s. 조향 게인 −0.791 (odom yaw 1.2배), 71.7 s 0.4 m/s 코너 스톨(ERPM ±350, 73 A) | `tools/odom_check/test_odom_check.py` |
 | `1203_1554/slam_lap1_path.npy` | SLAM 으로 얻은 한 바퀴 경로 (`tools/slam_test`) | `test_speed_profile.py`, `tools/speed_profile/plan.py` |
+| `1203_2108/fsm_trace.npz`, `1203_2111/fsm_trace.npz` | 12/3 21시 DWA 주행 (safe 3바퀴, fast 4바퀴). 스캔(20 Hz)마다 observe() 결과, 차선 valid, 덕트 끝까지 남은 거리(`/dwa_state` 의 s 로 계산), 녹화 당시 /mode. 덕트 안 노란 위치 표시 테이프가 차선으로 잡힌다 (`scripts/extract_fsm_trace.py`) | `mode_manager/test/test_fsm_replay.py` |
 
 </details>
 

@@ -4,7 +4,7 @@ from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import String
+from std_msgs.msg import Float32, String
 
 from mode_manager.core.fsm import Mode
 from mode_manager.core.manager import ManagerParams, ModeManager
@@ -30,6 +30,8 @@ class ModeManagerNode(Node):
         self.create_subscription(LaserScan, AEB_SCAN_TOPIC, self.on_scan, sensor_qos)
         self.create_subscription(LaneState, '/lane_state', self.on_lane, 10)
         self.create_subscription(Odometry, p.odom_topic, self.on_odom, sensor_qos)
+        # planner:=dwa 의 코스 기억이 아는 덕트 끝까지 남은 거리. 없으면 출구를 모르는 예전 규칙으로 간다
+        self.create_subscription(Float32, '/course_remaining', self.on_course, 10)
         for source, topic in ((Mode.WALL, '/drive_wall'), (Mode.GAP, '/drive_gap'),
                               (Mode.LANE, '/drive_lane')):
             self.create_subscription(
@@ -49,6 +51,9 @@ class ModeManagerNode(Node):
 
     def on_odom(self, msg):
         self.core.on_odom(msg.twist.twist.linear.x, self.now())
+
+    def on_course(self, msg):
+        self.core.on_course(msg.data, self.now())
 
     def on_command(self, source, msg):
         if self.core.on_command(source, msg.drive.steering_angle, msg.drive.speed, self.now()):

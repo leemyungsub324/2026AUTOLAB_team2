@@ -7,7 +7,8 @@ import pytest
 import yaml
 
 from local_planner.core.course import (
-    CourseParams, corridor_pose, course_corner_ahead, course_from_legs, course_goal, course_reset, course_step)
+    CourseParams, CourseState, corridor_pose, course_corner_ahead, course_from_legs, course_goal, course_remaining,
+    course_reset, course_step)
 
 LEGS = [[6.5, 90, 1.05], [8.0, 90, 1.2], [6.5, 0, 1.2]]
 REPO = pathlib.Path(__file__).parents[3]
@@ -119,3 +120,23 @@ def test_corner_ahead_counts_down_to_the_next_big_corner():
     st = drive(st, c, [0.5] * 4, [0.0] * 4)
     assert course_corner_ahead(st, c, P) == pytest.approx(first - 2.0, abs=0.05)
     assert course_corner_ahead(replace(st, active=False), c, P) is None
+
+
+class TestCourseRemaining:
+    """/course_remaining 의 세 경우 (docs/interfaces.md). mode_manager 가 덕트 출구 판정에 쓴다."""
+
+    def test_unknown_before_first_reset(self):
+        # 덕트 안에서 출발하면 입구(LANE → WALL)를 못 봐서 어디인지 모른다
+        assert np.isnan(course_remaining(CourseState(), course_from_legs(LEGS)))
+
+    def test_counts_down_along_the_course(self):
+        c = course_from_legs(LEGS)
+        s = drive(course_reset(c), c, [0.05] * 100, [0.0] * 100)   # 5 m 감
+        assert course_remaining(s, c) == pytest.approx(c.length - s.s)
+        assert course_remaining(course_reset(c), c) == pytest.approx(21.0)
+
+    def test_zero_or_less_after_the_end(self):
+        # 끝을 지나면 코스 기억은 꺼지지만, "모름"이 아니라 "출구를 지났다"이다 (1203_2111 마지막 출구)
+        c = course_from_legs(LEGS)
+        ended = CourseState(active=False, s=c.length + 0.1)
+        assert course_remaining(ended, c) <= 0.0

@@ -9,13 +9,14 @@ stack.launch.py planner:=dwa 로 띄우면 wall_follow, gap_follow 가 /path_wal
         odom 이면 /odom 의 angular.z (서보 명령으로 계산한 값이라 덜 정확하다)
 - 덕트 입구: /mode 가 LANE 에서 WALL 또는 GAP 으로 바뀌는 순간 처음부터 다시 맞춘다
 상태는 /dwa_state (std_msgs/String) 로 낸다: ros2 topic echo /dwa_state
+덕트 끝까지 남은 거리는 /course_remaining (std_msgs/Float32) 으로 낸다. mode_manager 가 출구에서 LANE 으로 빨리 넘어가는 데 쓴다.
 """
 import numpy as np
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import String
+from std_msgs.msg import Float32, String
 
 from local_planner.core import course as C
 from local_planner.core.dwa import DwaParams, plan_speed, select, speed_to_clearance
@@ -38,6 +39,7 @@ class DwaPlannerNode(Node):
         self.bias, self.t_odom, self.t_imu = float(self.ip.gyro_bias), None, None
         self.pub = self.create_publisher(LocalPath, '/path_dwa', 10)
         self.pub_state = self.create_publisher(String, '/dwa_state', 10)
+        self.pub_remaining = self.create_publisher(Float32, '/course_remaining', 10)
         self.create_subscription(LaserScan, '/scan_filtered', self.on_scan, qos_profile_sensor_data)
         self.create_subscription(Odometry, '/odom', self.on_odom, qos_profile_sensor_data)
         self.create_subscription(String, '/mode', self.on_mode, 10)
@@ -97,6 +99,8 @@ class DwaPlannerNode(Node):
         else:
             xs, ys = np.empty(0), np.empty(0)
         self.pub.publish(make_path(msg.header, r.valid, xs, ys, speed_to_clearance(v_plan, r.clearance, self.p)))
+        remaining = C.course_remaining(self.mem, self.course) if self.course is not None else float('nan')
+        self.pub_remaining.publish(Float32(data=remaining))
         st = self.mem
         self.pub_state.publish(String(data=(
             f'valid={r.valid} steer={np.degrees(r.steer):+.1f}deg free={r.free_len:.2f}m '

@@ -201,6 +201,18 @@ def course_corner_ahead(state, course, p):
     return None
 
 
+def course_remaining(state, course):
+    """덕트 끝까지 남은 거리 (m). /course_remaining 으로 나가 mode_manager 가 출구를 안다 (docs/interfaces.md).
+
+    - 코스 위에 있으면 course.length − s.
+    - 끝을 지나 꺼졌으면(active=False, s > 0) 0 이하. "출구를 지났다"는 뜻이다.
+    - 아직 시작 전(덕트 안에서 출발해 reset 을 못 함)이면 NaN. 어디인지 모른다.
+    """
+    if not state.active and state.s <= 0.0:
+        return float('nan')
+    return float(course.length - state.s)
+
+
 def course_goal(state, course, p):
     """goal (x, y) 를 차 기준(후륜축, x 전방, y 왼쪽)으로. 덕트 밖이면 None."""
     if not state.active:
