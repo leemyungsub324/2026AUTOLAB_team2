@@ -112,6 +112,10 @@ def test_no_controller_is_faster_than_the_manager_limit(profile):
         # 실제 속도는 min(clearance 규칙, 조향각 표) 라서 둘 중 큰 쪽 상한만 넘지 않으면 된다
         assert min(value(node, 'max_speed'), max(value(node, 'speeds'))) <= limit
     assert value('lane_follow', 'speed') <= limit
+    lane_limit = value('mode_manager', 'lane_max_speed')
+    assert value('mode_manager', 'min_speed') <= lane_limit <= limit
+    # lane_follow 가 상한보다 빠르게 내면 설정값이 말없이 무시된다
+    assert value('lane_follow', 'speed') <= lane_limit
 
 
 def test_camera_off_values_stay_strings():

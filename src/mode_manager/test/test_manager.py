@@ -136,6 +136,27 @@ class TestSelectsOneController:
         manager.on_scan(CLEAR_SCAN, ANGLES, 0.0)
         assert manager.output(0.0).speed == 1.5
 
+    def test_lane_has_its_own_limit(self):
+        manager = forced('LANE', max_speed=2.5, lane_max_speed=1.2)
+        manager.on_command(Mode.LANE, 0.0, 99.0, 0.0)
+        manager.on_scan(CLEAR_SCAN, ANGLES, 0.0)
+        assert manager.output(0.0).speed == pytest.approx(1.2)
+
+    def test_lane_limit_does_not_touch_wall(self):
+        manager = forced('WALL', max_speed=2.5, lane_max_speed=1.2)
+        manager.on_command(Mode.WALL, 0.0, 99.0, 0.0)
+        manager.on_scan(CLEAR_SCAN, ANGLES, 0.0)
+        assert manager.output(0.0).speed == pytest.approx(2.5)
+
+    def test_lane_limit_cuts_without_ramp(self):
+        # WALL 2.5 m/s 로 오다가 LANE 이 되면 max_decel 로 천천히 줄이지 않고 바로 상한으로 내린다.
+        manager = forced('LANE', max_speed=2.5, lane_max_speed=1.2, max_decel=1.0)
+        manager._last_speed = 2.5
+        manager.on_command(Mode.LANE, 0.0, 2.5, 0.0)
+        manager.on_scan(CLEAR_SCAN, ANGLES, 0.0)
+        manager.output(0.0)
+        assert manager.output(0.01).speed == pytest.approx(1.2)
+
     def test_reverse_is_not_allowed(self):
         manager = forced()
         manager.on_command(Mode.WALL, 0.0, -1.0, 0.0)

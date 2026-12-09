@@ -61,6 +61,7 @@ lane_follow:
 mode_manager:
   ros__parameters:
     max_speed: 2.5            # 어떤 제어기든 이 값을 넘지 못한다
+    lane_max_speed: 1.5       # 12/9: 카메라 구간(/mode LANE) 상한. WALL 2.5 에서 넘어와도 바로 이 값. lane_follow.speed 를 올리면 같이 올린다
     max_accel: 3.0            # 1726: 4.0 에서 0.5 s 만에 0 → 2.5 m/s (VESC 가 따라왔지만 바퀴가 헛돌 수 있다)
     max_decel: 6.0
     ttc_cap_s: 1.2            # 지금 조향으로 갈 길의 빈 거리 / 1.2 s 를 속도 상한으로. 0.9 는 AEB 가 자주 걸렸다

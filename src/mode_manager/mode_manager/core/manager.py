@@ -97,6 +97,7 @@ class ManagerParams:
     lane_timeout_s: float
     odom_timeout_s: float
     max_speed: float             # m/s, 어떤 제어기든 이 값을 넘지 못한다
+    lane_max_speed: float        # m/s, /mode 가 LANE 일 때의 상한. WALL 에서 넘어오면 램프 없이 바로 이 값으로 줄인다
     min_speed: float             # m/s, 0이 아닌 명령의 하한. 모터가 이보다 느리게는 고르게 못 돈다
     max_accel: float             # m/s², 속도 명령이 올라가는 빠르기의 상한 (모터 a_max 근거)
     max_decel: float             # m/s², 속도 명령이 내려가는 빠르기의 상한. 정지는 제한 없이 바로 0
@@ -285,9 +286,12 @@ class ModeManager:
         speed = min(speed, self._speed_cap(steer))
         if self.front_empty:
             speed = min(speed, self.p.front_empty_speed)
-        self._last_speed = limit_speed(
-            self._ramp_start(now), float(np.clip(speed, 0.0, self.p.max_speed)),
-            self.p.min_speed, self.p.max_accel, self.p.max_decel, dt)
+        top = self.p.max_speed
+        if self.fsm.mode == Mode.LANE:
+            top = min(top, self.p.lane_max_speed)
+        self._last_speed = min(limit_speed(
+            self._ramp_start(now), float(np.clip(speed, 0.0, top)),
+            self.p.min_speed, self.p.max_accel, self.p.max_decel, dt), top)
         return Output(steer, self._last_speed, self.fsm.mode)
 
     def _hard_stop_reason(self, now):
