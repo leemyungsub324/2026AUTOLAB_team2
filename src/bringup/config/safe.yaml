@@ -302,6 +302,7 @@ mode_manager:
     lane_timeout_s: 0.25
     odom_timeout_s: 0.25
     max_speed: 1.5
+    lane_max_speed: 1.0       # /mode LANE (카메라 구간) 상한. lane_follow.speed 보다 크거나 같게, min_speed 보다 크게 (test_config)
     min_speed: 0.45           # 12/3 실차: 0.3 근처 명령에서 모터가 못 돌고 서는 구간이 있었다 (11/30 컨트롤 보고서 권장 0.40 이상)
     max_accel: 1.5            # 모터 a_max 보다 작게. tools/motor_sim 결과로 정한다
     max_decel: 3.0
