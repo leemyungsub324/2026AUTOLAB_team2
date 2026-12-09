@@ -217,6 +217,28 @@ python3 tools/odom_check/report.py yaw bags/stall_before      # "odom 0 인데 �
 
 **1번과 3번을 끝낸 뒤에만 한다.** 속도 PID 는 "이 ERPM 으로 돌아라" 를 맞추려고 전류를 얼마나 넣을지 정한다. VESC Tool → Motor Settings → PID Controllers 에서만 바꿀 수 있다.
 
+> [!IMPORTANT]
+> **"PID 제어를 해야 한다" 의 PID(모터 속도 PID)는 우리 레포에 없다. VESC Tool 에서 조작해야 한다.**
+> - `vesc.yaml` 의 `speed_min`·`speed_max`, `current_max` 같은 값은 PID 가 아니라 **명령을 자르는 범위**다. 여기를 고쳐도 PID 는 안 바뀐다.
+> - 레포의 어떤 yaml 에도 모터 속도 PID 값(Kp·Ki·Kd·Min ERPM·Ramp)이 없다. 값은 VESC 안에 저장돼 있다.
+> - 지금 값은 아무도 모른다. VESC Tool 에서 before XML 을 백업하면 처음 보인다 (3-2 의 0번).
+
+<details>
+<summary>명령이 VESC 까지 가는 길과 레포에 있는 다른 PID</summary>
+
+```
+/drive (m/s) → ackermann_to_vesc (× speed_to_erpm_gain 3600) → ERPM 명령
+  → vesc_driver: speed_min/max 로 자르기만 한다 → VESC 펌웨어 [속도 PID] → 모터 전류
+```
+
+- vesc_driver 는 `speed_min/max` 같은 상하한만 받아서 명령을 자르고 `setSpeed(ERPM)` 으로 보낸다. 드라이버 헤더에 `s_pid_kp` 같은 이름이 있지만 펌웨어 설정 구조체 정의일 뿐이고 드라이버는 쓰지 않는다.
+- 레포에 있는 PID 는 **조향 PID** 하나뿐이다: `src/control/control/core/tracking.py` 의 `class PID` 와 `safe.yaml` 의 `wall_follow`·`gap_follow` `kp`·`ki`·`kd`. 이것은 `steer_mode: pid` 일 때만 쓴다. `steer_mode` 는 `safe.yaml` 에만 있고(`pursuit`) `fast.yaml`·`sim.yaml` 은 덮어쓰지 않아서, **지금 어느 프로필(safe·fast·sim)에서도 조향 PID 는 쓰지 않는다.** 차선(`lane_follow`)과 DWA 도 pure pursuit 다. `kp`·`ki`·`kd` 를 바꿔도 주행은 달라지지 않는다.
+- 과거 참여자가 말한 PID 가 F1TENTH Lab 3 벽 따라가기의 **조향 PID** 일 수도 있다. 우리는 그것을 pure pursuit + DWA 로 바꿨고, 12/8 라이다 구간이 잘 돌았으니 되돌리지 않는다.
+- ROS 에서 속도 PID 를 직접 짜서 전류 명령(`/commands/motor/current`)으로 보내는 것은 **하지 않는다.** 우리 노드는 30~50 Hz 로 돌고 VESC 안 속도 루프는 그보다 훨씬 빠르다. 저속 ERPM 은 센서리스라 원래 흔들려서 PID 입력으로도 나쁘다.
+- 순서를 지킨다. 3번(R/L/λ 측정)보다 PID 를 먼저 만지면, 틀린 모터 값을 PID 가 덮느라 이상한 값으로 맞춰진다.
+
+</details>
+
 | 증상 | 어디서 보나 | 바꿀 것 |
 | --- | --- | --- |
 | 일정 속도인데 흔들림 ±300 넘고 드르륵 | `report.py stall` 흔들림 | **Kp × 0.7**. 그래도 남으면 Ki × 0.7 |
