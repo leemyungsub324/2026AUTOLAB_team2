@@ -2,7 +2,8 @@
 
     ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP
 
-profile: fast(기본) | safe | sim. 파라미터는 safe.yaml 위에 <profile>.yaml 을 덮어쓴다.
+profile: fast(기본) | safe | sim | super_fast. 파라미터는 safe.yaml 위에 <profile>.yaml 을 덮어쓴다.
+    super_fast 는 fast 에서 파생: safe.yaml → fast.yaml → super_fast.yaml 순서로 덮어쓴다.
 force_mode: AUTO | LANE | WALL | GAP. 고정하면 제어기 하나만 시험할 수 있고 AEB는 그대로 동작한다.
 use_model: true 면 waypoint 모델 노드(lane_model)도 띄운다. model_dir 에 model.onnx 와 meta.json 이 있어야 한다.
     false(기본값)면 차선 구간을 고전 검출만으로 달린다.
@@ -27,9 +28,13 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     config = PathJoinSubstitution([FindPackageShare('bringup'), 'config'])
+    profile = LaunchConfiguration('profile')
+    # 파생 프로필의 부모. 부모가 없으면 safe 를 한 번 더 읽는다 (값은 같다).
+    parent = PythonExpression(["'fast' if '", profile, "' == 'super_fast' else 'safe'"])
     params = [
         PathJoinSubstitution([config, 'safe.yaml']),
-        PathJoinSubstitution([config, [LaunchConfiguration('profile'), '.yaml']]),
+        PathJoinSubstitution([config, [parent, '.yaml']]),
+        PathJoinSubstitution([config, [profile, '.yaml']]),
     ]
 
     def node(package, name, extra_params=(), remappings=(), condition=None):

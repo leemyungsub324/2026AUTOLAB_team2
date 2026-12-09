@@ -3,6 +3,7 @@
     ros2 launch bringup race.launch.py   (기본 profile:=fast planner:=dwa. 카메라 시리얼 기본값 25320907, 다른 카메라면 camera_serial:=번호)
     ros2 launch bringup race.launch.py course:=cw                              # + 코스 기억
     ros2 launch bringup race.launch.py profile:=safe planner:=wall_gap         # 12/8 이전 기본 (검증된 느린 조합)
+    ros2 launch bringup race.launch.py profile:=super_fast course:=cw          # fast 위에 최고속 4.0 (모터 튜닝 뒤에만)
 
 자율주행은 조이스틱 RB 를 한 번 누르면 켜지고 다시 누르면 꺼진다 (joy_toggle). LB 는 수동이며 자율도 끈다.
 rb_toggle:=false 면 옛 방식(RB 를 누르고 있는 동안만 자율).
@@ -25,7 +26,7 @@ def include(file_name, *arg_names):
 
 def generate_launch_description():
     return LaunchDescription([
-        DeclareLaunchArgument('profile', default_value='fast', description='fast | safe'),
+        DeclareLaunchArgument('profile', default_value='fast', description='fast | safe | super_fast'),
         DeclareLaunchArgument('force_mode', default_value='AUTO'),
         DeclareLaunchArgument('use_model', default_value='false',
                               description='true 면 waypoint 모델도 쓴다'),
