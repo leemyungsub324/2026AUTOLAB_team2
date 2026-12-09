@@ -425,3 +425,39 @@ class TestSpeedCapByFreePath:
         turning = self.drive(scan, np.radians(-8.0), 4.0, ttc_cap_s=1.2).speed
         assert straight == pytest.approx(1.70 / 1.2, abs=0.05)
         assert turning > straight + 0.5
+
+
+class TestLaneMaxSpeed:
+    """lane_max_speed: 카메라 구간(LANE 모드, 또는 카메라가 차선을 보는 중)에서는 이 속도를 넘지 않는다."""
+
+    def drive(self, mode, speed, lane_seen_at=None, now=1.0, **overrides):
+        # 카메라 구간 상한만 본다. 빈 통로라 ttc_cap 은 걸리지 않고, 조향 필터는 끈다
+        manager = forced(mode, max_speed=5.0, **{'steer_guard_s': 0.0, **overrides})
+        if lane_seen_at is not None:
+            manager.on_lane(True, lane_seen_at)
+        manager.on_scan(CLEAR_SCAN, ANGLES, now)
+        manager.on_command(Mode[mode], 0.0, speed, now)
+        return manager.output(now)
+
+    def test_safe_yaml_keeps_it_off(self):
+        assert make_params().lane_max_speed == 0.0
+        assert self.drive('LANE', 2.5).speed == pytest.approx(2.5)
+
+    def test_lane_mode_is_capped(self):
+        out = self.drive('LANE', 2.5, lane_max_speed=1.5)
+        assert out.mode == Mode.LANE and out.speed == pytest.approx(1.5)
+
+    def test_slower_command_is_kept(self):
+        assert self.drive('LANE', 1.0, lane_max_speed=1.5).speed == pytest.approx(1.0)
+
+    def test_wall_mode_without_lane_is_not_capped(self):
+        assert self.drive('WALL', 2.5, lane_max_speed=1.5).speed == pytest.approx(2.5)
+
+    def test_slows_before_entering_when_camera_sees_lane(self):
+        # 아직 WALL(덕트)이지만 카메라가 앞의 테이프를 봤다 → 차선 구간 들어가기 전에 미리 줄인다
+        out = self.drive('WALL', 2.5, lane_seen_at=1.0, lane_max_speed=1.5)
+        assert out.mode == Mode.WALL and out.speed == pytest.approx(1.5)
+
+    def test_old_lane_detection_does_not_cap(self):
+        # lane_timeout_s(0.25 s) 보다 오래된 차선 검출은 무시한다
+        assert self.drive('WALL', 2.5, lane_seen_at=0.0, lane_max_speed=1.5).speed == pytest.approx(2.5)

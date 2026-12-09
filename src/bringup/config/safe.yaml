@@ -278,6 +278,7 @@ mode_manager:
     transition_s: 0.5
     max_steer_rate_deg: 90.0
     ttc_cap_s: 0.0            # 0 = 끔. fast.yaml 에서 켠다 (빈 거리 / 이 시간 으로 속도 상한)
+    lane_max_speed: 0.0       # 카메라 구간 속도 상한 (m/s). 0 = 끔. safe 는 lane_follow.speed(0.8)가 이미 낮다
     # 속도 명령이 실제 속도(odom)보다 이만큼만 앞선다. 0 = 끔. 1203_1726: RB 를 누르기 전 명령이 이미 5 m/s 라
     # 누르는 순간 계단으로 들어갔고, 줄일 때도 명령 5.0 부터 내려오느라 0.4 s 를 헛썼다
     speed_lead: 1.0

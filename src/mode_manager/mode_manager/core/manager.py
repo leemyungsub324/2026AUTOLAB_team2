@@ -95,6 +95,9 @@ class ManagerParams:
     # 속도 상한 = 지금 조향으로 갈 길의 빈 거리 / ttc_cap_s. 박스·코너 앞에서 AEB(ttc_engage_s) 전에 미리 줄인다.
     # ttc_engage_s 보다 크게 둔다. 0 이면 끈다
     ttc_cap_s: float             # s
+    # 카메라 구간 속도 상한. 모드가 LANE 이거나 카메라가 차선을 보고 있으면(덕트에서 차선 구간으로 들어갈 때)
+    # 이 값을 넘지 않는다. 카메라는 빠르면 흐리고 직각 코너를 놓친다. 0 이면 끈다
+    lane_max_speed: float        # m/s
     # 속도 명령이 실제 속도(odom)보다 이만큼만 앞서게 한다. 0 이면 끈다.
     # 1726 bag: RB 를 누르기 전(차는 서 있음)에도 명령이 5 m/s 까지 올라가 있다가 누르는 순간 계단으로 들어갔고,
     # 줄일 때도 명령 5.0 에서부터 내려와 실제 2.5 m/s 밑으로 내려가기까지 0.4 s 를 헛썼다.
@@ -245,7 +248,7 @@ class ModeManager:
                 self._last_steer, steer, np.radians(self.p.max_steer_rate_deg), dt)
         steer = self._guard_steer(steer, now)
         self._last_steer = steer
-        speed = min(speed, self._speed_cap(steer))
+        speed = min(speed, self._speed_cap(steer), self._lane_cap(now))
         self._last_speed = limit_speed(
             self._ramp_start(now), float(np.clip(speed, 0.0, self.p.max_speed)),
             self.p.min_speed, self.p.max_accel, self.p.max_decel, dt)
@@ -281,6 +284,16 @@ class ModeManager:
             return np.inf
         free = arc_free(*self._scan, steer, p.wheelbase, p.ttc_half_width, p.lidar_x, p.ttc_margin)
         return free / p.ttc_cap_s
+
+    def _lane_cap(self, now):
+        """카메라 구간 속도 상한 (m/s). LANE 모드이거나 차선이 막 보였으면 lane_max_speed, 아니면 inf."""
+        p = self.p
+        if p.lane_max_speed <= 0.0:
+            return np.inf
+        lane_seen = self._lane_valid and now - self._lane_t <= p.lane_timeout_s
+        if self.fsm.mode == Mode.LANE or lane_seen:
+            return p.lane_max_speed
+        return np.inf
 
     def _ramp_start(self, now):
         """속도 변화율 제한의 출발점. 직전 명령이되, 실제 속도 + speed_lead 를 넘지 않는다."""
