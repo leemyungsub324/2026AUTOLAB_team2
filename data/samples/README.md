@@ -17,7 +17,7 @@ python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스
 가짜 스캔이 필요하면 `perception/core/synth.py` 로 만든다.
 
 <details>
-<summary>실차 스캔 (12/1, 12/3)</summary>
+<summary>실차 스캔 (12/1, 12/3, 12/8, 12/10)</summary>
 
 12/1 것은 bag 뷰어 내보내기(10 Hz, mm 단위)에서 한 장씩 뽑았다. 형식은 같다.
 
@@ -30,6 +30,20 @@ python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스
 | `1203_1726/scan_duct_fast.npy` | fast+DWA 5.96 s. 폭 1 m 검은 덕트 직선(유효 빔 78 %). 2.5 m/s 에서 DWA 가 +13° 를 내 AEB | `test_steer_guard.py` (필터가 거의 직진으로 바꿔 지나간다) |
 | `1203_1727/scan_corner_inside.npy` | safe+wall_gap 17.7 s. 왼쪽 코너 안쪽 덕트에 0.3 m 로 붙은 채 +25° → 안쪽 모서리에 AEB 5번 반복. +10~15° 는 비어 있다 | `test_steer_guard.py` |
 | `1203_1727/scan_corner_deadend.npy` | 175.4 s. 오른쪽 직각 코너 정면 벽 0.45 m, 어느 조향도 0.3 m 안에서 막혀 12.7 s 동안 못 빠져나왔다 (후진이 필요) | `test_steer_guard.py` |
+| `1208_2235/scan_exit_open.npy` | 20.0 s. ccw 덕트 출구. 정면 60° 유효 0 %, 옆 벽(5~6 m)은 보여 전체 53 %. 예전 blind 판정이 여기서 차를 세웠다 | `test_manager.py` (blind 아님, front_empty_speed 로 감속) |
+| `1210_1739/scan_duct_mouth_edge.npy` | 16.8 s. 덕트 입구. 끝단이 차 바로 옆 (통로 안 가장 가까운 점 0.2 m) 짧은 묶음으로 잡혀 매 바퀴 GAP 을 켰다 | `test_observe.py` (obstacle_new 아님) |
+| `1210_1739/scan_box_ahead.npy` | 20.9 s. 덕트 안 박스 약 1.5 m 앞 | `test_observe.py` (GAP 을 켠다) |
+| `1210_1739/scan_corner_stuck.npy` | 28.0 s. 두 번째 코너, 정면 벽 0.13 m. DWA valid=false 로 0 m/s, AEB 아님, 15 초 정지 | `test_manager.py` (갇힘 → 후진) |
+| `1210_1916/corner2_hold.npz` | 54.6~55.1 s `/dwa_state` 의 코스 기억 상태 `t, s, d, psi_deg, k` 와 녹화된 `goal_x, goal_y`. 거리만 코너 2 를 넘고 덜 꺾은 동안 goal 이 왼쪽으로 뒤집혔다 | `test_course.py` (goal 은 오른쪽) |
+
+</details>
+
+<details>
+<summary>실차 차선 점 (12/10)</summary>
+
+| 파일 | 내용 | 쓰는 테스트 |
+| --- | --- | --- |
+| `1210_1724/lane_line_corner.npy` | (N, 2) BEV 지면 점 x, y (m, 후륜축 기준). 31.8 s 왼쪽 코너에서 오른쪽 테이프 한 줄만 39° 기울어 보였다. `_group_components` 결과를 4개마다 1개 | `test_lane.py` (법선 방향으로 lane_width/2. 옆 0.4 m 조각이 있어도 follow_side 로 바깥 선만) |
 
 </details>
 
@@ -52,6 +66,7 @@ python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스
 | `1203_1727/odom_check.npz` | 0~100 s 의 servo, odom, imu, core, cmd (odom·imu·core 는 25 Hz 로 솎음). 조향 게인 −0.934 로 주행 중 odom yaw ÷ 자이로 ≈ 1.05, 70~80 s 사람이 들고 돌림 | `tools/odom_check/test_odom_check.py` |
 | `1203_1554/odom_check.npz` | 같은 형식, 25~80 s. 조향 게인 −0.791 (odom yaw 1.2배), 71.7 s 0.4 m/s 코너 스톨(ERPM ±350, 73 A) | `tools/odom_check/test_odom_check.py` |
 | `1203_1554/slam_lap1_path.npy` | SLAM 으로 얻은 한 바퀴 경로 (`tools/slam_test`) | `test_speed_profile.py`, `tools/speed_profile/plan.py` |
+| `1203_2108/fsm_trace.npz`, `1203_2111/fsm_trace.npz` | 12/3 21시 DWA 주행 (safe 3바퀴, fast 4바퀴). 스캔(20 Hz)마다 observe() 결과, 차선 valid, 덕트 끝까지 남은 거리(`/dwa_state` 의 s 로 계산), 녹화 당시 /mode. 덕트 안 노란 위치 표시 테이프가 차선으로 잡힌다 (`scripts/extract_fsm_trace.py`) | `mode_manager/test/test_fsm_replay.py` |
 
 </details>
 

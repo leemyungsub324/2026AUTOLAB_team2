@@ -6,7 +6,7 @@
     python3 scripts/scan_report.py bags/lap1 --topic /scan_filtered
 
 볼 것
-- 주파수와 빔 수: tea.yaml 의 frequency 와 맞는가 (20 Hz 면 300° 안에 약 1250점)
+- 주파수와 빔 수: tea.yaml 의 frequency 와 맞는가 (30 Hz 면 300° 안에 약 834점, 20 Hz 면 약 1250점)
 - 유효 각도 범위: -150°~+150° 근처인가. 한쪽이 짧으면 드라이버가 스캔 끝을 자르고 있다 (tea.yaml 의 sample_rate)
 - 구간별 유효 비율: 파이프가 보여야 할 방향에서 낮으면 반사 문제이거나 레이저가 파이프 위로 지나간다
 - 잡음: 차를 세워 두고 뜬 bag 에서만 본다. 데이터시트 정확도는 ±3 cm 다

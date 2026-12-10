@@ -2,6 +2,8 @@
 import numpy as np
 import pytest
 
+import pathlib
+
 from mode_manager.core.observe import obstacle_alongside, observe, side_wall_visible, walls_ahead
 from mode_manager_test_params import make_params
 from perception.core.scan_utils import Cluster
@@ -118,3 +120,24 @@ class TestObserve:
 
     def test_lane_valid_is_passed_through(self):
         assert self.observe(corridor(2.0), lane_valid=True).lane_valid
+
+
+SAMPLES = pathlib.Path(__file__).parents[3] / 'data' / 'samples'
+
+
+class TestNewObstacleMustBeAhead:
+    """1210_1739: 덕트 입구 끝단이 차 바로 옆(통로 안 가장 가까운 점 0.2~0.7 m)에서 짧은 묶음으로 잡혀
+    매 바퀴 GAP 을 0.5 초 켰다. 진짜 박스는 GAP 을 켤 때 0.84 m 보다 멀었다 (safe.yaml obstacle_min_x)."""
+
+    def obs(self, name):
+        ranges, angles = np.load(SAMPLES / '1210_1739' / name).T
+        return observe(ranges, angles, False, make_params())
+
+    def test_duct_mouth_edge_does_not_start_gap(self):
+        o = self.obs('scan_duct_mouth_edge.npy')
+        assert o.obstacle_ahead          # GAP 을 끝내는 판단에는 그대로 보인다
+        assert o.obstacle_new is False   # 새로 GAP 을 켜지는 않는다
+
+    def test_box_ahead_still_starts_gap(self):
+        o = self.obs('scan_box_ahead.npy')
+        assert o.obstacle_ahead and o.obstacle_new

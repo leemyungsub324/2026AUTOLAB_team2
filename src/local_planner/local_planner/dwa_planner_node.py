@@ -9,16 +9,17 @@ stack.launch.py planner:=dwa 로 띄우면 wall_follow, gap_follow 가 /path_wal
         odom 이면 /odom 의 angular.z (서보 명령으로 계산한 값이라 덜 정확하다)
 - 덕트 입구: /mode 가 LANE 에서 WALL 또는 GAP 으로 바뀌는 순간 처음부터 다시 맞춘다
 상태는 /dwa_state (std_msgs/String) 로 낸다: ros2 topic echo /dwa_state
+덕트 끝까지 남은 거리는 /course_remaining (std_msgs/Float32) 으로 낸다. mode_manager 가 출구에서 LANE 으로 빨리 넘어가는 데 쓴다.
 """
 import numpy as np
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import String
+from std_msgs.msg import Float32, String
 
 from local_planner.core import course as C
-from local_planner.core.dwa import DwaParams, select
+from local_planner.core.dwa import DwaParams, plan_speed, select, speed_to_clearance
 from local_planner.ros_utils import make_path
 from msgs.msg import LocalPath
 from perception.ros_utils import load_params, scan_to_numpy, spin_node
@@ -38,7 +39,11 @@ class DwaPlannerNode(Node):
         self.bias, self.t_odom, self.t_imu = float(self.ip.gyro_bias), None, None
         self.pub = self.create_publisher(LocalPath, '/path_dwa', 10)
         self.pub_state = self.create_publisher(String, '/dwa_state', 10)
-        self.create_subscription(LaserScan, '/scan_filtered', self.on_scan, qos_profile_sensor_data)
+        self.pub_remaining = self.create_publisher(Float32, '/course_remaining', 10)
+        # 큐 1: 계산이 스캔 주기보다 길면 묵은 스캔을 쌓지 않고 가장 새 스캔만 계산한다 (12/10, 큐 5 로 최대 300 ms 밀렸다)
+        latest_scan = QoSProfile(depth=1, history=HistoryPolicy.KEEP_LAST, reliability=ReliabilityPolicy.BEST_EFFORT)
+        self.create_subscription(LaserScan, '/scan_filtered', self.on_scan, latest_scan)
+        self.n_scan = 0
         self.create_subscription(Odometry, '/odom', self.on_odom, qos_profile_sensor_data)
         self.create_subscription(String, '/mode', self.on_mode, 10)
         if self.course is not None and self.ip.yaw_source == 'imu':
@@ -71,6 +76,9 @@ class DwaPlannerNode(Node):
         self.mode = msg.data
 
     def on_scan(self, msg):
+        self.n_scan += 1
+        if self.mode == 'LANE' and self.n_scan % max(self.p.lane_every_n, 1):
+            return  # 차선 구간: DWA 출력은 넘어갈 때 신선하기만 하면 된다 (lane_every_n)
         ranges, angles = scan_to_numpy(msg)
         goal = None
         if self.course is not None:
@@ -89,17 +97,22 @@ class DwaPlannerNode(Node):
             self.ds = self.dyaw = 0.0
             goal = C.course_goal(self.mem, self.course, self.cp)
         r = select(ranges, angles, self.p, self.prev_steer, self.speed, goal=goal)
+        corner = C.course_corner_ahead(self.mem, self.course, self.cp) if self.course is not None else None
+        v_plan = plan_speed(r, self.p, corner, self.speed or 0.0)   # 고속(fast)만. safe 는 inf
         if r.valid:
             self.prev_steer = r.steer
             xs, ys = r.target[:1], r.target[1:2]
         else:
             xs, ys = np.empty(0), np.empty(0)
-        self.pub.publish(make_path(msg.header, r.valid, xs, ys, r.clearance))
+        self.pub.publish(make_path(msg.header, r.valid, xs, ys, speed_to_clearance(v_plan, r.clearance, self.p)))
+        remaining = C.course_remaining(self.mem, self.course) if self.course is not None else float('nan')
+        self.pub_remaining.publish(Float32(data=remaining))
         st = self.mem
         self.pub_state.publish(String(data=(
             f'valid={r.valid} steer={np.degrees(r.steer):+.1f}deg free={r.free_len:.2f}m '
             f'mem={"on" if st.active else "off"} s={st.s:.2f} d={st.d:+.2f} psi={np.degrees(st.psi):+.0f}deg '
-            f'k={st.k} goal={None if goal is None else np.round(goal, 2).tolist()}')))
+            f'k={st.k} goal={None if goal is None else np.round(goal, 2).tolist()} '
+            f'v_plan={v_plan:.2f} corner={None if corner is None else round(corner, 2)}')))
 
 
 def main():

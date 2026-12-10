@@ -10,7 +10,7 @@
 cd ~/2026AUTOLAB_team2
 export ROS_DOMAIN_ID=2
 source install/setup.bash      # zsh는 setup.zsh
-ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
+ros2 launch bringup race.launch.py profile:=fast planner:=dwa camera_serial:=25320907
 ```
 
 조이스틱 **RB를 한 번 누르면** 자율주행을 시작하고, **다시 한 번 누르면** 멈춘다. LB를 누르면 수동으로 넘어가면서 자율이 꺼진다.
@@ -20,7 +20,7 @@ ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907
 ```bash
 export ROS_DOMAIN_ID=2
 # DWA 계획기 + 코스 기억(시계 방향) + 차선 모델
-ros2 launch bringup race.launch.py profile:=safe planner:=dwa course:=cw \
+ros2 launch bringup race.launch.py profile:=fast planner:=dwa course:=cw \
   use_model:=true model_dir:=models/unet_v1 camera_serial:=25320907
 ```
 
@@ -31,8 +31,8 @@ ros2 launch bringup race.launch.py profile:=safe planner:=dwa course:=cw \
 | --- | --- |
 | 드라이버 ([`drivers.launch.py`](src/bringup/launch/drivers.launch.py)) | TEA, 카메라, VESC 3개, ackermann_mux, joy, joy_toggle (`rb_toggle:=false` 면 joy_teleop), static TF 2개 |
 | 우리 노드 ([`stack.launch.py`](src/bringup/launch/stack.launch.py)) | scan_filter, lane_detector, (`use_model:=true` 면) lane_model, lane_follow, mode_manager, 그리고 계획기에 따라 아래 |
-| `planner:=wall_gap` (기본) | wall_planner, gap_planner, wall_follow, gap_follow |
-| `planner:=dwa` | dwa_planner, wall_follow, gap_follow (둘 다 `/path_dwa` 를 따른다) |
+| `planner:=dwa` (기본) | dwa_planner, wall_follow, gap_follow (둘 다 `/path_dwa` 를 따른다) |
+| `planner:=wall_gap` | wall_planner, gap_planner, wall_follow, gap_follow |
 
 <details>
 <summary>단축 명령 <code>race</code> 와 <code>f110</code> (Jetson <code>~/.bashrc</code>)</summary>
@@ -41,7 +41,7 @@ ros2 launch bringup race.launch.py profile:=safe planner:=dwa course:=cw \
 
 | 명령 | 실제로 하는 일 | 쓰는 때 |
 | --- | --- | --- |
-| `race` | `cd $HOME/2026AUTOLAB_team2 && source install/setup.bash && export ROS_DOMAIN_ID=2 && ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907` | 우리 풀스택. 수동(LB)과 자율(RB) 모두 |
+| `race` | `cd $HOME/2026AUTOLAB_team2 && source install/setup.bash && export ROS_DOMAIN_ID=2 && ros2 launch bringup race.launch.py camera_serial:=25320907` (기본 fast + dwa) | 우리 풀스택. 수동(LB)과 자율(RB) 모두 |
 | `f110` | `cd $HOME/f1tenth_ws && source install/setup.bash && ros2 launch f1tenth_stack bringup_launch.py` | f1tenth 기본 스택. 수동 주행만 |
 
 - **`race` 와 `f110` 을 동시에 켜지 않는다.** 둘 다 joy, joy_teleop, VESC 3개, ackermann_mux 를 같은 이름으로 띄운다. VESC 시리얼 포트를 둘이 잡으려 하고, mux 가 두 개라 한쪽이 정지를 내는 동안 다른 쪽이 주행 명령을 낼 수 있다.
@@ -57,7 +57,13 @@ export ROS_DOMAIN_ID=2 && ros2 node list | grep -E "vesc_driver|joy"
 - 다른 Jetson 에 `race` 를 만들려면 아래를 한 번 실행하고 새 터미널을 연다.
 
 ```bash
-echo "alias race='cd \$HOME/2026AUTOLAB_team2 && source install/setup.bash && export ROS_DOMAIN_ID=2 && ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907'" >> ~/.bashrc
+echo "alias race='cd \$HOME/2026AUTOLAB_team2 && source install/setup.bash && export ROS_DOMAIN_ID=2 && ros2 launch bringup race.launch.py camera_serial:=25320907'" >> ~/.bashrc
+```
+
+- 12/8 전에 만든 `race` 는 `profile:=safe` 가 박혀 있어 기본값(fast + dwa)이 안 먹는다. 아래로 그 인자를 지우고 새 터미널을 연다.
+
+```bash
+sed -i "s/race.launch.py profile:=safe /race.launch.py /" ~/.bashrc
 ```
 
 </details>
@@ -206,7 +212,7 @@ ros2 daemon stop && ros2 daemon start              # 데몬이 기억하는 옛 
 | 시동 직후, 아무것도 안 누름 | 정지 |
 | RB 한 번 | 자율주행 ON. 손을 떼도 계속 달린다 |
 | RB 다시 한 번 | 자율주행 OFF, 정지 |
-| LB 누른 채 스틱 | 수동 주행 (최대 2 m/s). 자율은 OFF 되고, LB를 떼면 정지 |
+| LB 누른 채 스틱 | 수동 주행 (스틱 끝 5.2 m/s ≈ VESC 상한(13T), 12/9 까지는 2 m/s). 자율은 OFF 되고, LB를 떼면 정지 |
 
 옛 방식(RB를 누르고 있는 동안만 자율)은 `rb_toggle:=false` 를 붙인다.
 
@@ -250,7 +256,7 @@ export ROS_DOMAIN_ID=2
 source install/setup.bash                 # zsh는 setup.zsh
 ros2 topic echo /mode --field data        # LANE, WALL, GAP, STOP, RECOVER
 ros2 topic echo /autonomy --field data    # true 면 자율 ON
-ros2 topic hz /scan_filtered              # 약 20 Hz
+ros2 topic hz /scan_filtered              # 약 20 Hz (tea.yaml 은 30 이지만 12/10 까지 실제 20 Hz)
 ros2 topic hz /flir_camera/image_raw      # 약 40 Hz
 ros2 topic echo /lane_state --once        # 차선 인식 결과 (고전 검출의 waypoint)
 ros2 topic hz /lane_waypoints_model       # use_model:=true 일 때 모델 출력
@@ -267,8 +273,9 @@ ros2 topic echo /rosout | grep -A2 mode_manager             # STOP·RECOVER 이�
 | 하고 싶은 것 | launch 명령 |
 | --- | --- |
 | 수동 주행, rosbag 수집 | `ros2 launch bringup drivers.launch.py camera_serial:=25320907` |
-| 전체 (wall + gap) | `ros2 launch bringup race.launch.py camera_serial:=25320907` |
-| **전체 (DWA + 코스 기억)** | **`ros2 launch bringup race.launch.py camera_serial:=25320907 planner:=dwa course:=cw`** (반시계면 `ccw`) |
+| 전체 (fast + DWA, 기본) | `ros2 launch bringup race.launch.py camera_serial:=25320907` |
+| **전체 (fast + DWA + 코스 기억)** | **`ros2 launch bringup race.launch.py camera_serial:=25320907 course:=cw`** (반시계면 `ccw`) |
+| 12/8 이전 기본 (safe + wall + gap) | `ros2 launch bringup race.launch.py camera_serial:=25320907 profile:=safe planner:=wall_gap` |
 
 어느 구성이든 AEB는 동작한다. 제어기 하나만 시험하려면 `force_mode:=WALL|GAP|LANE` 을 붙인다 (아래 인자 표).
 
@@ -277,8 +284,8 @@ ros2 topic echo /rosout | grep -A2 mode_manager             # STOP·RECOVER 이�
 
 | 인자 | 값 | 기본값 | 뜻 |
 | --- | --- | --- | --- |
-| `profile` | `safe`, `fast` | `safe` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 |
-| `planner` | `wall_gap`, `dwa` | `wall_gap` | LiDAR 계획기. `dwa` 면 wall/gap 계획 대신 `dwa_planner` 하나가 `/path_dwa` 를 낸다 |
+| `profile` | `fast`, `safe` | `fast` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 |
+| `planner` | `dwa`, `wall_gap` | `dwa` | LiDAR 계획기. `dwa` 면 wall/gap 계획 대신 `dwa_planner` 하나가 `/path_dwa` 를 낸다 |
 | `course` | `none`, `cw`, `ccw` | `none` | 트랙 도는 방향의 코스 기억 (`config/course_cw.yaml`, `course_ccw.yaml`). `planner:=dwa` 일 때만 쓴다 |
 | `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | `AUTO` | 모드 고정 |
 | `use_model` | `true`, `false` | `false` | waypoint 모델 사용. false 면 고전 검출만으로 달린다 |
@@ -385,7 +392,7 @@ launch 터미널의 `STOP:` 로그가 차가 멈춘 이유다. `RECOVER:` 는 AE
 | --- | --- | --- |
 | `STOP: no scan` | LiDAR 스캔이 안 온다 | 이더넷 고정 IP 확인, `ros2 topic hz /scan` |
 | launch 직후 5초쯤 `STOP: no scan` | TEA 가 켜지는 중이다 (init 약 3초 + 시작 약 2.6초) | 정상이다. `Lidar has started!` 가 나올 때까지 기다린다. 이 사이에 `Ctrl-C` 하면 드라이버가 꼬여 죽는다 |
-| `STOP: lidar blind` | 유효한 빔이 거의 없다 | LiDAR 전원과 가림 확인. 검은 덕트 구간에서는 빔이 많이 빠진다 (`live_watch` 의 유효 빔 %) |
+| `STOP: lidar blind` | 전체 시야(±150°)에 유효한 빔이 거의 없다. 정면만 빈 곳(덕트 출구)은 서지 않고 `front_empty_speed` 로 감속한다 | LiDAR 전원과 가림 확인. 검은 덕트 구간에서는 빔이 많이 빠진다 (`live_watch` 의 유효 빔 %) |
 | `STOP: aeb` | 앞이 막혀서 멈췄다 | 앞을 치우면 풀린다. 막힌 것이 없으면 `ttc_engage_s` 와 `/odom` 속도 확인 |
 | `STOP: no command from WALL` | 그 제어기 노드가 죽었거나, 차선을 오래 잃었다 | 로그 위쪽의 오류를 본다. `LANE` 이면 `/lane_state` 확인 |
 | `/mode` 는 정상인데 차가 안 움직인다 | RB를 안 눌렀거나 VESC 문제 | `ros2 topic echo /autonomy`, `ros2 topic hz /ackermann_cmd`, VESC 전원과 `/dev/sensors/vesc` 확인 |

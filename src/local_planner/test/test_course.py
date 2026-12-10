@@ -7,7 +7,8 @@ import pytest
 import yaml
 
 from local_planner.core.course import (
-    CourseParams, corridor_pose, course_from_legs, course_goal, course_reset, course_step)
+    CourseParams, CourseState, corridor_pose, course_corner_ahead, course_from_legs, course_goal, course_remaining,
+    course_reset, course_step)
 
 LEGS = [[6.5, 90, 1.05], [8.0, 90, 1.2], [6.5, 0, 1.2]]
 REPO = pathlib.Path(__file__).parents[3]
@@ -61,6 +62,31 @@ def test_waits_at_corner_until_it_actually_turns():
     assert s.k == 1 and s.s <= 6.5 + P.snap_hold + 1e-9
 
 
+def test_goal_stays_on_the_turning_side_while_waiting_at_corner():
+    # 거리만 꼭짓점을 넘고 20° 만 꺾은 채 기다리는 중 (snap_hold). psi 는 아직 첫 구간 기준이다.
+    # 예전에는 위치·방향을 다음 구간으로 계산해 goal 이 90° 돌아가 오른쪽에 찍혔다.
+    c = course_from_legs(LEGS)
+    waiting = CourseState(True, 6.5 + 0.2, 0.0, np.radians(20.0), 1)
+    g = course_goal(waiting, c, P)
+    assert g[1] > 0.5                      # 왼쪽 코너: goal 은 왼쪽
+    # 꼭짓점 바로 앞(k 가 맞는 보통 상태)은 그대로다
+    before = CourseState(True, 6.4, 0.0, np.radians(20.0), 1)
+    assert course_goal(before, c, P)[1] > 0.5
+
+
+def test_goal_at_real_right_corner_2_while_waiting():
+    # 1210_1916 54.6~55.1 s, CW 코너 2 (오른쪽 -90°, 꼭짓점 s=11.7). 기다리는 동안 녹화된 goal 은 왼쪽(y +1.2~+2.0)이었다.
+    cw = yaml.safe_load((REPO / 'src' / 'bringup' / 'config' / 'course_cw.yaml').read_text())
+    legs = np.reshape(cw['dwa_planner']['ros__parameters']['legs'], (-1, 3)).tolist()
+    c = course_from_legs(legs)
+    rec = np.load(REPO / 'data' / 'samples' / '1210_1916' / 'corner2_hold.npz')
+    waiting = (rec['s'] > c.s_at[2]) & (rec['k'] == 2)
+    assert waiting.sum() >= 5 and np.all(rec['goal_y'][waiting] > 1.0)
+    for s, d, psi in zip(rec['s'][waiting], rec['d'][waiting], rec['psi_deg'][waiting]):
+        g = course_goal(CourseState(True, float(s), float(d), np.radians(psi), 2), c, P)
+        assert g[1] < -0.5                 # 오른쪽 코너: goal 은 오른쪽
+
+
 def test_inactive_after_end_and_before_reset():
     c = course_from_legs(LEGS)
     from local_planner.core.course import CourseState
@@ -109,3 +135,33 @@ def test_corner_fix_pulls_s_toward_measured_corner():
     wrong = CourseState(True, 4.3, 0.0, 0.0, 1)           # odom 이 0.6 m 덜 왔다고 한다
     fixed = course_corner_fix(wrong, c, r, a, lx, replace(P, fix_gain=1.0))
     assert fixed.s == pytest.approx(4.9, abs=0.15)
+
+
+def test_corner_ahead_counts_down_to_the_next_big_corner():
+    c = course_from_legs(LEGS)
+    st = course_reset(c)
+    first = course_corner_ahead(st, c, P)
+    assert first == pytest.approx(c.s_at[1])
+    st = drive(st, c, [0.5] * 4, [0.0] * 4)
+    assert course_corner_ahead(st, c, P) == pytest.approx(first - 2.0, abs=0.05)
+    assert course_corner_ahead(replace(st, active=False), c, P) is None
+
+
+class TestCourseRemaining:
+    """/course_remaining 의 세 경우 (docs/interfaces.md). mode_manager 가 덕트 출구 판정에 쓴다."""
+
+    def test_unknown_before_first_reset(self):
+        # 덕트 안에서 출발하면 입구(LANE → WALL)를 못 봐서 어디인지 모른다
+        assert np.isnan(course_remaining(CourseState(), course_from_legs(LEGS)))
+
+    def test_counts_down_along_the_course(self):
+        c = course_from_legs(LEGS)
+        s = drive(course_reset(c), c, [0.05] * 100, [0.0] * 100)   # 5 m 감
+        assert course_remaining(s, c) == pytest.approx(c.length - s.s)
+        assert course_remaining(course_reset(c), c) == pytest.approx(21.0)
+
+    def test_zero_or_less_after_the_end(self):
+        # 끝을 지나면 코스 기억은 꺼지지만, "모름"이 아니라 "출구를 지났다"이다 (1203_2111 마지막 출구)
+        c = course_from_legs(LEGS)
+        ended = CourseState(active=False, s=c.length + 0.1)
+        assert course_remaining(ended, c) <= 0.0

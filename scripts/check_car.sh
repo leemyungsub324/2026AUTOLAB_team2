@@ -107,7 +107,26 @@ fi
 [ -e /dev/input/js0 ] && ok "조이스틱 /dev/input/js0" || fail "조이스틱 없음 (동글, 전원, 뒷면 스위치 X 모드)"
 groups | grep -qw dialout && ok "dialout 그룹" || warn "dialout 그룹 아님 → sudo usermod -aG dialout \$USER 후 재로그인"
 
-echo "== 8. 저장 공간 (bag 은 bags/ 에 쌓인다)"
+echo "== 8. 차선 모델 (use_model:=true 일 때만 필요. 없으면 lane_model 이 켜지자마자 죽고 고전 검출로만 달린다)"
+# 12/10: onnxruntime 이 없어서 그때까지 모든 주행에서 모델이 한 번도 돌지 않았다. 설치는 ./scripts/setup.sh
+ort=$(python3 -c "import onnxruntime as o; print(o.__version__, ' '.join(o.get_available_providers()))" 2>/dev/null)
+if [ -z "$ort" ]; then warn "onnxruntime 없음 → ./scripts/setup.sh (Jetson 용 onnxruntime-gpu)"
+elif echo "$ort" | grep -q TensorrtExecutionProvider; then ok "onnxruntime $ort"
+else warn "onnxruntime 에 TensorRT 가 없음 (CPU 판이면 한 장 약 116 ms): $ort"; fi
+# onnxruntime 은 라이브러리가 없어도 TensorRT 를 목록에 띄운다. 실제 라이브러리를 따로 본다.
+for lib in libnvinfer.so.10 libcudnn.so.9 libcublas.so.12; do
+  ldconfig -p | grep -q "$lib" && ok "$lib" || warn "$lib 없음 → sudo apt-get install nvidia-cuda nvidia-cudnn nvidia-tensorrt"
+done
+for m in models/unet_v1 models/resnet18_v3; do
+  if [ -f "$m/model.onnx" ] && [ -f "$m/meta.json" ]; then
+    ls "$m"/*.engine >/dev/null 2>&1 && ok "$m (TensorRT 엔진 있음)" \
+      || ok "$m (엔진 없음: 처음 launch 때 약 1분 걸려 만든다)"
+  else
+    warn "$m 없음 (models/ 는 git 에 없다. 개발 PC 에서 복사)"
+  fi
+done
+
+echo "== 9. 저장 공간 (bag 은 bags/ 에 쌓인다)"
 avail=$(df -BG --output=avail "$REPO" | tail -1 | tr -dc 0-9)
 [ "${avail:-0}" -ge 20 ] && ok "남은 공간 ${avail} GB" \
   || warn "남은 공간 ${avail} GB. 카메라 bag 은 분당 약 0.6 GB(640×400)"

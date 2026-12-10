@@ -25,7 +25,7 @@ source install/setup.bash && export ROS_DOMAIN_ID=2
 ```bash
 export ROS_DOMAIN_ID=2
 cd ~/2026AUTOLAB_team2 && source install/setup.bash
-ros2 launch bringup race.launch.py profile:=safe planner:=dwa course:=cw  camera_serial:=25320907 use_model:=true model_dir:=models/unet_v1
+ros2 launch bringup race.launch.py profile:=fast planner:=dwa course:=ccw  camera_serial:=25320907 use_model:=true model_dir:=models/unet_v1
 ```
 <details>
 <summary>resnet18은 이걸로 하기</summary>
@@ -56,7 +56,7 @@ profile:=safe planner:=dwa course:=cw
 | gap만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=GAP` |
 | 차선만 (고전 검출) | `ros2 launch bringup race.launch.py camera_serial:=25320907 force_mode:=LANE` |
 | 차선만 (모델 포함) | 위 명령에 `use_model:=true model_dir:=models/unet_v1` |
-| 전체 | `ros2 launch bringup race.launch.py camera_serial:=25320907` (+ `planner:=dwa course:=cw`) |
+| 전체 | `ros2 launch bringup race.launch.py camera_serial:=25320907` (기본 fast + dwa. + `course:=cw`) |
 
 - 어느 구성이든 AEB 는 동작한다.
 - `force_mode` 로 하나만 시험할 때, 다른 제어기가 `process has died` 로 죽는 것은 정상이다. 시험 중인 제어기는 계속 돈다.
@@ -69,8 +69,8 @@ profile:=safe planner:=dwa course:=cw
 
 | 인자 | 값 | 기본값 | 뜻 |
 | --- | --- | --- | --- |
-| `profile` | `safe`, `fast` | `safe` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 |
-| `planner` | `wall_gap`, `dwa` | `wall_gap` | LiDAR 계획기. `dwa` 면 wall/gap 대신 `/path_dwa` 를 따른다 |
+| `profile` | `fast`, `safe` | `fast` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 |
+| `planner` | `dwa`, `wall_gap` | `dwa` | LiDAR 계획기. `dwa` 면 wall/gap 대신 `/path_dwa` 를 따른다 |
 | `course` | `none`, `cw`, `ccw` | `none` | 트랙 도는 방향 (DWA 코스 기억). `planner:=dwa` 일 때만 쓴다 |
 | `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | `AUTO` | 모드 고정 |
 | `use_model` | `true`, `false` | `false` | waypoint 모델 사용. false 면 고전 검출만으로 달린다 |

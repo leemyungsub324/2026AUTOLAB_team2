@@ -6,8 +6,11 @@
 import numpy as np
 
 
-def beam_angles(fov_deg=300.0, inc_deg=0.24):
-    """TEA 20 Hz 설정과 같은 해상도의 각도 배열을 만든다. (rad, 오름차순)"""
+def beam_angles(fov_deg=300.0, inc_deg=0.36):
+    """TEA 30 Hz 설정(tea.yaml)과 같은 해상도의 각도 배열을 만든다. (rad, 오름차순)
+
+    12/8 20 → 30 Hz 에서 0.24 → 0.36. data/samples 의 실차 스캔은 20 Hz(0.24°)로 녹화한 것이다.
+    """
     half = np.radians(fov_deg) / 2.0
     num_beams = int(round(fov_deg / inc_deg)) + 1
     return np.linspace(-half, half, num_beams)

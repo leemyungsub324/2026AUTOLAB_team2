@@ -8,7 +8,10 @@ import numpy as np
 import pytest
 
 from perception.core.camera import grid_size, ground_to_grid
-from perception.core.lane import LaneParams, lane_mask, lane_waypoints
+import pathlib
+
+from perception.core.lane import (LaneParams, _pair_consistent, _pick_side, lane_mask, lane_waypoints,
+                                  waypoints_from_lines)
 
 pytestmark = pytest.mark.xfail(raises=NotImplementedError)
 
@@ -20,7 +23,8 @@ PARAMS = LaneParams(
     calib_file='', cam_height_m=0.18, cam_pitch_deg=6.0, cam_x_m=0.25,
     bev_x_range_m=[0.2, 4.0], bev_y_range_m=[-1.5, 1.5], bev_res_m=0.01,
     hsv_low=[20, 80, 80], hsv_high=[35, 255, 255], min_pixels=200,
-    lane_width_m=LANE_WIDTH, waypoint_dists_m=DISTS)
+    lane_width_m=LANE_WIDTH, waypoint_dists_m=DISTS, follow_side='center',
+    pair_width_tol_m=0.25)
 BEV = (PARAMS.bev_x_range_m, PARAMS.bev_y_range_m, PARAMS.bev_res_m)
 WIDTH, HEIGHT = grid_size(*BEV)
 
@@ -128,3 +132,107 @@ class TestLaneWaypoints:
         cv2.circle(img, (int(u), int(v)), 4, YELLOW_BGR, -1)   # 약 50 px < min_pixels
         _, _, valid, num_lines = waypoints_of(img)
         assert not valid and num_lines == 0
+
+
+SAMPLES = pathlib.Path(__file__).parents[3] / 'data' / 'samples'
+
+
+def draw_tilted_line(heading_deg, offset):
+    """중심선 y = tan(heading)·x 에서 법선 방향으로 offset 떨어진 테이프 한 줄 (폭이 일정한 실제 차선과 같다)."""
+    img = np.full((HEIGHT, WIDTH, 3), FLOOR_BGR, dtype=np.uint8)
+    h = np.radians(heading_deg)
+    s = np.array([0.0, 3.5])
+    pts = np.column_stack([s * np.cos(h) - offset * np.sin(h), s * np.sin(h) + offset * np.cos(h)])
+    ends = to_pixels(pts)
+    cv2.line(img, tuple(ends[0]), tuple(ends[1]), YELLOW_BGR, 5)
+    return img
+
+
+class TestOneLineOffsetsAlongItsNormal:
+    """12/10: 한 선만 보이면 그 선의 법선 방향으로 lane_width/2 옮긴다. 예전(y 방향)은 기운 선에서
+    중심선이 그 선 쪽으로 half·(1 − cos θ) 만큼 붙었다. 코너의 90 % 가 한 선이었다 (1210_1739)."""
+
+    @pytest.mark.parametrize('heading', [30.0, -30.0])
+    @pytest.mark.parametrize('side', [0.5, -0.5])
+    def test_tilted_single_line_gives_the_true_center(self, heading, side):
+        xs, ys, valid, n = waypoints_of(draw_tilted_line(heading, side * LANE_WIDTH))
+        assert valid and n == 1
+        true_y = np.tan(np.radians(heading)) * np.asarray(xs)
+        assert np.asarray(ys) == pytest.approx(true_y, abs=0.03)
+
+    def test_real_corner_line_keeps_half_lane_width(self):
+        # 1210_1724 31.8 s: 왼쪽으로 도는 코너, 오른쪽 테이프 한 줄만 39° 기울어 보였다 (BEV 지면 점, 4개마다 1개)
+        line = np.load(SAMPLES / '1210_1724' / 'lane_line_corner.npy').astype(float)
+        params = LaneParams(**{**PARAMS.__dict__, 'lane_width_m': 1.17,
+                               'waypoint_dists_m': [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]})
+        xs, ys, valid, n = waypoints_from_lines([line], params)
+        assert valid and n == 1
+        # 선을 직선(1차)으로 맞추므로 굽은 테이프의 먼 끝에서는 벌어진다. 가까운 절반만 본다.
+        near = np.asarray(xs) <= line[:, 0].min() + 0.5 * np.ptp(line[:, 0])
+        dist = [np.min(np.hypot(line[:, 0] - x, line[:, 1] - y)) for x, y in zip(xs[near], ys[near])]
+        assert near.sum() >= 2
+        # 예전(y 방향)은 0.585·cos 39° = 0.45 m 로 테이프에 붙었다
+        assert np.asarray(dist) == pytest.approx(1.17 / 2.0, abs=0.05)
+
+
+def with_side(side, **kw):
+    return LaneParams(**{**PARAMS.__dict__, 'follow_side': side, **kw})
+
+
+class TestFollowSide:
+    """12/10 밤: course:=cw|ccw 면 바깥 선(CW 왼쪽, CCW 오른쪽)만 따라간다. 두 선 맞춤이 코너에서 틀렸다
+    (1210_1915·1925 CCW 덕트 입구 AEB, CW 1916·1926 코너 조향 흔들림)."""
+
+    def waypoints(self, img, side):
+        p = with_side(side)
+        return lane_waypoints(lane_mask(img, p), p)
+
+    @pytest.mark.parametrize('side', ['left', 'right'])
+    def test_consistent_pair_uses_the_center(self, side):
+        # 직선 진동 대책: 두 선이 서로 맞으면 바깥 선이 아니라 가운데 (예전 bag 직선 75~93 % 가 두 선, 조향 흔들림 0.2°)
+        img = draw_bev(offset=-0.1, heading_deg=8.0)
+        both = self.waypoints(img, side)
+        assert both[2] and both[3] == 2
+        assert np.asarray(both[1]) == pytest.approx(np.asarray(waypoints_of(img)[1]), abs=1e-6)
+
+    @pytest.mark.parametrize('side', ['left', 'right'])
+    def test_inconsistent_pair_uses_the_chosen_line(self, side):
+        # 두 선 간격이 차선 폭과 크게 다르다 (lane_width 0.8 인데 1.3) → 고른 쪽 선만
+        img = np.full((HEIGHT, WIDTH, 3), FLOOR_BGR, dtype=np.uint8)
+        alone_img = img.copy()
+        for name, y in (('left', 0.65), ('right', -0.65)):
+            ends = to_pixels(np.array([[0.3, y], [3.5, y]]))
+            cv2.line(img, tuple(ends[0]), tuple(ends[1]), YELLOW_BGR, 5)
+            if name == side:
+                cv2.line(alone_img, tuple(ends[0]), tuple(ends[1]), YELLOW_BGR, 5)
+        both = self.waypoints(img, side)
+        alone = self.waypoints(alone_img, 'center')
+        assert both[2] and both[3] == 2
+        assert np.asarray(both[1]) == pytest.approx(np.asarray(alone[1]), abs=1e-6)
+
+    def test_center_is_unchanged(self):
+        img = draw_bev(offset=0.1)
+        assert np.asarray(self.waypoints(img, 'center')[1]) == pytest.approx(np.asarray(waypoints_of(img)[1]))
+
+    def test_falls_back_when_the_chosen_line_is_not_seen(self):
+        img = draw_bev(right=False)                      # 오른쪽 선이 안 보인다
+        xs, ys, valid, n = self.waypoints(img, 'right')
+        assert valid and n == 1
+        assert np.asarray(ys) == pytest.approx(np.asarray(waypoints_of(img)[1]))
+
+    def test_unknown_side_is_an_error(self):
+        with pytest.raises(ValueError):
+            self.waypoints(draw_bev(), 'outer')
+
+    def test_real_corner_line_with_a_piece_beside_it(self):
+        # 1210_1724 31.8 s 실차 왼쪽 코너, 오른쪽(바깥) 테이프 한 줄. 1915 CCW 처럼 그 옆 0.4 m 에 다른 조각이
+        # "두 번째 선" 으로 잡혀도 right 면 바깥 선만 써서 한 줄일 때와 같은 경로가 나온다. center 는 끌려간다
+        line = np.load(SAMPLES / '1210_1724' / 'lane_line_corner.npy').astype(float)
+        piece = line + [0.0, 0.4]
+        kw = dict(lane_width_m=1.17, waypoint_dists_m=[1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5])
+        assert not _pair_consistent([piece, line], with_side('right', **kw))   # 같은 쪽 → 안 맞는 쌍
+        alone = waypoints_from_lines([line], with_side('center', **kw))
+        picked = waypoints_from_lines(_pick_side([piece, line], with_side('right', **kw)), with_side('right', **kw))
+        mixed = waypoints_from_lines([piece, line], with_side('center', **kw))
+        assert np.asarray(picked[1]) == pytest.approx(np.asarray(alone[1]), abs=1e-6)
+        assert np.max(np.abs(np.asarray(mixed[1]) - np.asarray(alone[1]))) > 0.2

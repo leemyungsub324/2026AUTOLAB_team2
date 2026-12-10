@@ -12,7 +12,7 @@
 | 시뮬레이터 | 12/2 `autolab_track` 에서 AUTO 3바퀴 연속 완주 ([SIM_STACK.md](SIM_STACK.md)) |
 | LiDAR 계획 | wall + gap (기본), DWA + 코스 기억 (`planner:=dwa course:=cw`) |
 | 차선 모델 | U-Net v1, ResNet-18 v3 ([결과](training/week13/RESULTS_1201.md)). 실차 검증 중 |
-| 남은 일 | odom 거리 약 9 % 과대(ERPM 게인), 코스 기억 구간 길이 실측, 담당별 [TODO/](TODO/) week14 문서 |
+| 남은 일 | 저속 모터 걸림(VESC 튜닝, odom 거리는 12/8 줄자로 맞음: [week15_CONTROL_MS.md](TODO/week15_CONTROL_MS.md)), 코스 기억 구간 길이 실측, 담당별 [TODO/](TODO/) week14 문서 |
 
 ## 빠르게 시작하기
 
@@ -28,7 +28,7 @@
 export ROS_DOMAIN_ID=2                     # 2조 도메인. 터미널마다 먼저
 ./scripts/build.sh                         # 빌드 (개발 PC 는 --packages-up-to bringup)
 source install/setup.bash                  # zsh는 setup.zsh
-ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907   # 실차 전체
+ros2 launch bringup race.launch.py profile:=fast planner:=dwa camera_serial:=25320907   # 실차 전체 (기본값과 같다)
 python3 scripts/live_watch.py              # 다른 터미널: 주행 상태를 0.5초마다
 python3 -m pytest                          # 테스트 (ROS 없이 돈다)
 ```
@@ -42,10 +42,10 @@ python3 -m pytest                          # 테스트 (ROS 없이 돈다)
 
 | 단축 | 원래 명령 | 대신 맞춰 주는 것 |
 | --- | --- | --- |
-| `race` (Jetson alias) | `cd ~/2026AUTOLAB_team2 && source install/setup.bash && export ROS_DOMAIN_ID=2 && ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907` | 워크스페이스, 도메인, 카메라 시리얼 |
+| `race` (Jetson alias) | `cd ~/2026AUTOLAB_team2 && source install/setup.bash && export ROS_DOMAIN_ID=2 && ros2 launch bringup race.launch.py camera_serial:=25320907` | 워크스페이스, 도메인, 카메라 시리얼 (프로필·계획기는 기본 fast + dwa) |
 | [`scripts/build.sh`](scripts/build.sh) | `source /opt/ros/humble/setup.bash && colcon build --base-paths src --symlink-install --packages-skip f1tenth_stack` | 쓰지 않는 f1tenth_stack 제외, Python 링크 설치 |
 | [`scripts/setup.sh`](scripts/setup.sh) | `vcs import --recursive src/external < dependencies.repos`, `apt install ros-humble-spinnaker-camera-driver`, `rosdep install --from-paths src ...` | 도메인을 `~/.bashrc` 에 추가, 옛 카메라 드라이버 치우기 |
-| [`scripts/check_car.sh`](scripts/check_car.sh) | `ls /opt/ros`, `ping 192.168.0.11`, `lsusb`, `ls /dev/sensors/vesc`, `df -h` 등 | 8가지 점검을 한 번에, 읽기만 한다 |
+| [`scripts/check_car.sh`](scripts/check_car.sh) | `ls /opt/ros`, `ping 192.168.0.11`, `lsusb`, `ls /dev/sensors/vesc`, `df -h` 등 | 9가지 점검(차선 모델 실행 환경 포함)을 한 번에, 읽기만 한다 |
 | [`scripts/stop_stack.sh`](scripts/stop_stack.sh) | `pkill -INT -f "ros2 launch bringup"`, 남은 노드 끄기, `ros2 daemon stop && ros2 daemon start` | 고아 노드까지 찾아 끄기 |
 | [`scripts/record_bag.sh`](scripts/record_bag.sh) | `ros2 bag record --storage sqlite3 --qos-profile-overrides-path scripts/recording_qos.yaml -o bags/<이름> <프리셋 토픽 20여 개>` | 프리셋별 토픽 목록, 도메인, 설정·커밋 기록 남기기 |
 | [`scripts/live_watch.py`](scripts/live_watch.py) | `ros2 topic echo /autonomy`, `/mode`, `/scan_filtered`, `/odom`, `/drive`, `/sensors/core` … 를 한꺼번에 | 장애물 거리·평균속도·실제 조향 계산, 0.5초 갱신 |
@@ -66,8 +66,8 @@ ros2 launch bringup race.launch.py --show-args   # race 가 받는 인자 목록
 
 | 인자 | 값 | 뜻 |
 | --- | --- | --- |
-| `profile` | `safe`, `fast`, `sim` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 (`sim` 은 `stack` 만) |
-| `planner` | `wall_gap`, `dwa` | LiDAR 계획기. 기본 `wall_gap` |
+| `profile` | `fast`, `safe`, `sim` | 파라미터 프로필. 기본 `fast`. `safe.yaml` 위에 덮어쓴다 (`sim` 은 `stack` 만) |
+| `planner` | `dwa`, `wall_gap` | LiDAR 계획기. 기본 `dwa` |
 | `course` | `none`, `cw`, `ccw` | DWA 코스 기억의 트랙 방향. `planner:=dwa` 일 때만 |
 | `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | 모드 고정. 제어기 하나만 시험할 때 쓴다. AEB는 항상 동작한다 |
 | `use_model` | `true`, `false` | waypoint 모델 사용. 기본 false = 고전 검출만 |

@@ -4,7 +4,9 @@
 #   서보 = steering_angle_to_servo_gain × 조향각(rad) + steering_angle_to_servo_offset
 /**:
   ros__parameters:
-    speed_to_erpm_gain: 3600.0
+    # 12/10: 피니언 16T → 13T. 같은 바퀴 속도에 모터가 16/13 배 더 돈다 → 3600 × 16/13 = 4431.
+    #   3600 은 16T 에서 줄자 확인한 값(12/8 dist_3, odom÷줄자 0.983). 13T 로 줄자 직진을 한 번 다시 잰다.
+    speed_to_erpm_gain: 4431.0
     speed_to_erpm_offset: 0.0
     # 2026-12-03 바닥 원돌이(bag 1203_1654, 0.5 m/s, 반경 = odom 속도 ÷ 자이로)로 맞췄다. scripts/circle_report.py
     #   서보 0.296 → 왼쪽 18.4°, 0.225 → 21.6°, 0.150 → 24.7°, 0.849 → 오른쪽 17.2°. 서보 1단위당 약 61°.
@@ -17,5 +19,5 @@
 # 이 노드만 게인과 오프셋을 위 값의 반대 부호로 둬서 전진 odom을 양수로 유지한다.
 /vesc_to_odom_node:
   ros__parameters:
-    speed_to_erpm_gain: -3600.0
+    speed_to_erpm_gain: -4431.0
     speed_to_erpm_offset: 0.0

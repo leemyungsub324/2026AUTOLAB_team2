@@ -37,7 +37,7 @@ ros2 topic hz /scan
 ```
 
 - [ ] **장착 방향**: TEA 윗면 화살표(0°, 케이블 쪽)가 **차 뒤**를 향한다. 사각 60°가 뒤로 가고 전방 ±150°가 보인다.
-- [ ] `/scan` 약 20 Hz. angle_min ____ angle_max ____ angle_increment ____ 빔 개수 ____ (예상: −150°, +150°, 약 0.24°~0.30°)
+- [ ] `/scan` 약 30 Hz (12/8 까지는 20 Hz). angle_min ____ angle_max ____ angle_increment ____ 빔 개수 ____ (예상: −150°, +150°, 30 Hz 면 약 0.36°, 300° 안 약 834개)
 - [ ] **스캔이 잘리지 않는가**: 드라이버 로그에 `Real points ... > fixed points ...` 경고가 없고, 5절에서 bag 을 뜬 뒤 `python3 scripts/scan_report.py bags/lap1` 의 유효 각도 범위가 −150° ~ +150° 근처다. 한쪽이 90° 근처에서 끊기면 `tea.yaml` 의 `sample_rate` 를 25로 바꾼다.
 - [ ] 방향 맞추기: 5절의 터미널 2 명령으로 `scan_filter` 를 띄우고 `/scan_filtered` 를 rviz에서 본다. (fixed frame `laser`)
       차 **정면**의 물체가 x + 에, 차 **왼쪽**의 물체가 y + 에 나오도록 `safe.yaml` 의 `yaw_offset_deg`, `flip` 을 정한다.

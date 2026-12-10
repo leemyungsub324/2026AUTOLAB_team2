@@ -15,14 +15,16 @@ mode_manager/
 │   ├── joy_toggle_node.py     노드: /joy → /teleop, /autonomy. RB 한 번에 자율 ON/OFF
 │   └── core/                  알고리즘. 순수 함수, rclpy 없음
 │       ├── manager.py         판단 전체 (ModeManager). 속도·조향 제한, 조향 안전 필터
-│       ├── fsm.py             LANE ↔ WALL ↔ GAP 전환 규칙 (ModeFSM)
+│       ├── fsm.py             LANE ↔ WALL ↔ GAP 전환 규칙 (ModeFSM, 우선순위 GAP > LANE > WALL)
 │       ├── observe.py         스캔 → 판단 재료 (Observation)
 │       ├── aeb.py             TTC 기반 긴급 제동 (AebLatch), 원호 위 빈 거리
 │       ├── recover.py         AEB 교착에서 짧게 후진 (RECOVER)
 │       ├── joy_toggle.py      조이스틱 버튼 → 수동/자율 상태
 │       └── speed_profile.py   코스 위치별 속도 상한 v(s). 아직 주행에는 안 쓴다 (tools/speed_profile)
 └── test/
-    └── mode_manager_test_params.py   테스트용 ManagerParams
+    ├── mode_manager_test_params.py   테스트용 ManagerParams
+    ├── test_duct_exit.py      덕트 출구 판정(/course_remaining), 출구 blending
+    └── test_fsm_replay.py     실차 bag 재생 (data/samples/*/fsm_trace.npz)
 ```
 
 ## 입력과 출력
@@ -32,6 +34,7 @@ mode_manager/
 | `/scan_filtered` | AEB, 모드 판단. **AEB는 실제 LiDAR인 이 토픽만 본다.** 카메라 테이프로 만든 가상 스캔으로는 급정거하지 않는다 |
 | `/lane_state` | `valid` 만 본다. LANE 모드 진입 판단 |
 | `/odom` (sim 은 `/ego_racecar/odom`) | AEB 와 속도 램프에 쓸 실제 속도 |
+| `/course_remaining` | 덕트 끝까지 남은 거리. `planner:=dwa course:=cw\|ccw` 일 때 dwa_planner 가 낸다. 없거나 NaN 이면 출구를 모르는 예전 규칙 |
 | `/drive_wall`, `/drive_gap`, `/drive_lane` | 각 제어기의 명령. 최신 것만 저장 |
 
 | 발행 | 내용 |
@@ -47,9 +50,11 @@ mode_manager/
 ```text
 /scan_filtered ──→ on_scan ──┬─ aeb.py: 유효 빔 비율, 경로 TTC → AEB 작동/해제
                              ├─ recover.py: AEB 가 오래 안 풀리면 후진 계획
-                             └─ observe.py → Observation → fsm.py: 모드 전환
+                             └─ observe.py → Observation (+ exit_zone: 출구 구간 True/False, 모름 None)
+                                  → fsm.py: 근거 카운터(모든 모드, 매 스캔) → 우선순위 중재 → 모드
 /lane_state ─────→ on_lane ── lane_valid 저장
 /odom ───────────→ on_odom ── 속도 저장
+/course_remaining → on_course ── 남은 거리 저장. lane_exit_m 보다 큰 값을 보면 출구 판정 켬 (덕트 입구에서 끔)
 /drive_* ────────→ on_command ── 제어기별 (조향, 속도, 받은 시각) 저장
                                   지금 모드의 명령이면 바로 output() 발행
 감시 타이머 ──→ 마지막 발행 뒤 republish_after_s 가 지났으면 output() 발행
@@ -58,6 +63,7 @@ output():
              멈출 이유가 있나? (스캔 없음, LiDAR 가림, AEB, 예외, 명령 끊김)
                ├ 예 → 후진 중이면 RECOVER 명령, 아니면 속도 0, /mode = STOP
                └ 아니오 → 지금 모드 제어기의 명령
+                          → 출구 구간 WALL 이면 LANE 명령을 차선 근거만큼 섞기 (blend_enable)
                           → 조향 한계 자르기, 조향 안전 필터, 모드 전환 직후 조향 변화율 제한
                           → 속도 max_speed·ttc_cap·speed_lead 로 자르기, min_speed·max_accel·max_decel 적용
              → /drive, /mode 발행
@@ -68,14 +74,27 @@ output():
 <details>
 <summary>모드 전환 규칙 (<code>fsm.py</code>)</summary>
 
-모든 전환은 같은 조건이 N 프레임 연속일 때만 일어난다. 경계에서 모드가 깜빡이지 않게 하기 위해서다.
+우선순위는 GAP > LANE > WALL(기본)이다 (12/8). 아래 모드 → 위 모드는 근거가 N 프레임 연속 차면 넘어가고,
+위 모드 → 아래 모드는 그 모드의 WALL 반환 조건으로만 간다. 근거 카운터는 지금 모드와 상관없이 매 스캔 센다.
+그래서 GAP 에서 WALL 로 돌아온 그 스캔에 차선 근거가 차 있으면 바로 LANE 이 된다 (차선 구간의 WALL 은 벽이 없으면 곧게 간다).
 
 | 지금 | 다음 | 조건 | 프레임 수 |
 | --- | --- | --- | --- |
-| WALL | GAP | 전방 통로에 장애물 | `n_obstacle` |
-| WALL | LANE | 차선이 보이고 양쪽 벽이 없음 | `n_lane` |
-| GAP | WALL | 전방에도 옆에도 장애물이 없음 | `n_clear` |
-| LANE | WALL | 양쪽 벽이 보임 | `n_walls` |
+| WALL | GAP | 전방 통로에 장애물 (LANE 보다 먼저 본다) | `n_obstacle` |
+| WALL | LANE | 출구를 알 때: 차선이 보이고 덕트 끝까지 `lane_exit_m` 이하 | `n_lane_zone` |
+| WALL | LANE | 출구를 모를 때: 차선이 보이고 양쪽 벽이 없음 | `n_lane` |
+| GAP | WALL → LANE | 전방에도 옆에도 장애물이 없음. 그 스캔에 LANE 근거가 차 있으면 바로 LANE | `n_clear` |
+| LANE | WALL | 양쪽 벽이 보임 (출구 구간에서 벽이 보일 때 들어왔으면, 벽이 한 번 안 보인 뒤부터 센다) | `n_walls` |
+| LANE | WALL | 차선을 잃었고 앞쪽 좌우에 덕트 입구 | `n_lane_lost` |
+
+- LANE → GAP 은 없다. 장애물은 덕트 안에만 있고(1203 bag 의 GAP 11번 모두 덕트 안), 열린 곳의 gap_follow 는 트랙 밖 틈을 고른다.
+  차선 구간의 위험은 AEB 와 조향 안전 필터가 맡는다.
+- **출구를 아는 경우**는 `planner:=dwa course:=cw|ccw` 로 dwa_planner 가 `/course_remaining` 을 낼 때다. 덕트 위치 표시용 노란 5 cm 테이프가
+  차선으로 잡혀 덕트 안에서도 차선이 14~18 % 유효였는데, 출구 밖이면 무시한다. 시뮬은 코스 기억이 안 돼서(SIM_STACK.md) 출구를 모르는 규칙으로 간다.
+- 덕트 입구(LANE → WALL)에서 코스 기억이 다시 시작되기 전에는 지난 바퀴의 0 이하 값이 온다. 그래서 `lane_exit_m` 보다 큰 값을 한 번 본 뒤부터 출구 판정에 쓴다.
+- **출구 blending** (`blend_enable`): 출구 구간 WALL 에서 차선 근거가 k 번 찼으면 조향을 WALL → LANE 쪽으로 k / `n_lane_zone` 만큼 옮기고,
+  속도는 둘 중 작은 쪽을 낸다. 넘어가는 순간 조향이 이어진다. 두 조향이 `blend_agree_deg` 보다 다르면 섞지 않는다.
+- 1203_2108·2111 재생 (`test_fsm_replay.py`): 코스 기억이 있는 출구 5번 모두 0.20~0.95 s 빨리 LANE, 덕트 안 오진입 0.
 
 장애물 판단은 perception 의 `cluster_scan`, `find_obstacles` 를 쓴다. `force_mode` 로 모드를 고정하면 전환 없이 AEB 만 동작한다.
 

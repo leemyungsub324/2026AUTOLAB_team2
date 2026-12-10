@@ -26,15 +26,29 @@ lane_detector:
     bev_x_range_m: [0.2, 4.0]
     bev_y_range_m: [-1.5, 1.5]
     bev_res_m: 0.01
-    hsv_low: [20, 80, 80]     # 현장 사진으로 튜닝
-    hsv_high: [35, 255, 255]  # 현장 사진으로 튜닝
-    min_pixels: 200
+    # 12/10: V 하한 80 → 50. bag 1210_1721·1724(조리개·초점 조정 뒤, 영상 포함)를 프레임마다 다시 돌렸다.
+    #   어두운 매트 위 테이프는 V 중앙 73 (25 % 가 56 이하) 이라 80 에서 절반 넘게 버려졌다.
+    #   밝은 베이지 바닥 테이프는 V 상위 5 % 가 245 라 노출·조리개를 더 밝게 할 여유가 없다 (포화 250).
+    #   차선 구간 검출률 1724 67 → 72 %, 1721 5 → 26 %. 테이프 없는 화면 584 장에서 오검출 0.
+    #   S 하한은 80 그대로: 60 으로 낮추면 베이지 바닥 반점(S 20~50, 일부 60 대)을 선으로 잡는 프레임이 있었다.
+    # 12/10 밤: V 50 → 30, H 상한 35 → 40, min_pixels 200 → 120. 1721·1724 일몰 뒤 어두운 매트 구간(330장)에서
+    #   테이프 V 35~58, 멀면 초록 쪽(H 38~39)으로 보여 검출 5.8 % → 87.9 %. 밝은 곳 99.0 → 99.6 %,
+    #   테이프 없는 화면(베이지 바닥·덕트 229장) 오검출 0.4 % 그대로. 새로 잡힌 프레임 12장 눈 확인 모두 진짜 테이프.
+    #   테이프 없는 어두운 매트 화면은 아직 확인 안 함.
+    hsv_low: [20, 80, 30]
+    hsv_high: [40, 255, 255]
+    min_pixels: 120
     lane_width_m: 1.17        # 12/01 bag BEV 126장의 테이프 중심 간격 중앙값 (p10 1.03, p90 1.25). training/week13/RESULTS_1201.md
     # 1.0~2.5 m 의 7점. 1124_2123 으로 추정한 카메라 값(pitch 6.45°, 높이 0.221 m)에서 지면은 0.61 m 부터,
     # 양쪽 테이프는 폭 1.5 m 차선에서 1.04 m, 2.0 m 차선에서 1.32 m 부터 보인다 (0.3 m 치우치면 1.36~1.63 m).
     # 보이기 전의 점은 중심선을 차 쪽으로 늘려서 구한다. 2.5 m 에서도 가로 1 px 가 0.9 cm 라 충분하다.
     # 점 개수 7 은 그대로다 (모델 출력 14). 바꾸면 모델을 다시 학습한다.
     waypoint_dists_m: [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]
+    # center: 두 선 가운데 (코스 방향을 모를 때). course:=cw|ccw 면 course_*.yaml 이 바깥 선으로 덮어쓴다 (core/lane.py _pick_side)
+    follow_side: center
+    # follow_side 가 left/right 여도 두 선이 서로 맞으면 가운데를 쓴다 (core/lane.py _pair_consistent). 바깥 선만 쓰자
+    # 직선에서 진동이 컸다 (한 선은 프레임마다 조향이 0.8~1.8° 바뀌고 두 선은 0.2°). 차선 폭 p10~p90 1.03~1.25 + 맞춤 오차
+    pair_width_tol_m: 0.25
 
 lane_model:
   ros__parameters:
@@ -73,12 +87,13 @@ wall_follow:
     ki: 0.0
     kd: 0.1
     i_limit: 0.2
-    min_speed: 0.5            # 앞 벽(코너)이 slow_dist 이내면. 12/3 실차: 0.4 는 코너에서 너무 느렸다
-    max_speed: 1.0
+    # 12/10 밤: 속도 값은 fast.yaml 의 0.75 배로 맞췄다 (예전 max 1.0, min 0.5, 표 [10, 20] → [1.0, 0.8, 0.6])
+    min_speed: 0.75           # 앞 벽(코너)이 slow_dist 이내면
+    max_speed: 2.5            # 12/10 밤: 전체 상한 2.5 에 맞춤 (fast × 0.75 = 3.0)
     slow_dist: 0.8
     fast_dist: 2.5
-    steer_breaks_deg: [10.0, 20.0]
-    speeds: [1.0, 0.8, 0.6]   # 12/3: [1.0, 0.7, 0.4] → 코너 탈출이 느리고 0.4 근처에서 모터가 멈칫했다
+    steer_breaks_deg: [3.0, 6.0, 10.0, 20.0]   # fast 와 같은 구간
+    speeds: [2.5, 2.25, 1.9, 1.1, 0.75]       # fast [4.0, 3.0, 2.5, 1.5, 1.0] × 0.75, 첫 칸은 상한 2.5
     lost_speed: 0.45          # 양쪽 벽이 다 없을 때 곧게 간다. 1203_1554 35.8 s: 이걸로 벽에 0.23 m 까지 가서 AEB. 바닥(0.45)보다 빠르게 하지 않는다
 
 gap_planner:
@@ -105,29 +120,31 @@ gap_follow:
     ki: 0.0
     kd: 0.0
     i_limit: 0.0
-    min_speed: 0.5            # 12/3: 0.4 → 0.5 (wall_follow 와 같은 이유)
-    max_speed: 1.0
+    min_speed: 0.6            # 12/10 밤: fast 0.8 × 0.75 (예전 0.5)
+    max_speed: 1.1            # fast 1.5 × 0.75 (예전 1.0)
     slow_dist: 0.8
     fast_dist: 2.5
     steer_breaks_deg: [10.0, 20.0]
-    speeds: [1.0, 0.8, 0.6]   # 크게 꺾을 때도 감속한다. 12/3: [1.0, 0.7, 0.4] → [1.0, 0.8, 0.6]
+    speeds: [1.1, 0.9, 0.75]  # fast [1.5, 1.2, 1.0] × 0.75 (예전 [1.0, 0.8, 0.6])
     lost_speed: 0.0           # 틈이 없으면 선다
 
-# DWA + 코스 기억 (라이다 담당, 2026-12-03). stack.launch.py planner:=dwa 일 때만 뜬다 (기본은 wall_planner + gap_planner).
+# DWA + 코스 기억 (라이다 담당, 2026-12-03). stack.launch.py planner:=dwa(12/8 부터 기본)일 때 뜬다. planner:=wall_gap 이면 wall_planner + gap_planner.
 #   스캔 → 실제로 그릴 수 있는 원호 중 하나 → 목표점 (/path_dwa). wall_follow, gap_follow 가 그 목표점을 따라간다.
 #   코스 기억은 course:=ccw|cw 로 켠다 (config/course_ccw.yaml, course_cw.yaml 의 legs). 여기 기본은 꺼짐.
 #   시뮬 근거: 개인 레포 andong0620/f1tenth_project 브랜치 dwa 의 docs/course_sim.md
 dwa_planner:
   ros__parameters:
     # 차량. max_steer_*_deg 는 차가 "실제로 도는" 각도(회전 반경 = wheelbase / tan)를 쓴다. 바퀴 각도가 아니다.
-    # 12/3 서보 0.297~0.849 (바퀴 약 ±20°). 자이로로 잰 실제 회전 (0.4 m/s 정상 선회):
-    #   왼쪽 끝 0.297: 17.6° (1203_1554 bag, 214 샘플, 사분위 15.7~18.6)
-    #   오른쪽 끝 0.849: 1203_1554 에 오른쪽 선회 샘플이 거의 없다. 1201 bag 0.85: 13.6° (73 샘플, 퍼짐 큼)
-    # 바닥 원 지름(week14_CONTROL 1-2 의 4)을 재면 그 값으로. 지름 D 이면 각도 = atan(0.323 / (D/2)).
+    # 서보 0.15~1.0 으로 넓힌 뒤(12/3, follow 는 ±25°) 자이로로 잰 실제 회전 = atan(0.323 × 요레이트 / 속도):
+    #   오른쪽: 1203_1727 명령 −20~−26° → 실제 −22.9° (사분위 −20.0~−23.8, 0.54 m/s, 322 샘플)
+    #           DWA 명령 −14.5° → 0000 −14.5° (0.53 m/s), 2111 −14.7° (1.48 m/s). 이 범위에서는 덜 돌지 않는다
+    #   왼쪽: 바닥 원 24.7° (vesc.yaml). 시계 방향 코스라 주행 중 큰 왼쪽 선회 샘플은 아직 없다
+    # 12/3 21시 DWA 주행은 덕트 시간의 8~10 % 를 오른쪽 한계 −14.5° 에 붙어 돌았다 → 좌우 21° (실측보다 2° 이상 여유).
+    # 2.5 m/s 처럼 빠를 때 미끄러져 덜 돌면 고른 원호보다 바깥으로 나가니, fast 에서 코너를 스치면 여기부터 낮춘다.
     wheelbase: 0.323
     lidar_x: 0.265            # wall_planner, gap_planner 와 같아야 한다 (test_config.py)
-    max_steer_left_deg: 17.5
-    max_steer_right_deg: 14.5     # 오른쪽은 측정이 불확실해서 보수적으로
+    max_steer_left_deg: 21.0
+    max_steer_right_deg: 21.0
     # 후륜축 기준 몸통 원 중심. 12/3 실측 몸통은 x −0.125(뒤 범퍼) ~ 0.425(앞 범퍼 = lidar_x 0.265 + 0.16), 폭 0.29.
     # 반지름 0.16 원 5개가 네 귀퉁이까지 덮는다: 양 끝 원은 범퍼에서 sqrt(0.16² − 0.145²) = 0.068 안쪽, 간격 0.104.
     # 예전 [0.06, 0.17, 0.28] 은 뒤 귀퉁이 7.5 cm, 앞 귀퉁이 4.5 cm, 뒤 범퍼 가운데 2.5 cm 가 원 밖이었다.
@@ -154,6 +171,24 @@ dwa_planner:
     clear_mean_ratio: 0.5     # 12/3: 최솟값만 보면 치우친 차가 가운데로 안 돌아온다 (지금 위치 여유는 어느 원호나 같다)
     free_cap: 2.5
     probe_half_width: 0.2
+    max_end_heading_deg: 90.0   # 12/7: 21° 면 1.8 m 안에서 123° 까지 말린다. 그런 원호가 넓은 곳을 보고 트였다고 이겼다 (1201_2024 에서 오른쪽 goal 을 무시)
+    # 고속 (12/8, DH_1208_DWA_fast). safe 는 끈다 (max_lat_accel 0). 값은 fast.yaml
+    max_lat_accel: 0.0
+    brake_decel: 0.0
+    stop_margin: 0.3
+    horizon_time: 0.0
+    commit_time: 0.0
+    corner_radius: 0.84
+    clear_slow: 0.0
+    clear_fast: 0.0
+    follow_min_speed: 0.75    # = wall_follow min_speed, max_speed, slow_dist, fast_dist (test_config 가 본다)
+    follow_max_speed: 2.5     # 12/10 밤: = wall_follow max_speed (상한 2.5)
+    follow_slow_dist: 0.8
+    follow_fast_dist: 2.5
+    # 12/10: /mode LANE 이면 스캔 N 장에 한 장만 계산한다. 1210_1718~1742: 트인 차선 구간에서 한 장 계산이 50 ms(20 Hz 주기)를
+    # 넘어 큐가 밀려 190~270 ms 묵은 스캔을 계산했다 (덕트 안 36 ms). LANE 에서는 /drive_wall 이 신선하기만 하면 된다:
+    # 2 면 100 ms + 계산 시간이라 mode_manager command_timeout_s(0.25) 안이다. 3 이상은 덕트 입구에서 'no command from WALL' 위험
+    lane_every_n: 2
     w_clear: 1.0
     w_path: 2.0
     w_end_free: 1.5
@@ -195,7 +230,7 @@ lane_follow:
     wheelbase: 0.323          # 실측. vesc.yaml 의 wheelbase 와 같은 값
     lookahead_m: 1.5          # waypoint 1.0~2.5 m 의 가운데쯤. 폭 1.5 m 차선이면 양쪽 테이프가 실제로 보이는 거리
     max_steer_deg: 25.0        # 바닥 실측 왼쪽 끝 24.7° (bag 1203_1654). 오른쪽 25° 는 서보 약 0.98 (servo_max 1.0, 아직 실측 전)
-    speed: 0.8
+    speed: 1.5                # 12/10 밤: fast 2.0 × 0.75 (예전 0.8)
     # 실측: 테이프 끝과 파이프 시작 사이 거리 / lost_speed 보다 크게.
     # 12/3: 1.0 → 2.0. 1203_1727 30.8 s: 덕트를 나와 커브에서 차선을 잃고 −18° 로 0.3 m/s 밖에 못 가다가 1 초 만에
     # 명령이 끊겨 5 초 섰다. 그곳은 열린 곳이라 라이다 유효 빔이 1 % 라 WALL/GAP 으로 넘길 수도 없다 (fsm.py 주석)
@@ -211,17 +246,37 @@ mode_manager:
     initial_mode: WALL        # 출발 위치가 차선 구간이면 LANE
     odom_topic: /odom
 
-    n_obstacle: 3             # 20 Hz 스캔 기준 0.15초
-    n_clear: 5
-    n_lane: 5
-    n_walls: 5
-    n_lane_lost: 15           # 20 Hz 스캔 기준 0.75초. lane_follow.lost_hold_s(2.0)보다 짧아야 명령이 안 끊긴다
+    # 아래 n_* 는 연속 스캔 수다. 12/8 TEA 20 → 30 Hz 에서 시간이 같도록 1.5 배 (반올림).
+    # 12/10: /scan 은 실제로 계속 20 Hz 였다 (tea.yaml 주석). 아래 시간은 20 Hz 로 다시 셌다 (1.5 배 길다).
+    # 시뮬 라이다는 40 Hz 라 같은 수가 시뮬에서는 조금 짧은 시간이다.
+    n_obstacle: 5             # 20 Hz 스캔 기준 0.25초
+    n_clear: 8                # 0.4초
+    n_lane: 8                 # 0.4초
+    n_walls: 8                # 0.4초
+    n_lane_lost: 23           # 20 Hz 스캔 기준 1.15초. lane_follow.lost_hold_s(2.0)보다 짧아야 명령이 안 끊긴다
+
+    # 덕트 출구 (12/8). planner:=dwa course:=cw|ccw 면 dwa_planner 가 /course_remaining 으로 덕트 끝까지 남은 거리를 낸다.
+    # 출구 구간에서는 "양쪽 벽 없음"을 기다리지 않고 차선만 n_lane_zone 번 보면 LANE. 덕트 안 노란 마커(5 cm)는 무시한다.
+    # 코스 기억이 없거나(시뮬, wall_gap) 끊기면 위의 n_lane 규칙 그대로다.
+    # 1203_2108·2111 리플레이 (/dwa_state 의 s): 덕트 안 차선 오검출은 모두 남은 거리 4 m 이상, 실제 전환은 0.1~0.7 m.
+    #   2~3 m + 연속 3 이면 오진입 0, 0.1~0.9 s 빨리 LANE. 4 m 는 오진입 1. 코스 legs 를 바꾸면 다시 본다
+    n_lane_zone: 3            # 20 Hz 스캔 기준 0.15초
+    lane_exit_m: 2.5
+    course_timeout_s: 0.25
+    # 출구 구간 WALL 에 LANE 명령을 근거(n_lane_zone 중 몇 번)만큼 섞는다. 넘어가는 순간 조향이 이어진다.
+    # 두 조향 차이가 blend_agree_deg 보다 크면 섞지 않는다. 1203_2108 출구: WALL 0°, LANE −8~−9°
+    blend_enable: true
+    blend_agree_deg: 12.0
 
     break_dist: 0.1
     break_ratio: 0.05
     corridor_width: 0.6       # 실측: 차폭 + 여유
     d_obs: 2.0
     max_obstacle_len: 0.8     # 장애물 크기가 공지되면 수정
+    # 12/10: WALL → GAP 은 통로 안 가장 가까운 점이 이보다 먼 짧은 묶음으로만 한다. GAP 을 끝내는 판단은 예전대로 거리 제한 없이 본다.
+    # 1210_1739·1742: 덕트 입구 끝단이 차 옆(가장 가까운 점 0.17~0.73 m)에서 매 바퀴 GAP 을 0.5 초 켰다.
+    # 진짜 박스는 GAP 을 켤 때 가장 가까운 점이 0.84~2.0 m 였다. 지나친 박스(0~0.25 m)가 다시 켜던 GAP 도 막는다
+    obstacle_min_x: 0.8
     alongside_x_behind: -0.3
     alongside_x_ahead: 0.5
     alongside_half_width: 0.8 # 실측: 트랙 폭의 절반보다 조금 넓게
@@ -235,7 +290,7 @@ mode_manager:
     ahead_max_deg: 90.0
     ahead_max_dist: 1.5       # 실측: 트랙 폭 정도. 입구 0.3 m 앞에서 두 덕트 끝이 0.8~1.2 m
 
-    ttc_fov_deg: 60.0         # LiDAR blind 판정용 정면 시야
+    ttc_fov_deg: 60.0         # 정면이 비었는지 보는 시야 (아래 front_empty_speed)
     ttc_margin: 0.16          # 12/3 실측: TEA 회전 중심 → 앞 범퍼 끝
     # TTC 는 지금 조향으로 갈 원호 위, 반폭 ttc_half_width 안의 점만 본다 (core/aeb.py path_ttc).
     # 옆으로 지나칠 박스·벽 모서리에 서지 않는다 (2026-12-02 시뮬).
@@ -243,15 +298,21 @@ mode_manager:
     wheelbase: 0.323          # 실측. wall_follow 와 같은 값
     lidar_x: 0.265            # wall_planner, gap_planner 와 같은 값 (12/3 실측)
     ttc_engage_s: 0.6          # 0.4 m/s 바닥 제동 시험에서 확인
-    n_aeb_engage: 2           # 20 Hz 스캔 기준 0.1초
+    n_aeb_engage: 3           # 20 Hz 스캔 기준 0.15초
     aeb_hold_s: 1.0
     aeb_clear_dist: 0.6
     aeb_clear_half_width: 0.2 # 실측: 차 반폭 + 여유
-    n_aeb_release: 5
+    n_aeb_release: 8          # 0.4초 (20 Hz)
     min_valid_ratio: 0.05
+    # 12/8 (1208_2235): 예전에는 정면 60° 만 보고 blind 로 멈췄다. ccw 덕트 출구는 정면이 트여 0 % 인데
+    # 옆 벽은 보여(전체 51 %) 멀쩡한 라이다로 섰고, 시야가 안 바뀌어 다시 못 갔다 (blind 스캔 288장).
+    # 오늘 bag 들의 전체 시야 유효 비율은 가장 낮을 때 0.24 다. 고장(케이블·가림)이면 전체가 0 에 가깝다.
+    blind_fov_deg: 300.0      # scan_filtered 시야 ±150° 전체
+    # 정면만 비면 서지 않고 이 속도까지만 낸다. 정면 검은 박스는 라이다에 안 잡힐 수 있다 (덕트 결측과 같은 이유)
+    front_empty_speed: 1.0
 
     # RECOVER: AEB 로 선 채 앞이 계속 막혀 있으면 짧게 후진한다 (docs/interfaces.md).
-    # 실차는 VESC 후진(음수 속도)을 확인하기 전까지 끈다. sim.yaml 은 켠다.
+    # safe 는 끈 채로 둔다 (검증된 대비용). fast.yaml, sim.yaml 은 켠다. VESC 후진은 12/10 bag 에서 확인했다.
     recover_enable: false
     recover_after_s: 1.5      # aeb_hold_s 보다 길게. 그 사이에 저절로 풀리면 후진하지 않는다
     recover_speed: 0.5        # min_speed 보다 조금 빠르게
@@ -265,12 +326,13 @@ mode_manager:
 
     # 선택된 제어기의 명령이 오면 바로 /drive 로 낸다. 타이머는 명령이 끊겼을 때 STOP 을 내는 감시용이다.
     watchdog_rate_hz: 50.0
-    republish_after_s: 0.1    # 스캔 두 주기. 한 주기(0.05)면 명령 사이마다 한 번 더 낸다. mux 타임아웃(0.2초)보다 짧게
+    republish_after_s: 0.1    # 20 Hz 스캔 두 주기 (예전 30 Hz 세 주기). 한 주기(0.033)면 명령 사이마다 한 번 더 낸다. mux 타임아웃(0.2초)보다 짧게
     scan_timeout_s: 0.25
     command_timeout_s: 0.25
     lane_timeout_s: 0.25
     odom_timeout_s: 0.25
-    max_speed: 1.5
+    max_speed: 2.5            # 12/10 밤: safe 는 어떤 제어기든 2.5 를 넘지 않는다 (예전 1.5)
+    lane_max_speed: 1.5       # fast 2.0 × 0.75. /mode LANE (카메라 구간) 상한. lane_follow.speed 보다 크거나 같게, min_speed 보다 크게 (test_config)
     min_speed: 0.45           # 12/3 실차: 0.3 근처 명령에서 모터가 못 돌고 서는 구간이 있었다 (11/30 컨트롤 보고서 권장 0.40 이상)
     max_accel: 1.5            # 모터 a_max 보다 작게. tools/motor_sim 결과로 정한다
     max_decel: 3.0

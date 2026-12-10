@@ -68,7 +68,8 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 **모드 전환**
 - WALL → GAP: 스캔 클러스터링으로 판정한 장애물이 전방 d_obs 이내에 N프레임 연속 보일 때
 - GAP → WALL: 장애물이 차 옆을 완전히 통과한 뒤 N프레임
-- WALL → LANE: 양쪽 파이프가 사라지고 노란 차선이 검출될 때
+- WALL → LANE: 노란 차선이 검출되고, 코스 기억(`planner:=dwa course:=cw|ccw`)이 덕트 출구 근처라고 할 때. 코스 기억이 없으면 양쪽 파이프가 사라졌을 때 (12/8: 덕트 안 노란 위치 표시 테이프 때문)
+- 우선순위 GAP > LANE > WALL. GAP 이 끝나 WALL 로 돌아온 순간 차선이 보이면 바로 LANE. LANE 에서 GAP 으로는 가지 않는다 (src/mode_manager/README.md)
 - LANE → WALL: 양쪽 파이프가 N프레임 연속 감지될 때, 또는 차선을 N프레임 연속 잃었을 때 (덕트 입구: 테이프는 끝났는데 파이프가 아직 옆에 안 보인다. WALL 은 벽이 없으면 곧고 느리게 간다)
 - STOP: TTC가 임계값 아래로 떨어지면 모든 모드보다 우선한다. LANE 모드에서도 LiDAR AEB는 유지한다.
 

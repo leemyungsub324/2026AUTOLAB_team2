@@ -44,6 +44,7 @@
 | `/path_wall`, `/path_gap` | msgs/LocalPath | wall_planner, gap_planner (local_planner) → wall_follow, gap_follow (control) | 기본 |
 | `/path_dwa` | msgs/LocalPath | dwa_planner (local_planner) → wall_follow, gap_follow. `planner:=dwa` 일 때만. 두 추종 노드가 `/path_wall`, `/path_gap` 대신 이것을 구독한다 (launch remap) | 기본 |
 | `/dwa_state` | std_msgs/String | dwa_planner → 디버깅. 고른 조향, 막히지 않은 길이, 코스 기억 위치(s, d, psi, 다음 꼭짓점 k), goal | 기본 |
+| `/course_remaining` | std_msgs/Float32 | dwa_planner → mode_manager (덕트 출구 판정). `planner:=dwa course:=cw\|ccw` 일 때만 값이 있다 | 기본. 스캔마다. 코스 기억이 아는 **덕트 끝까지 남은 거리 (m)**. 끝을 지났으면 0 이하. 코스 기억이 꺼져 있거나 아직 시작 전(덕트 안에서 출발)이면 NaN |
 | `/sensors/imu` | vesc_msgs/VescImuStamped | vesc_driver → dwa_planner (코스 기억, `yaw_source: imu`) | best-effort 로 구독. `imu.angular_velocity.z` 는 **deg/s**, 왼쪽 + (1201_2022 bag: odom 회전 속도의 57.2 배) |
 | `/flir_camera/image_raw` | sensor_msgs/Image | spinnaker_camera_driver → lane_detector | RELIABLE |
 | `/lane_bev` | sensor_msgs/Image (bgr8) | lane_detector → lane_model, rviz | RELIABLE |
@@ -56,6 +57,10 @@
 | `/ackermann_cmd` | ackermann_msgs/AckermannDriveStamped | ackermann_mux → ackermann_to_vesc | 기본 |
 | `/odom` | nav_msgs/Odometry | vesc_to_odom → mode_manager (AEB 속도), dwa_planner (이동 거리) | 기본. 부호: 전진하면 `twist.linear.x` +, 왼쪽(반시계)으로 돌면 `twist.angular.z` + (REP-103) |
 | `/mode` | std_msgs/String | mode_manager → 디버깅, rosbag, `scripts/sim_watch.py`, dwa_planner (LANE → WALL/GAP 에서 코스 기억을 다시 맞춘다) | 기본. 값은 `LANE`, `WALL`, `GAP`, `STOP`, `RECOVER` |
+
+`/course_remaining` 을 받는 mode_manager 는 값이 NaN 이거나 `course_timeout_s` 넘게 끊기면 출구를 모른다고 보고
+예전 규칙(차선 + 양쪽 벽 없음, `n_lane`)으로 LANE 에 들어간다. 덕트 입구(LANE → WALL)에서 코스 기억이 다시 시작될 때까지는
+이전 바퀴의 0 이하 값이 남아 있으므로, mode_manager 는 LANE → WALL 뒤 `lane_exit_m` 보다 큰 값을 한 번 본 다음부터 출구 판정에 쓴다.
 
 LiDAR 구간은 계획과 추종을 나눈다. 계획은 "어디로 갈지"(목표점)와 "앞이 얼마나 비었는지"(clearance)만 정하고,
 조향각과 속도는 추종이 정한다. 차선 구간도 같은 모양이다 (lane_detector 가 계획, lane_follow 가 추종).
@@ -75,6 +80,9 @@ LiDAR 구간은 계획과 추종을 나눈다. 계획은 "어디로 갈지"(목�
 
 - `stamp` 는 계획에 쓴 스캔의 시각이다. 추종의 PID 는 이 시각 차로 dt 를 구한다.
 - 속도 = min(clearance 로 정한 속도, 조향각 표의 속도). 계획은 속도를 정하지 않는다.
+- 예외: `dwa_planner` 는 고속 설정(fast.yaml 의 `max_lat_accel` > 0)에서 원호 곡률·정지 거리·좁은 틈·코스 기억 코너로 정한
+  계획 속도를, wall_follow 가 그 속도를 내는 clearance 로 바꿔 보낸다 (`speed_to_clearance`, 원래 값보다 크게는 안 보낸다).
+  메시지는 그대로다. safe 에서는 꺼져 있어 원래 clearance 를 보낸다.
 
 차선 구간의 흐름은 다음과 같다. 고전 검출이 심판이고 모델은 그 위에 얹는다.
 
@@ -98,7 +106,10 @@ LiDAR 구간은 계획과 추종을 나눈다. 계획은 "어디로 갈지"(목�
 
 **AEB로 선 뒤 앞이 계속 막혀 있으면 조금 후진한다 (`RECOVER`).** 차가 멈추면 앞이 `aeb_clear_dist` 보다 가까운 채로
 남을 수 있고, 그러면 AEB가 영원히 풀리지 않는다 (2026-12-02 시뮬: 앞 0.58 m 에서 정지, 해제 거리 0.6 m).
-- `recover_enable: true` 일 때만 한다. VESC 후진을 실차에서 확인하기 전까지 `safe.yaml` 은 `false`, `sim.yaml` 은 `true` 다.
+- `recover_enable: true` 일 때만 한다. `safe.yaml` 은 `false`, `fast.yaml` 과 `sim.yaml` 은 `true` 다.
+  VESC 후진은 12/10 bag(1718~1742) LB 후진에서 측정 ERPM 이 음수로 나와 확인했다.
+- AEB 가 아니어도 갇히면 같은 후진을 한다: 선택된 제어기가 속도 0 이하를 내고 정면과 원하는 쪽 원호가 모두
+  `aeb_clear_dist` 안에서 막혀 있을 때다 (1210_1739: DWA 가 코너 벽에 붙어 경로를 못 찾고 15 초 섰다).
 - AEB가 `recover_after_s` 넘게 풀리지 않으면 `recover_speed` 로 `recover_dist` 만큼(또는 `recover_max_s` 동안) 후진한다.
   조향은 앞쪽 좌우 중 빈 쪽의 반대로 최대만큼 꺾는다. 후진하면서 차 머리가 빈 쪽으로 돈다.
 - 차 뒤 상자(`recover_rear_x`, `recover_rear_half_width`) 안에 점이 보이면 후진하지 않는다. TEA 는 뒤 60° 가 사각이라
@@ -251,3 +262,5 @@ rear_blocked(ranges, angles, rear_x, half_width) -> bool
 | gap·wall 의 기본 추종을 pure pursuit 로, control 에서 `lidar_x` 제거 (2026-12-02) | 목표점이 후륜축 기준이면 추종은 센서 위치를 몰라도 된다. 벽 PID 는 `steer_mode: pid` 로 남겼다. |
 | `mode_manager` 에 `speed_lead`, `steer_guard_s`, `steer_guard_step_deg` 추가, AEB 해제를 원호로 (2026-12-03 밤) | 1203_1726 fast: 폭 1 m 덕트를 2.5 m/s 로 가다 조향 몇 도에 AEB 3번, 명령이 실제 속도보다 2.5 m/s 앞서 있었다. 1203_1727: 코너 안쪽·박스 옆에서 AEB 10번, 다 몇 도 덜 꺾으면 비어 있었다. bag 리플레이로 AEB 13 → 2 (남은 2번은 다 막힌 코너라 후진이 필요하다) |
 | `dwa_planner` 노드, `/path_dwa`, `/dwa_state` 추가, launch 에 `planner`, `course` 인자 (2026-12-03, 라이다) | 1201_2025 에서 바깥이 움푹 넓어진 오른쪽 코너의 박스 쪽으로 들어가 오른쪽 13° 로 못 빠져나왔다. gap 은 "가장 깊은 틈"을 고르고 그리로 갈 수 있는지는 보지 않는다. DWA 는 실제로 그릴 수 있는 원호(왼쪽 20°/오른쪽 13°)만 고르고, 코스 기억이 출구 방향을 알려 준다. 기본값(`planner:=wall_gap`)은 예전과 같다. |
+| `dwa_planner` 가 fast 에서 계획 속도를 `/path_dwa` 의 clearance 로 보냄, `/dwa_state` 에 `v_plan`, `corner` (2026-12-08, 라이다) | 조향 21° 를 2 m/s 로 꺾으면 옆 가속도 4.8 m/s² 라 미끄러진다. 추종 노드는 조향 표와 정면 거리만 보고 다음 코너·좁은 틈은 모른다. LocalPath 에 속도 칸을 더하는 대신 clearance 로 보내 메시지와 추종 노드는 그대로 둔다. 개인 repo 시뮬 박스 없음 2.0 m/s: 4/20 → 20/20. |
+| `/course_remaining` 추가, mode_manager 가 덕트 출구에서만 차선을 빨리 믿음 (2026-12-08, 총괄) | 덕트를 되돌려 놓으려고 붙인 노란 5 cm 마커가 차선으로 잡혀 덕트 안에서도 차선이 14~18 % 유효였다. 그래서 "양쪽 벽 없음"을 기다리느라 출구 우회전에서 LANE 이 늦었다. 1203_2108·2111 리플레이: 남은 거리 2.5 m 이하 + 연속 3 이면 덕트 안 오진입 0, 0.1~0.9 s 빨리 LANE |

@@ -22,8 +22,8 @@ bringup/
 ```text
 race.launch.py ─┬─ drivers.launch.py ── TEA, 카메라, VESC 3개 노드, ackermann_mux, joy, joy_toggle(또는 joy_teleop), static TF 2개
                 └─ stack.launch.py ──── scan_filter, lane_detector, (lane_model), lane_follow, mode_manager
-                                        + planner:=wall_gap (기본): wall_planner, gap_planner, wall_follow, gap_follow
-                                        + planner:=dwa:            dwa_planner, wall_follow, gap_follow (/path_dwa 를 따른다)
+                                        + planner:=dwa (기본):      dwa_planner, wall_follow, gap_follow (/path_dwa 를 따른다)
+                                        + planner:=wall_gap:       wall_planner, gap_planner, wall_follow, gap_follow
 ```
 
 `planner:=dwa` 일 때 wall_follow 는 `lost_speed: 0.0` 으로 덮어쓴다. DWA 가 길이 없다고 하면(valid=false) 직진하지 않고 선다.

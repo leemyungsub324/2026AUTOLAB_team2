@@ -49,9 +49,18 @@ SAT_V = 250
 V_HIST_BINS = 32
 
 
-def load_section(config_dir, node):
-    with open(config_dir / 'safe.yaml') as f:
-        return yaml.safe_load(f)[node]['ros__parameters']
+PROFILE_LAYERS = {   # stack.launch.py 와 같은 순서로 덮어쓴다
+    'safe': ['safe.yaml'], 'fast': ['safe.yaml', 'fast.yaml'], 'sim': ['safe.yaml', 'sim.yaml'],
+    'super_fast': ['safe.yaml', 'fast.yaml', 'super_fast.yaml'],
+}
+
+
+def load_section(config_dir, node, profile='safe'):
+    values = {}
+    for name in PROFILE_LAYERS[profile]:
+        with open(config_dir / name) as f:
+            values.update((yaml.safe_load(f).get(node) or {}).get('ros__parameters', {}))
+    return values
 
 
 def make_params(cls, values, **overrides):
@@ -250,6 +259,8 @@ def main():
     parser.add_argument('--image-every', type=int, default=4, help='영상 N 장마다 1장 통계')
     parser.add_argument('--config', type=pathlib.Path, default=REPO / 'src' / 'bringup' / 'config',
                         help='리플레이에 쓸 safe.yaml 폴더. 기본은 레포의 지금 값')
+    parser.add_argument('--profile', choices=sorted(PROFILE_LAYERS), default='fast',
+                        help='mode_manager 리플레이 프로필 (safe.yaml 위에 덮어쓴다). 기본은 launch 기본과 같은 fast')
     args = parser.parse_args()
 
     bag = args.bag.expanduser().resolve()
@@ -263,7 +274,7 @@ def main():
     t_end = max(v[-1][0] for v in data.values() if v)
     rel = (lambda t: round(t - t0, 3))
 
-    manager_p = make_params(ManagerParams, load_section(args.config, 'mode_manager'))
+    manager_p = make_params(ManagerParams, load_section(args.config, 'mode_manager', args.profile))
     lane_values = load_section(args.config, 'lane_detector')
     calib_file = bag / 'config' / 'ost.yaml'
     if not calib_file.exists():
@@ -316,7 +327,7 @@ def main():
             'start_epoch': t0, 'duration_s': round(t_end - t0, 3),
             'topics': sorted(types), 'exported_at': datetime.datetime.now().isoformat(timespec='seconds'),
             'export_git': git_head(), 'scan_hz': args.scan_hz, 'beam_step': args.beam_step,
-            'image_every': args.image_every, 'gyro_bias_deg_s': round(bias, 3),
+            'image_every': args.image_every, 'profile': args.profile, 'gyro_bias_deg_s': round(bias, 3),
             'gyro_lag_s': GYRO_LAG_S,
         },
         'params': {
@@ -339,6 +350,9 @@ def main():
         'replay': {
             'mode': change_points([rel(t) for t in out_t], [o.mode.value for _, o in outputs]),
             'reason': change_points([rel(t) for t in out_t], [o.reason for _, o in outputs]),
+            # 녹화된 제어기 명령을 넣었을 때 지금 코드가 낼 /drive (속도 m/s, 조향 rad). 녹화된 'drive' 와 비교한다
+            'speed': rnd([o.speed for _, o in outputs]), 'steer': rnd([o.steer for _, o in outputs], 4),
+            't': [rel(t) for t in out_t],
         },
         'drive': {k: v for k, v in zip(('t', 'speed', 'steer'), zip(*[
             (rel(t), round(s, 3), round(a, 4)) for t, s, a in data['/drive']]))} if data['/drive'] else {},

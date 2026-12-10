@@ -187,11 +187,44 @@ def course_step(state, course, ds, dyaw, wall, p):
                        float(yaw_acc))
 
 
-def course_goal(state, course, p):
-    """goal (x, y) 를 차 기준(후륜축, x 전방, y 왼쪽)으로. 덕트 밖이면 None."""
+def course_corner_ahead(state, course, p):
+    """다음 큰 코너(snap_turn_deg 이상) 꼭짓점까지 남은 거리 (m). 덕트 밖이거나 남은 코너가 없으면 None.
+
+    고속 DWA(plan_speed)가 라이다로 보이기 전부터 코너 앞에서 줄이는 데 쓴다.
+    """
     if not state.active:
         return None
-    i, t = _tangent(course, state.s)
+    big = np.abs(np.degrees(course.turns)) >= p.snap_turn_deg
+    for j in range(max(state.k, 0), len(course.turns)):
+        if big[j] and course.s_at[j] > state.s - 0.3:
+            return float(course.s_at[j] - state.s)
+    return None
+
+
+def course_remaining(state, course):
+    """덕트 끝까지 남은 거리 (m). /course_remaining 으로 나가 mode_manager 가 출구를 안다 (docs/interfaces.md).
+
+    - 코스 위에 있으면 course.length − s.
+    - 끝을 지나 꺼졌으면(active=False, s > 0) 0 이하. "출구를 지났다"는 뜻이다.
+    - 아직 시작 전(덕트 안에서 출발해 reset 을 못 함)이면 NaN. 어디인지 모른다.
+    """
+    if not state.active and state.s <= 0.0:
+        return float('nan')
+    return float(course.length - state.s)
+
+
+def course_goal(state, course, p):
+    """goal (x, y) 를 차 기준(후륜축, x 전방, y 왼쪽)으로. 덕트 밖이면 None.
+
+    차 위치와 방향은 psi 가 기준으로 삼는 구간(k − 1)에서 센다. s 로 구간을 고르면 안 된다:
+    거리만 꼭짓점을 넘고 아직 덜 꺾은 동안(snap_hold) psi 는 이전 구간 기준인데 위치·방향은 다음 구간으로 계산돼
+    goal 이 꺾임만큼 돌아간다. 1210_1916 오른쪽 코너 2 에서 goal 이 왼쪽 (y +1.2~+2.0) 으로 뒤집혔다.
+    """
+    if not state.active:
+        return None
+    i = int(np.clip(state.k - 1, 0, len(course.points) - 2))
+    seg = course.points[i + 1] - course.points[i]
+    t = seg / np.hypot(*seg)
     n = np.array([-t[1], t[0]])
     pos = course.points[i] + t * (state.s - course.s_at[i]) + n * state.d
     yaw = np.arctan2(t[1], t[0]) + state.psi

@@ -7,12 +7,12 @@ LiDAR 구간의 **계획**을 맡는다. 스캔을 보고 "어디로 갈지"(목
 | --- | --- | --- | --- |
 | `wall_planner` | 양쪽에 벽(파이프)이 있는 구간 | `/scan_filtered` | `/path_wall` |
 | `gap_planner` | 장애물(박스)이 있는 구간 | `/scan_filtered` | `/path_gap` |
-| `dwa_planner` | 덕트 구간 전체 (wall, gap 대신) | `/scan_filtered`, `/odom`, `/sensors/imu`, `/mode` | `/path_dwa`, `/dwa_state` |
+| `dwa_planner` | 덕트 구간 전체 (wall, gap 대신) | `/scan_filtered`, `/odom`, `/sensors/imu`, `/mode` | `/path_dwa`, `/dwa_state`, `/course_remaining` (덕트 끝까지 남은 거리 → mode_manager) |
 
 launch 인자 `planner` 가 어느 쪽을 띄울지 정한다.
 
-- `planner:=wall_gap` (기본): `wall_planner` 와 `gap_planner` 가 **항상 동시에** 돈다. 무엇을 차로 보낼지는 `mode_manager` 가 고른다.
-- `planner:=dwa`: `dwa_planner` 하나만 돈다. `wall_follow`, `gap_follow` 가 모두 `/path_dwa` 를 따른다. `course:=cw|ccw` 를 붙이면 코스 기억을 켠다.
+- `planner:=wall_gap`: `wall_planner` 와 `gap_planner` 가 **항상 동시에** 돈다. 무엇을 차로 보낼지는 `mode_manager` 가 고른다.
+- `planner:=dwa` (기본, 12/8): `dwa_planner` 하나만 돈다. `wall_follow`, `gap_follow` 가 모두 `/path_dwa` 를 따른다. `course:=cw|ccw` 를 붙이면 코스 기억을 켠다.
 
 목표점은 후륜축(base_link) 기준이다. x 전방, y 왼쪽 + (m). LiDAR 는 후륜축에서 `lidar_x` 앞에 있으므로 planner 가 옮겨서 낸다.
 
@@ -25,7 +25,7 @@ local_planner/
 ├── local_planner/
 │   ├── wall_planner_node.py   노드: /scan_filtered → /path_wall
 │   ├── gap_planner_node.py    노드: /scan_filtered → /path_gap
-│   ├── dwa_planner_node.py    노드: /scan_filtered, /odom, /sensors/imu, /mode → /path_dwa, /dwa_state
+│   ├── dwa_planner_node.py    노드: /scan_filtered, /odom, /sensors/imu, /mode → /path_dwa, /dwa_state, /course_remaining
 │   ├── ros_utils.py           make_path(): 계획 결과 → LocalPath 메시지
 │   └── core/                  알고리즘. 순수 함수, rclpy 없음
 │       ├── wall.py            벽 거리, 중앙 오차, 코너 판단 → plan_walls
