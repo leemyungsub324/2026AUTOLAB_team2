@@ -15,7 +15,7 @@ ros2 launch bringup race.launch.py profile:=safe use_model:=true model_dir:=mode
 ```
 
 - 학습·평가 코드와 재현 명령은 [week13/README.md](week13/README.md), 결과는 [RESULTS.md](week13/RESULTS.md)(11/24), [RESULTS_1201.md](week13/RESULTS_1201.md)(12/1).
-- 이번 주 할 일은 [TODO/week14_CAMERA.md](../TODO/week14_CAMERA.md). 처음 하는 사람의 단계별 안내는 [docs/archive/week12_CAMERA.md](../docs/archive/week12_CAMERA.md).
+- 이번 주 할 일은 [TODO/week15_PLANNING.md](../TODO/week15_PLANNING.md) (지난 카메라 할 일: [docs/archive/week14_CAMERA_old.md](../docs/archive/week14_CAMERA_old.md)). 처음 하는 사람의 단계별 안내는 [docs/archive/week12_CAMERA.md](../docs/archive/week12_CAMERA.md).
 - 데이터·가중치·ONNX 는 커밋하지 않고 공유 드라이브로 주고받는다.
 
 

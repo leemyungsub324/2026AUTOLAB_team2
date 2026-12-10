@@ -4,7 +4,7 @@
 > 완료 기준: **bag 으로 확인 + 이 문서 기록표에 한 줄 + 총괄에게 메시지.**
 >
 > 담당 파일: **`src/bringup/config/motor_3300.yaml`**, **`src/bringup/config/vesc.yaml`**, VESC Tool 설정 (노트북).
-> 도구: **`tools/odom_check/`** (이번에 만들었다. 설명은 [tools/odom_check/README.md](../tools/odom_check/README.md)).
+> 도구: **`tools/odom_check/`** (이번에 만들었다. 설명은 [tools/odom_check/README.md](../../tools/odom_check/README.md)).
 
 ## 먼저 읽기: 이 문서 쓰는 법
 
@@ -357,7 +357,7 @@ python3 scripts/speed_report.py bags/stall_before      # "지연" = 명령을 �
 
 ## 6. VESC 후진 확인 (총괄과 같이)
 
-시뮬에서는 AEB 로 선 뒤 앞이 계속 막혀 있으면 0.3 m 후진하며 빠져나온다(**RECOVER**, [docs/interfaces.md](../docs/interfaces.md)). 3바퀴 완주에 큰 역할을 했다.
+시뮬에서는 AEB 로 선 뒤 앞이 계속 막혀 있으면 0.3 m 후진하며 빠져나온다(**RECOVER**, [docs/interfaces.md](../interfaces.md)). 3바퀴 완주에 큰 역할을 했다.
 **실차는 VESC 가 음수 속도로 제대로 후진하는지 확인하기 전까지 꺼 두었다** (`safe.yaml` 의 `recover_enable: false`). 이 확인이 끝나야 켤 수 있다.
 
 1. **바퀴 띄움**: 아래 명령을 띄운 뒤 RB 를 한 번 눌러 자율을 켠다. 바퀴가 **뒤로** 돌고, RB 를 다시 누르거나 명령을 0 으로 바꾸면 선다.

@@ -10,7 +10,7 @@ Claude Code 는 CLAUDE.md 가 이 파일을 불러오고, Codex 는 이 파일�
 - ROS 도메인: ROS_DOMAIN_ID=2 (2조). launch 와 scripts/record_bag.sh 는 직접 지정한다. 값은 src/bringup/bringup/domain.py.
 - 문서 지도: docs/README.md. 실차 절차: FULLSTACK.md. 시뮬레이터: SIM_STACK.md. 주행 당일 명령 모음: MS_STACK.md.
 - 전략·일정: docs/mission_plan.md (최종 시연 12/17). 치수와 장착: docs/hardware.md. 토픽·부호 약속: docs/interfaces.md.
-- 이번 주 할 일: TODO/week14_*.md. 지난 계획·기록·주차 TODO: docs/archive/ (참고용, 고치지 않는다).
+- 이번 주 할 일: TODO/week15_*.md (PLANNING = 라이다·카메라, CONTROL = VESC PID). 12/10 변경 정리: docs/changes_1210.md. 지난 계획·기록·주차 TODO: docs/archive/ (참고용, 고치지 않는다).
 
 ## 빌드·실행
 - 터미널마다 먼저: export ROS_DOMAIN_ID=2  (ros2 topic, ros2 run, rviz, 시뮬레이터에 필요)

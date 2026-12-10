@@ -12,7 +12,7 @@
 | 시뮬레이터 | 12/2 `autolab_track` 에서 AUTO 3바퀴 연속 완주 ([SIM_STACK.md](SIM_STACK.md)) |
 | LiDAR 계획 | wall + gap (기본), DWA + 코스 기억 (`planner:=dwa course:=cw`) |
 | 차선 모델 | U-Net v1, ResNet-18 v3 ([결과](training/week13/RESULTS_1201.md)). 실차 검증 중 |
-| 남은 일 | 저속 모터 걸림(VESC 튜닝, odom 거리는 12/8 줄자로 맞음: [week15_CONTROL_MS.md](TODO/week15_CONTROL_MS.md)), 코스 기억 구간 길이 실측, 담당별 [TODO/](TODO/) week14 문서 |
+| 남은 일 | planning 강건화 ([week15_PLANNING.md](TODO/week15_PLANNING.md)), VESC 속도 PID ([week15_CONTROL.md](TODO/week15_CONTROL.md)). 12/10 변경은 [docs/changes_1210.md](docs/changes_1210.md) |
 
 ## 빠르게 시작하기
 
@@ -22,7 +22,7 @@
 | 차 없이 시뮬레이터로 시험 | [SIM_STACK.md](SIM_STACK.md) |
 | 차를 처음 올리기, 보정 | [docs/car_bringup.md](docs/car_bringup.md) |
 | 토픽 이름, 좌표 부호, 메시지 | [docs/interfaces.md](docs/interfaces.md) |
-| 이번 주 할 일 | [TODO/](TODO/) (`week14_*.md`) |
+| 이번 주 할 일 | [TODO/](TODO/) (`week15_*.md`) |
 
 ```bash
 export ROS_DOMAIN_ID=2                     # 2조 도메인. 터미널마다 먼저
@@ -103,7 +103,7 @@ ros2 launch bringup race.launch.py --show-args   # race 가 받는 인자 목록
 | [`training`](training/README.md) | waypoint 모델 학습 (ROS 패키지 아님) |
 | [`data/samples`](data/samples/README.md) | 테스트용 스캔·이미지 샘플 |
 | [`docs`](docs/README.md) | 약속(토픽·부호), 하드웨어, 체크리스트, 계획, 설정 안내, 지난 기록(`archive/`). 문서 지도는 docs/README.md |
-| [`TODO`](TODO/) | 이번 주 담당별 할 일 (`week14_*.md`). 지난 주 것은 `docs/archive/` |
+| [`TODO`](TODO/) | 이번 주 담당별 할 일 (`week15_*.md`). 지난 것은 `docs/archive/` |
 | `src/external` | 외부 드라이버. `dependencies.repos` 로 받고 수정하지 않는다 (커밋 안 함) |
 
 <details>

@@ -10,7 +10,7 @@
     python3 tools/odom_check/report.py yaw      bags/1203_1727               # odom yaw 와 자이로가 어디서 다른가
     python3 tools/odom_check/report.py stall    bags/stall_1                 # 명령 속도별 ERPM 흔들림·전류
 
-bag 만 읽는 도구라 ROS_DOMAIN_ID 와 상관없다. 자세한 절차는 TODO/week14_CONTROL.md.
+bag 만 읽는 도구라 ROS_DOMAIN_ID 와 상관없다. 자세한 절차는 docs/archive/week14_CONTROL_old.md.
 """
 import argparse
 import pathlib

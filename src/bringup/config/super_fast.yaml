@@ -2,7 +2,7 @@
 #   ros2 launch bringup race.launch.py profile:=super_fast course:=cw
 # 여기 없는 값은 fast.yaml 값 그대로다. 차선 구간(lane_follow, lane_max_speed 1.5)과 박스 구간(gap_follow 1.5)은 바꾸지 않는다.
 #
-# 전제: TODO/week15_CONTROL_SW.md 1번(구동계 미끄러짐), 3번(VESC 저속 튜닝)이 끝났다.
+# 전제: docs/archive/week15_CONTROL_SW_old.md 1번(구동계 미끄러짐), 3번(VESC 저속 튜닝)이 끝났다.
 #       그 전에는 쓰지 않는다. 1208 bag 에서 가속 3.0 을 명령해도 실제 가속은 중앙값 1.0, 상위 10 % 2.6 m/s² 였다.
 #
 # 근거 (bag 1208_2224~2235, fast, 라이다 구간):

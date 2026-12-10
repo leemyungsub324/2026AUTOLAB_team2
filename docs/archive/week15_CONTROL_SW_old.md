@@ -1,8 +1,8 @@
 # 🕹️ 15주차 컨트롤 (SW): 증상별 할 일 — 12/17 시연 전
 
 > 컨트롤 담당 팀원이 이번 주에 할 일을 **증상 하나에 한 절**로 모았다. 위에서부터 순서대로 한다.
-> - 총괄(MS)이 12/8 에 끝낸 측정은 ✅ 로 표시했다. 자세한 기록은 [week15_CONTROL_MS.md](week15_CONTROL_MS.md) 에 있다.
-> - [week14_CONTROL.md](week14_CONTROL.md) 에서 남은 일도 여기로 옮겼다. VESC Tool 메뉴 위치처럼 긴 설명은 그 문서 절로 링크한다.
+> - 총괄(MS)이 12/8 에 끝낸 측정은 ✅ 로 표시했다. 자세한 기록은 [week15_CONTROL_MS.md](week15_CONTROL_MS_old.md) 에 있다.
+> - [week14_CONTROL.md](week14_CONTROL_old.md) 에서 남은 일도 여기로 옮겼다. VESC Tool 메뉴 위치처럼 긴 설명은 그 문서 절로 링크한다.
 > - **후진(week14 6절)은 이 문서에서 뺐다.** 총괄이 따로 한다.
 >
 > 담당 파일: `src/bringup/config/motor_3300.yaml`, `src/bringup/config/vesc.yaml`, VESC Tool 설정 (노트북).
@@ -84,7 +84,7 @@ Slash 4×4 는 센터 디퍼런셜이 없어서 앞뒤 디퍼런셜 하나만 �
 
 - **VESC 저속 튜닝(3번)으로는 안 고쳐진다.** 센서리스가 흔들리는 속도(0.4 m/s 이하)보다 훨씬 빠르다.
 - 16T + 3300 kV 가 "고토크라 스톨" 하는 것도 아니다. 13T + 4100 kV 와 바퀴 토크/A 가 거의 같다.
-- 근거는 [week15_CONTROL_MS.md](week15_CONTROL_MS.md) 4-4절 토글에 있다.
+- 근거는 [week15_CONTROL_MS.md](week15_CONTROL_MS_old.md) 4-4절 토글에 있다.
 
 ### 1-1. 피니언 확인과 세트 스크류 (week14 1절, 아직 기록 없음)
 
@@ -198,7 +198,7 @@ python3 tools/odom_check/report.py yaw bags/stall_before      # "odom 0 인데 �
 
 ### 3-2. VESC Tool (한 번에 하나, 바꿀 때마다 3-1 시험을 `stall_<바꾼 것>` 으로)
 
-연결·백업·되돌리기 방법은 [week14_CONTROL.md](week14_CONTROL.md) 4-2절, 메뉴 위치와 이유는 4-3절에 있다.
+연결·백업·되돌리기 방법은 [week14_CONTROL.md](week14_CONTROL_old.md) 4-2절, 메뉴 위치와 이유는 4-3절에 있다.
 
 | 순서 | 할 것 | 메모 |
 | --- | --- | --- |
@@ -246,7 +246,7 @@ python3 tools/odom_check/report.py yaw bags/stall_before      # "odom 0 인데 �
 | 코너에서 속도가 명령보다 계속 낮다 (odom÷명령 0.95 미만) | stall 표 odom÷명령 | Ki × 1.3 |
 | 속도가 출렁인다 | speed_report 표 | Ki × 0.7 |
 
-규칙: **한 번에 하나, 30 % 씩.** 바꾸기 전에 XML 백업, 바꾼 뒤 Write. 바꿀 때마다 **바닥에서** 시험한다 (1.5 m/s 드르륵은 1-3, 저속은 3-1). 나빠지면 바로 이전 XML 로 되돌린다. Kd 는 0 그대로. 끝나면 최종 XML 을 `docs/vesc_tool/` 에 커밋한다. 자세한 표는 [week14_CONTROL.md](week14_CONTROL.md) 5절.
+규칙: **한 번에 하나, 30 % 씩.** 바꾸기 전에 XML 백업, 바꾼 뒤 Write. 바꿀 때마다 **바닥에서** 시험한다 (1.5 m/s 드르륵은 1-3, 저속은 3-1). 나빠지면 바로 이전 XML 로 되돌린다. Kd 는 0 그대로. 끝나면 최종 XML 을 `docs/vesc_tool/` 에 커밋한다. 자세한 표는 [week14_CONTROL.md](week14_CONTROL_old.md) 5절.
 
 > 1.5 m/s 드드득이 PID 를 줄여서 **조금** 나아질 수는 있다 (토크가 덜 출렁이면 슬리퍼가 덜 미끄러진다). 하지만 원인은 1번의 기계라서 1번을 먼저 한다.
 
@@ -266,7 +266,7 @@ python3 tools/odom_check/report.py yaw bags/stall_before      # "odom 0 인데 �
 
 ## 5. odom 거리: ✅ 측정 끝, 확인 한 번 남음
 
-**MS 가 한 것:** dist_3 줄자 7.85 m 에서 odom÷줄자 **0.983** → 2 % 안이라 게인 **3600 그대로** ([week15_CONTROL_MS.md](week15_CONTROL_MS.md) 1절).
+**MS 가 한 것:** dist_3 줄자 7.85 m 에서 odom÷줄자 **0.983** → 2 % 안이라 게인 **3600 그대로** ([week15_CONTROL_MS.md](week15_CONTROL_MS_old.md) 1절).
 
 **남은 일:** 검사한 범위가 "0.8 m/s, 1번" 뿐이다. 0.8 m/s 로 2번, 1.5 m/s 로 1번 더 달린다. **1번을 고친 뒤에** 한다 (미끄러지면 1.5 m/s 값이 틀린다).
 
@@ -297,15 +297,15 @@ python3 tools/odom_check/report.py distance bags/dist_4 --actual 7.85 7.80 7.90 
 
 ## 6. 조향 게인: ✅ 끝
 
-**MS 가 한 것:** circle_2 원돌이 4개. 4점 모두 실제와 ±1° 안이라 **−0.934 그대로**. 오른쪽 25° 명령은 서보 끝(0.98)이라 실제 약 22.4°, 왼쪽 25° 는 약 23.8° ([week15_CONTROL_MS.md](week15_CONTROL_MS.md) 2절).
+**MS 가 한 것:** circle_2 원돌이 4개. 4점 모두 실제와 ±1° 안이라 **−0.934 그대로**. 오른쪽 25° 명령은 서보 끝(0.98)이라 실제 약 22.4°, 왼쪽 25° 는 약 23.8° ([week15_CONTROL_MS.md](week15_CONTROL_MS_old.md) 2절).
 
-**남은 일 (선택):** 원 지름을 줄자로 재면 "odom·자이로를 믿었다" 는 가정이 없어진다. 방법은 [week14_CONTROL.md](week14_CONTROL.md) 3-2~3-4절. 결론이 바뀔 가능성은 낮으니 1~5번이 끝난 뒤 시간이 남으면 한다.
+**남은 일 (선택):** 원 지름을 줄자로 재면 "odom·자이로를 믿었다" 는 가정이 없어진다. 방법은 [week14_CONTROL.md](week14_CONTROL_old.md) 3-2~3-4절. 결론이 바뀔 가능성은 낮으니 1~5번이 끝난 뒤 시간이 남으면 한다.
 
 ---
 
 ## 7. 직진 치우침 ±0.2°: ✅ 원인 분석 끝, 기계 점검 남음
 
-**MS 가 한 것:** 조이스틱은 정확히 0 이었다. 같은 서보 값에서 실제 조향이 왼쪽 0.2° ~ 오른쪽 0.2° 로 그때그때 달라서 서보 가운데 유격으로 본다. **오프셋 0.5728 그대로** ([week15_CONTROL_MS.md](week15_CONTROL_MS.md) 3절). 자율 주행은 계속 다시 조향하므로 주행에는 거의 안 보인다.
+**MS 가 한 것:** 조이스틱은 정확히 0 이었다. 같은 서보 값에서 실제 조향이 왼쪽 0.2° ~ 오른쪽 0.2° 로 그때그때 달라서 서보 가운데 유격으로 본다. **오프셋 0.5728 그대로** ([week15_CONTROL_MS.md](week15_CONTROL_MS_old.md) 3절). 자율 주행은 계속 다시 조향하므로 주행에는 거의 안 보인다.
 
 **남은 일 (배터리 선 빼고, 10분):**
 

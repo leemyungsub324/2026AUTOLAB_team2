@@ -22,6 +22,7 @@
 | [hardware.md](hardware.md) | 센서 장착 치수의 출처와 파라미터. `mount.yaml` 과 같이 고친다 |
 | [car_bringup.md](car_bringup.md) | 차를 처음 올릴 때의 체크리스트와 측정값 (고정 IP, VESC, LiDAR 방향, 게인) |
 | [mission_plan.md](mission_plan.md) | 최종 미션 전략, 점수, 역할 분배, 일정 (최종 시연 12/17) |
+| [changes_1210.md](changes_1210.md) | 12/10 총괄 변경 정리 (4c7308d ~ f6ad3a7). 담당별로 읽고 필요 없으면 되돌린다 |
 
 ## docs/setup/ (작업 환경 설정)
 
@@ -34,11 +35,8 @@
 
 | 문서 | 내용 |
 | --- | --- |
-| [week14_CAMERA.md](../TODO/week14_CAMERA.md) | 직각 코너 해결, 모델 waypoint 다듬기, 실차 확인 |
-| [week14_CONTROL.md](../TODO/week14_CONTROL.md) | 피니언, odom 거리, 원돌이 조향, VESC 저속, 속도 PID, 후진 |
-| [week14_LIDAR.md](../TODO/week14_LIDAR.md) | 시뮬 결과 정리, 실차 검증, 개선 후보 |
-| [week15_CONTROL_MS.md](../TODO/week15_CONTROL_MS.md) | 12/8 odom 거리·원돌이·직진 치우침 결과 (게인 그대로), 저속 VESC, 후진 |
-| [week15_CONTROL_SW.md](../TODO/week15_CONTROL_SW.md) | 컨트롤 팀원 할 일 모음: 1.5 m/s 구동계 미끄러짐, 드드득 소리(저속 센서리스, 영상 + bag 근거) VESC Tool, 속도 PID, 남은 확인 |
+| [week15_PLANNING.md](../TODO/week15_PLANNING.md) | 라이다·카메라 공동: planning 강건화 (LANE 진동, GAP 감속, v_plan 깜빡임, 코너 2, CCW 덕트 입구) |
+| [week15_CONTROL.md](../TODO/week15_CONTROL.md) | 컨트롤: VESC 속도 PID 하나만 |
 
 주가 끝나면 그 주 문서를 `docs/archive/` 로 옮긴다 (`git mv`). 옮긴 문서를 가리키던 링크도 같이 고친다.
 
@@ -56,3 +54,8 @@
 | [week13_CONTROL.md](archive/week13_CONTROL.md) | 13주차 컨트롤: 직진, 스톨, 속도, lookahead (odom 부호 1절) |
 | [week13_rosbag.md](archive/week13_rosbag.md) | 13주차 rosbag 재생, 확인, 프레임 추출 |
 | [control_test_report_2026-11-30.md](archive/control_test_report_2026-11-30.md) | 11/26~12/1 차량 제어 실험 결과. 링크된 CSV 는 커밋하지 않는 `bags/` 에 있다 |
+| [week14_CAMERA_old.md](archive/week14_CAMERA_old.md) | 14주차 카메라: 직각 코너 해결, 모델 waypoint 다듬기 (12/10 에 week15_PLANNING 으로 바꿈) |
+| [week14_LIDAR_old.md](archive/week14_LIDAR_old.md) | 14주차 라이다: 시뮬 결과 정리, 실차 검증, 개선 후보 (12/10 에 week15_PLANNING 으로 바꿈) |
+| [week14_CONTROL_old.md](archive/week14_CONTROL_old.md) | 14주차 컨트롤: 피니언, odom 거리, 원돌이 조향, VESC 저속, 속도 PID 설명(5절), 후진 |
+| [week15_CONTROL_MS_old.md](archive/week15_CONTROL_MS_old.md) | 12/8 odom 거리·원돌이·직진 치우침 결과 (게인 그대로), 1.5 m/s 드드득 분석 |
+| [week15_CONTROL_SW_old.md](archive/week15_CONTROL_SW_old.md) | 컨트롤 증상별 할 일 (구동계 미끄러짐, VESC 저속, PID). 12/10 에 week15_CONTROL(PID 하나)로 줄임 |

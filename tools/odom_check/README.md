@@ -1,7 +1,7 @@
 # tools/odom_check
 
 `/odom` 이 실제와 맞는지 bag 으로 확인한다. 거리(ERPM 게인), 회전(조향 게인), 저속 스톨을 본다.
-절차와 기록표는 **[TODO/week14_CONTROL.md](../../TODO/week14_CONTROL.md)**. ROS 패키지가 아니다.
+절차와 기록표는 **[docs/archive/week14_CONTROL_old.md](../../docs/archive/week14_CONTROL_old.md)**. ROS 패키지가 아니다.
 
 | 파일 | 하는 일 |
 | --- | --- |

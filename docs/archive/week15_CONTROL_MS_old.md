@@ -1,6 +1,6 @@
 # 🕹️ 15주차 컨트롤 (MS): 12/8 odom·조향 측정 결과와 남은 일
 
-> 12/8 저녁에 [week14_CONTROL.md](week14_CONTROL.md) 2·3·6절 일부를 바닥에서 했다. 이 문서는 그 결과와 결론, 그리고 남은 일이다.
+> 12/8 저녁에 [week14_CONTROL.md](week14_CONTROL_old.md) 2·3·6절 일부를 바닥에서 했다. 이 문서는 그 결과와 결론, 그리고 남은 일이다.
 > bag 은 모두 `~/2026AUTOLAB_bags/` 에 있다 (`dist_1`, `dist_3`, `circle_2`, `manual_1`).
 
 ## 한눈에
@@ -107,9 +107,9 @@ python3 tools/odom_check/report.py distance bags/dist_4 --actual 7.85 7.80 7.90 
 
 </details>
 
-**게인이 뭔가:** [motor_3300.yaml](../src/bringup/config/motor_3300.yaml) 에서 `서보 = 0.5728 + (−0.934) × 조향각(rad)`. 0.5728 이 직진 위치(오프셋), −0.934 가 "1 rad 꺾으려면 서보를 0.934 움직인다"(게인). 음수인 건 서보 값이 작을수록 왼쪽이기 때문이다.
+**게인이 뭔가:** [motor_3300.yaml](../../src/bringup/config/motor_3300.yaml) 에서 `서보 = 0.5728 + (−0.934) × 조향각(rad)`. 0.5728 이 직진 위치(오프셋), −0.934 가 "1 rad 꺾으려면 서보를 0.934 움직인다"(게인). 음수인 건 서보 값이 작을수록 왼쪽이기 때문이다.
 
-**남은 일 (선택):** 줄자 지름을 재면 0절의 "odom·자이로를 믿었다"는 가정이 없어진다. 방법은 [week14_CONTROL.md](week14_CONTROL.md) 3-3절. 지금 결론이 바뀔 가능성은 낮다.
+**남은 일 (선택):** 줄자 지름을 재면 0절의 "odom·자이로를 믿었다"는 가정이 없어진다. 방법은 [week14_CONTROL.md](week14_CONTROL_old.md) 3-3절. 지금 결론이 바뀔 가능성은 낮다.
 
 **총괄에게:** 오른쪽 실제 최대각 약 22.4°, 왼쪽 약 23.8° (서보 0.166). `max_steer_deg` 를 정할 때 작은 쪽 22° 아래로.
 
@@ -154,7 +154,7 @@ python3 tools/odom_check/report.py distance bags/dist_4 --actual 7.85 7.80 7.90 
 
 1. 뒷바퀴를 손으로 굴린다. 걸리는 곳 없이 부드러워야 한다. 특정 위치에서 턱턱 걸리면 기어 문제다.
 2. 피니언과 스퍼 기어(큰 기어) 사이에 종이 한 장을 끼워 돌린다. **종이가 쭉 빠지면** 맞물림이 적당하다. 찢기면 너무 빡빡하다.
-3. 피니언 세트 스크류가 풀리지 않았는지 본다 ([week14_CONTROL.md](week14_CONTROL.md) 1절).
+3. 피니언 세트 스크류가 풀리지 않았는지 본다 ([week14_CONTROL.md](week14_CONTROL_old.md) 1절).
 
 ### 4-2. 기준 bag (튜닝 전에 꼭)
 
@@ -182,7 +182,7 @@ python3 tools/odom_check/report.py yaw bags/stall_before      # "odom 0 인데 �
 | ③ | **Saturation Compensation** 켜기 | 지금 값을 먼저 적는다 |
 | ④ | 그래도 남으면 속도 PID | Kp·Ki 를 30 % 씩, 하나만. Kd 는 0 |
 
-메뉴 위치와 이유, PID 증상표는 [week14_CONTROL.md](week14_CONTROL.md) 4·5절에 있다. 결과는 그 문서 5-4 기록표에 적는다.
+메뉴 위치와 이유, PID 증상표는 [week14_CONTROL.md](week14_CONTROL_old.md) 4·5절에 있다. 결과는 그 문서 5-4 기록표에 적는다.
 
 **목표:** 0.4 m/s 코너(25°)에서 흔들림 ±300 이하, 최대 전류 60 A 이하.
 **그래도 안 되면:** 코너 최저 속도를 0.6 m/s 로 올린다 (총괄). 근본 해결은 홀 센서를 VESC HALL 포트에 꽂는 커넥터를 구하는 것.
@@ -220,7 +220,7 @@ python3 tools/odom_check/report.py yaw bags/stall_before      # "odom 0 인데 �
    1. 피니언·모터 축·스퍼(슬리퍼 판)를 가로지르게 매직으로 일직선을 긋는다.
    2. 배터리를 연결하고 아래 2번 시험으로 급출발을 3~4번 한다.
    3. 배터리 선을 다시 빼고 어느 선이 어긋났는지 본다.
-      - 피니언과 축이 어긋났다 → 세트 스크류를 평평한 면 위에서 다시 꽉 조인다 ([week14_CONTROL.md](week14_CONTROL.md) 1절).
+      - 피니언과 축이 어긋났다 → 세트 스크류를 평평한 면 위에서 다시 꽉 조인다 ([week14_CONTROL.md](week14_CONTROL_old.md) 1절).
       - 슬리퍼 판이 어긋났다 → Traxxas 설명서대로 슬리퍼 너트를 조금 더 조인다. 한 번에 1/8 바퀴씩.
       - 아무것도 안 어긋났다 → 피니언·스퍼 맞물림(4-1 의 종이 시험)과 스퍼 이빨이 갈렸는지 본다.
 2. **급출발 시험 (기준 bag, 고친 뒤에도 같은 것)**: 곧은 7 m 이상. 0 → 1.5 m/s 를 4초 유지한다.
@@ -238,7 +238,7 @@ python3 tools/odom_check/report.py stall bags/slip_before   # 1.5 m/s 줄의 "�
    - **정상:** 1.5 m/s 줄의 전류가 **약 21 A**, 드드득 소리 없음.
    - **아직 미끄러짐:** 전류가 **40 A 이상**, 흔들림이 크다.
 3. **고치기 전 임시 대책 (총괄):** `fast.yaml` 의 `mode_manager.max_accel` 을 3.0 → 1.5(safe 값)로 내려 급가속을 줄인다.
-4. **그래도 남으면 VESC 속도 PID:** [week14_CONTROL.md](week14_CONTROL.md) 5-2 의 "일정 속도인데 흔들림·드르륵" 줄대로 **Kp × 0.7** 을 한다. PID 가 구동계 진동을 키우고 있을 수 있어서 토크 출렁임이 줄면 슬리퍼가 덜 미끄러진다. 원인을 없애는 것은 아니다. 바꾸기 전에 XML 을 백업한다.
+4. **그래도 남으면 VESC 속도 PID:** [week14_CONTROL.md](week14_CONTROL_old.md) 5-2 의 "일정 속도인데 흔들림·드르륵" 줄대로 **Kp × 0.7** 을 한다. PID 가 구동계 진동을 키우고 있을 수 있어서 토크 출렁임이 줄면 슬리퍼가 덜 미끄러진다. 원인을 없애는 것은 아니다. 바꾸기 전에 XML 을 백업한다.
 
 | 날짜 | 한 것 | bag | 1.5 m/s 전류 | 소리 | 어긋난 표시 |
 | --- | --- | --- | --- | --- | --- |
@@ -251,7 +251,7 @@ python3 tools/odom_check/report.py stall bags/slip_before   # 1.5 m/s 줄의 "�
 
 manual_1 에서 차를 회수하려고 수동 후진한 기록이 6절 확인 일부가 됐다.
 
-| 확인 ([week14_CONTROL.md](week14_CONTROL.md) 6절) | 결과 |
+| 확인 ([week14_CONTROL.md](week14_CONTROL_old.md) 6절) | 결과 |
 | --- | --- |
 | 뒤로 돈다 | ✅ 바닥에서 −2.4 m/s 까지, 곧게 (실제 조향 오른쪽 0.1~0.4°) |
 | `/odom` `linear.x` 음수 | ✅ |
@@ -259,7 +259,7 @@ manual_1 에서 차를 회수하려고 수동 후진한 기록이 6절 확인 �
 | 바닥 −0.4 m/s 1초: 간 거리, 스톨 | ____ m, ____ (저속이라 4절 튜닝 뒤에 보는 게 낫다) |
 | 전진 0.4 → 후진 −0.4 전환에 걸린 시간 | ____ s |
 
-남은 세 줄은 [week14_CONTROL.md](week14_CONTROL.md) 6절 명령으로 한다. 끝나면 총괄이 `recover_enable: true` 를 시험한다.
+남은 세 줄은 [week14_CONTROL.md](week14_CONTROL_old.md) 6절 명령으로 한다. 끝나면 총괄이 `recover_enable: true` 를 시험한다.
 
 ---
 

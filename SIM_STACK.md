@@ -4,7 +4,7 @@
 시뮬레이터가 `/scan`, `/flir_camera/image_raw` 를 내고 `/drive` 를 받으므로 우리 노드는 고치지 않고 그대로 쓴다. 실차 절차는 [FULLSTACK.md](FULLSTACK.md).
 
 > **12/2 기준: AUTO 로 3바퀴 연속 완주한다** (랩 40~42 s, 멈춤 0회, 시연 트랙을 복원한 `autolab_track`).
-> 그때까지 고친 것과 이유는 `git log` 의 "시뮬 1~5단계" 커밋과 [TODO/week14_LIDAR.md](TODO/week14_LIDAR.md) 1절에 있다.
+> 그때까지 고친 것과 이유는 `git log` 의 "시뮬 1~5단계" 커밋과 [docs/archive/week14_LIDAR_old.md](docs/archive/week14_LIDAR_old.md) 1절에 있다.
 
 ## 한눈에 보기
 

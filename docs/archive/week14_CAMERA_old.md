@@ -50,7 +50,7 @@
 
 ## 1. 시뮬에서 LANE 직접 돌려 보기 (12/7)
 
-설치는 [SIM_STACK.md](../SIM_STACK.md) 1절. 시뮬레이터에 **가상 카메라**가 있어서 `/flir_camera/image_raw` 를 낸다 (우리 실차 카메라와 같은 토픽, 480×300).
+설치는 [SIM_STACK.md](../../SIM_STACK.md) 1절. 시뮬레이터에 **가상 카메라**가 있어서 `/flir_camera/image_raw` 를 낸다 (우리 실차 카메라와 같은 토픽, 480×300).
 가상 장면은 바닥 타일과 노란 테이프만 그린다. 실차 영상과 색·조명이 다르므로 **HSV 값은 시뮬에 맞추지 않는다.** 코너 같은 **기하** 문제를 보는 데 쓴다.
 
 ```bash
@@ -79,7 +79,7 @@ ros2 topic echo /drive_lane --field drive   # lane_follow 의 조향·속도
 ```
 
 rviz 에서 `Add` → `By topic` → `/lane_bev` → `Image` 로 BEV 를 같이 본다.
-차를 코너 앞에 다시 놓으려면 rviz 의 **2D Pose Estimate** (또는 [SIM_STACK.md](../SIM_STACK.md) 2절의 `/initialpose` 명령).
+차를 코너 앞에 다시 놓으려면 rviz 의 **2D Pose Estimate** (또는 [SIM_STACK.md](../../SIM_STACK.md) 2절의 `/initialpose` 명령).
 
 **코너 장면을 샘플로 남긴다.** 2절의 테스트에 쓴다.
 
@@ -171,12 +171,12 @@ ros2 topic hz /lane_state                # 고전 검출
 
 ### 3-3. 재학습용 데이터만 모아 둔다
 
-- 직각 코너, 테이프 하나만 보이는 장면, 덕트 입구(테이프 끝) 장면을 실차 bag 에서 표시해 둔다 ([week13_rosbag.md](../docs/archive/week13_rosbag.md) 3-3 처럼 구간을 적는다).
+- 직각 코너, 테이프 하나만 보이는 장면, 덕트 입구(테이프 끝) 장면을 실차 bag 에서 표시해 둔다 ([week13_rosbag.md](week13_rosbag.md) 3-3 처럼 구간을 적는다).
 - 2절에서 고전 검출을 고치면 **라벨도 바뀐다** (고전이 라벨러다). 그래서 재학습은 2절이 끝난 뒤 한 번에 한다.
 
 ### 3-4. 주력 결정
 
-[mission_plan](../docs/mission_plan.md) 의 중간 점검 규칙: 실차 1바퀴 완주가 늦어지면 **카메라 구간은 고전 경로가 주력**이다.
+[mission_plan](../mission_plan.md) 의 중간 점검 규칙: 실차 1바퀴 완주가 늦어지면 **카메라 구간은 고전 경로가 주력**이다.
 12/11 에 3-1 결과로 시연 때 `use_model` 을 켤지 끌지 총괄과 정한다.
 
 ---
@@ -191,7 +191,7 @@ ros2 topic hz /lane_state                # 고전 검출
 | 직각 코너 수와 위치 | 2절 시험 위치 | 시뮬 4곳 | ____ |
 | 테이프 끝 ~ 덕트 시작 거리 | `lane_follow.lost_hold_s` 근거 | 0 (시뮬) | ____ m |
 
-`lane_width_m` 을 바꾸면 BEV 정지 구간에서 두 테이프 간격이 실측과 같은지 다시 본다 ([week13_rosbag.md](../docs/archive/week13_rosbag.md) 5절).
+`lane_width_m` 을 바꾸면 BEV 정지 구간에서 두 테이프 간격이 실측과 같은지 다시 본다 ([week13_rosbag.md](week13_rosbag.md) 5절).
 
 ---
 
