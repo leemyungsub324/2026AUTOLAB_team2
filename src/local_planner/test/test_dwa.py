@@ -164,9 +164,31 @@ class TestFast:
             back = np.interp(c, [FAST.follow_slow_dist, FAST.follow_fast_dist],
                              [FAST.follow_min_speed, FAST.follow_max_speed])
             assert back == pytest.approx(v)
-        assert speed_to_clearance(1.8, 0.7, FAST) == 0.7      # 원래 clearance 보다 크게 보내지 않는다
+        c = speed_to_clearance(1.8, 3.0, FAST)
+        assert speed_to_clearance(1.8, c - 0.05, FAST) == c - 0.05   # 원래 clearance 보다 크게 보내지 않는다
 
     def test_real_corner_scan_slows_down_at_speed(self):
         # 1201_2024 넓어진 코너 앞: 2 m/s 로 들어오면 크게 꺾는 길을 골라 코너 속도 근처로 줄인다
         r = select(*sample('1201_2024/scan_01655.npy'), FAST, speed=2.0)
         assert r.valid and plan_speed(r, FAST, None, 2.0) < 2.0
+
+    def test_tail_curve_leaves_room_to_brake_on_the_first_stage(self):
+        # 12/10: 2단 곡률은 "1단 길이(지연 동안 간 거리 뺌) 안에 그 속도까지 줄일 수 있게" 로 본다.
+        # 1203_1726 폭 1 m 덕트 직선을 1.5 m/s 로 보고, 2단만 21° 로 꺾었다고 바꿔 넣는다.
+        r = replace(select(*sample('1203_1726/scan_duct_fast.npy'), FAST, speed=1.5),
+                    steer=0.0, tail_steer=np.radians(21.0))
+        p1 = speed_limited(FAST, 1.5)[0]
+        curve = np.sqrt(FAST.max_lat_accel / steer_to_kappa(np.radians(21.0), FAST.wheelbase))
+        brake = p1.commit_dist - 1.5 * FAST.latency
+        tail = np.sqrt(curve ** 2 + 2 * FAST.brake_decel * brake)
+        v = plan_speed(r, FAST, None, 1.5)
+        assert v > curve + 0.3                      # 예전에는 1.59 에 묶였다
+        assert v <= tail + 1e-9                     # 그래도 1단 안에 줄일 수 있는 속도까지만
+
+    def test_tail_curve_is_immediate_when_the_first_stage_is_used_up_by_latency(self):
+        # 지연 동안 1단을 다 가 버리면 줄일 거리가 없다 → 예전처럼 2단 곡률 속도 그대로
+        p = replace(FAST, commit_time=0.0, commit_dist=0.3)
+        r = replace(select(*sample('1203_1726/scan_duct_fast.npy'), p, speed=2.0),
+                    steer=0.0, tail_steer=np.radians(21.0))
+        curve = np.sqrt(p.max_lat_accel / steer_to_kappa(np.radians(21.0), p.wheelbase))
+        assert plan_speed(r, p, None, 2.0) <= curve + 1e-9

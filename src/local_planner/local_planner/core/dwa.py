@@ -294,8 +294,12 @@ def stop_speed(dist, p):
 def plan_speed(r, p, corner_dist=None, speed=0.0):
     """고른 길로 낼 속도 상한 (m/s). 끄면 inf.
 
-    1. 고른 길의 곡률 (1단, 2단 모두): v <= sqrt(max_lat_accel / 곡률). 2단을 "나중에 줄이면 된다"고 미루면
-       다음 스캔도 또 미뤄서(지평선이 차와 같이 간다) 1단이 막혀서야 줄였다 (시뮬 2.0 m/s, S자 굽이 충돌).
+    1. 고른 길의 곡률. 1단: v <= sqrt(max_lat_accel / 곡률).
+       2단: 2단 시작까지 남은 1단 길이에서 brake_decel 로 줄여 2단 곡률 속도가 되게.
+       v <= sqrt(v_2단² + 2 · brake_decel · max(commit_dist − v · latency, 0)). 지연 동안 간 거리는 빼서 보수적으로 본다.
+       2단을 아예 안 보면 다음 스캔도 또 미뤄서(지평선이 차와 같이 간다) 1단이 막혀서야 줄였다
+       (시뮬 2.0 m/s, S자 굽이 충돌). 12/10 전에는 2단도 지금 바로 그 속도로 줄였는데, 덕트 직선에서 2단이 21° 로
+       꺾이기만 해도 1.59 m/s 에 묶였다 (1210_1513 덕트 스캔의 10 %). 진짜 코너는 4(코스 기억)와 2(설 거리)가 잡는다.
     2. 고른 길의 막히지 않은 길이 안에 설 수 있게.
     3. 좁은 틈: 1단 최소 여유를 clear_slow~clear_fast 사이에서 속도로 보간 (박스 옆을 빠르게 스치지 않게).
     4. corner_dist (코스 기억의 다음 큰 코너 꼭짓점까지): 코너 속도까지 그 앞에서 줄일 수 있게.
@@ -309,7 +313,9 @@ def plan_speed(r, p, corner_dist=None, speed=0.0):
     def curve_speed(steer):
         k = abs(steer_to_kappa(steer, p.wheelbase))
         return float('inf') if k < 1e-6 else float(np.sqrt(a / k))
-    v = min(curve_speed(r.steer), curve_speed(r.tail_steer), stop_speed(r.free_len, p))
+    brake_len = max(p.commit_dist - max(float(speed or 0.0), 0.0) * p.latency, 0.0)
+    tail = float(np.sqrt(curve_speed(r.tail_steer) ** 2 + 2.0 * b * brake_len))
+    v = min(curve_speed(r.steer), tail, stop_speed(r.free_len, p))
     if p.clear_fast > p.clear_slow:
         v = min(v, float(np.interp(r.stem_clear, [p.clear_slow, p.clear_fast],
                                    [p.follow_min_speed, p.follow_max_speed])))
