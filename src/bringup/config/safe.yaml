@@ -31,9 +31,13 @@ lane_detector:
     #   밝은 베이지 바닥 테이프는 V 상위 5 % 가 245 라 노출·조리개를 더 밝게 할 여유가 없다 (포화 250).
     #   차선 구간 검출률 1724 67 → 72 %, 1721 5 → 26 %. 테이프 없는 화면 584 장에서 오검출 0.
     #   S 하한은 80 그대로: 60 으로 낮추면 베이지 바닥 반점(S 20~50, 일부 60 대)을 선으로 잡는 프레임이 있었다.
-    hsv_low: [20, 80, 50]
-    hsv_high: [35, 255, 255]  # 현장 사진으로 튜닝
-    min_pixels: 200
+    # 12/10 밤: V 50 → 30, H 상한 35 → 40, min_pixels 200 → 120. 1721·1724 일몰 뒤 어두운 매트 구간(330장)에서
+    #   테이프 V 35~58, 멀면 초록 쪽(H 38~39)으로 보여 검출 5.8 % → 87.9 %. 밝은 곳 99.0 → 99.6 %,
+    #   테이프 없는 화면(베이지 바닥·덕트 229장) 오검출 0.4 % 그대로. 새로 잡힌 프레임 12장 눈 확인 모두 진짜 테이프.
+    #   테이프 없는 어두운 매트 화면은 아직 확인 안 함.
+    hsv_low: [20, 80, 30]
+    hsv_high: [40, 255, 255]
+    min_pixels: 120
     lane_width_m: 1.17        # 12/01 bag BEV 126장의 테이프 중심 간격 중앙값 (p10 1.03, p90 1.25). training/week13/RESULTS_1201.md
     # 1.0~2.5 m 의 7점. 1124_2123 으로 추정한 카메라 값(pitch 6.45°, 높이 0.221 m)에서 지면은 0.61 m 부터,
     # 양쪽 테이프는 폭 1.5 m 차선에서 1.04 m, 2.0 m 차선에서 1.32 m 부터 보인다 (0.3 m 치우치면 1.36~1.63 m).
@@ -78,12 +82,13 @@ wall_follow:
     ki: 0.0
     kd: 0.1
     i_limit: 0.2
-    min_speed: 0.5            # 앞 벽(코너)이 slow_dist 이내면. 12/3 실차: 0.4 는 코너에서 너무 느렸다
-    max_speed: 1.0
+    # 12/10 밤: 속도 값은 fast.yaml 의 0.75 배로 맞췄다 (예전 max 1.0, min 0.5, 표 [10, 20] → [1.0, 0.8, 0.6])
+    min_speed: 0.75           # 앞 벽(코너)이 slow_dist 이내면
+    max_speed: 2.5            # 12/10 밤: 전체 상한 2.5 에 맞춤 (fast × 0.75 = 3.0)
     slow_dist: 0.8
     fast_dist: 2.5
-    steer_breaks_deg: [10.0, 20.0]
-    speeds: [1.0, 0.8, 0.6]   # 12/3: [1.0, 0.7, 0.4] → 코너 탈출이 느리고 0.4 근처에서 모터가 멈칫했다
+    steer_breaks_deg: [3.0, 6.0, 10.0, 20.0]   # fast 와 같은 구간
+    speeds: [2.5, 2.25, 1.9, 1.1, 0.75]       # fast [4.0, 3.0, 2.5, 1.5, 1.0] × 0.75, 첫 칸은 상한 2.5
     lost_speed: 0.45          # 양쪽 벽이 다 없을 때 곧게 간다. 1203_1554 35.8 s: 이걸로 벽에 0.23 m 까지 가서 AEB. 바닥(0.45)보다 빠르게 하지 않는다
 
 gap_planner:
@@ -110,12 +115,12 @@ gap_follow:
     ki: 0.0
     kd: 0.0
     i_limit: 0.0
-    min_speed: 0.5            # 12/3: 0.4 → 0.5 (wall_follow 와 같은 이유)
-    max_speed: 1.0
+    min_speed: 0.6            # 12/10 밤: fast 0.8 × 0.75 (예전 0.5)
+    max_speed: 1.1            # fast 1.5 × 0.75 (예전 1.0)
     slow_dist: 0.8
     fast_dist: 2.5
     steer_breaks_deg: [10.0, 20.0]
-    speeds: [1.0, 0.8, 0.6]   # 크게 꺾을 때도 감속한다. 12/3: [1.0, 0.7, 0.4] → [1.0, 0.8, 0.6]
+    speeds: [1.1, 0.9, 0.75]  # fast [1.5, 1.2, 1.0] × 0.75 (예전 [1.0, 0.8, 0.6])
     lost_speed: 0.0           # 틈이 없으면 선다
 
 # DWA + 코스 기억 (라이다 담당, 2026-12-03). stack.launch.py planner:=dwa(12/8 부터 기본)일 때 뜬다. planner:=wall_gap 이면 wall_planner + gap_planner.
@@ -171,8 +176,8 @@ dwa_planner:
     corner_radius: 0.84
     clear_slow: 0.0
     clear_fast: 0.0
-    follow_min_speed: 0.5     # = wall_follow min_speed, max_speed, slow_dist, fast_dist (test_config 가 본다)
-    follow_max_speed: 1.0
+    follow_min_speed: 0.75    # = wall_follow min_speed, max_speed, slow_dist, fast_dist (test_config 가 본다)
+    follow_max_speed: 2.5     # 12/10 밤: = wall_follow max_speed (상한 2.5)
     follow_slow_dist: 0.8
     follow_fast_dist: 2.5
     # 12/10: /mode LANE 이면 스캔 N 장에 한 장만 계산한다. 1210_1718~1742: 트인 차선 구간에서 한 장 계산이 50 ms(20 Hz 주기)를
@@ -220,7 +225,7 @@ lane_follow:
     wheelbase: 0.323          # 실측. vesc.yaml 의 wheelbase 와 같은 값
     lookahead_m: 1.5          # waypoint 1.0~2.5 m 의 가운데쯤. 폭 1.5 m 차선이면 양쪽 테이프가 실제로 보이는 거리
     max_steer_deg: 25.0        # 바닥 실측 왼쪽 끝 24.7° (bag 1203_1654). 오른쪽 25° 는 서보 약 0.98 (servo_max 1.0, 아직 실측 전)
-    speed: 0.8
+    speed: 1.5                # 12/10 밤: fast 2.0 × 0.75 (예전 0.8)
     # 실측: 테이프 끝과 파이프 시작 사이 거리 / lost_speed 보다 크게.
     # 12/3: 1.0 → 2.0. 1203_1727 30.8 s: 덕트를 나와 커브에서 차선을 잃고 −18° 로 0.3 m/s 밖에 못 가다가 1 초 만에
     # 명령이 끊겨 5 초 섰다. 그곳은 열린 곳이라 라이다 유효 빔이 1 % 라 WALL/GAP 으로 넘길 수도 없다 (fsm.py 주석)
@@ -321,8 +326,8 @@ mode_manager:
     command_timeout_s: 0.25
     lane_timeout_s: 0.25
     odom_timeout_s: 0.25
-    max_speed: 1.5
-    lane_max_speed: 1.0       # /mode LANE (카메라 구간) 상한. lane_follow.speed 보다 크거나 같게, min_speed 보다 크게 (test_config)
+    max_speed: 2.5            # 12/10 밤: safe 는 어떤 제어기든 2.5 를 넘지 않는다 (예전 1.5)
+    lane_max_speed: 1.5       # fast 2.0 × 0.75. /mode LANE (카메라 구간) 상한. lane_follow.speed 보다 크거나 같게, min_speed 보다 크게 (test_config)
     min_speed: 0.45           # 12/3 실차: 0.3 근처 명령에서 모터가 못 돌고 서는 구간이 있었다 (11/30 컨트롤 보고서 권장 0.40 이상)
     max_accel: 1.5            # 모터 a_max 보다 작게. tools/motor_sim 결과로 정한다
     max_decel: 3.0

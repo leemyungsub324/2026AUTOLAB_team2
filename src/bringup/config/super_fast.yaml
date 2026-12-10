@@ -28,18 +28,19 @@
 
 wall_follow:
   ros__parameters:
-    max_speed: 4.0
+    # 12/10 밤: 속도 값은 fast.yaml 의 1.25 배 (예전 4.0, [4.0, 3.0, 2.5, 1.5, 1.0])
+    max_speed: 5.0
     steer_breaks_deg: [3.0, 6.0, 10.0, 20.0]
-    speeds: [4.0, 3.0, 2.5, 1.5, 1.0]   # 3° 미만 / 3~6° / 6~10° / 10~20° / 20° 이상. 10° 부터는 fast 와 같다
+    speeds: [5.0, 3.75, 3.1, 1.9, 1.25]   # 3° 미만 / 3~6° / 6~10° / 10~20° / 20° 이상
 
 dwa_planner:
   ros__parameters:
-    max_range: 4.5            # 위 3). 4 m/s 에서 설 거리 4.0 m + 여유
-    follow_max_speed: 4.0     # = wall_follow.max_speed (test_config 가 본다)
+    max_range: 6.0            # 위 3). 5 m/s 에서 설 거리 0.3 + 1.25 + 4.17 = 5.7 m + 여유 (test_config)
+    follow_max_speed: 5.0     # = wall_follow.max_speed (test_config 가 본다). fast 4.0 × 1.25
 
 mode_manager:
   ros__parameters:
-    max_speed: 4.0
+    max_speed: 5.0            # fast 4.0 × 1.25
     max_accel: 4.0            # 모터 튜닝 뒤 값. 1208 bag 실제 가속 최대 4.3 (미끄러짐 포함)
     ttc_cap_s: 1.4            # 위 1)
     ttc_engage_s: 0.8         # 위 2)
