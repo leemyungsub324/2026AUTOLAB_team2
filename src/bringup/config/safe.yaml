@@ -46,6 +46,9 @@ lane_detector:
     waypoint_dists_m: [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]
     # center: 두 선 가운데 (코스 방향을 모를 때). course:=cw|ccw 면 course_*.yaml 이 바깥 선으로 덮어쓴다 (core/lane.py _pick_side)
     follow_side: center
+    # follow_side 가 left/right 여도 두 선이 서로 맞으면 가운데를 쓴다 (core/lane.py _pair_consistent). 바깥 선만 쓰자
+    # 직선에서 진동이 컸다 (한 선은 프레임마다 조향이 0.8~1.8° 바뀌고 두 선은 0.2°). 차선 폭 p10~p90 1.03~1.25 + 맞춤 오차
+    pair_width_tol_m: 0.25
 
 lane_model:
   ros__parameters:

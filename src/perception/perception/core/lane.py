@@ -35,7 +35,8 @@ class LaneParams:
     min_pixels: int                # 한 선으로 인정할 최소 픽셀 수
     lane_width_m: float            # 좌우 테이프 중심 사이의 거리 (m). 트랙에서 실측
     waypoint_dists_m: List[float]  # waypoint 를 찍을 전방 거리들 (m). 오름차순
-    follow_side: str               # center: 두 선 가운데 | left | right: 그쪽 선이 보이면 그 선만 따라간다 (_pick_side)
+    follow_side: str               # center: 두 선 가운데 | left | right: 두 선이 안 맞을 때 그쪽 선만 따라간다 (_pick_side)
+    pair_width_tol_m: float        # 두 선 간격이 lane_width_m 에서 이보다 벗어나면 안 맞는 쌍으로 본다 (_pair_consistent)
 
 
 def lane_mask(bev, params):
@@ -114,7 +115,8 @@ def lane_waypoints(mask, params):
     1. 마스크 픽셀을 지면 좌표로 바꾼다. (grid_to_ground)
     2. 픽셀을 선으로 묶는다. 최대 두 개(왼쪽, 오른쪽). min_pixels 미만인 묶음은 버린다.
     3. 각 선을 y = f(x) 다항식으로 맞춘다. (전방 길이가 짧으면 1차, 길면 2차)
-    4. 중심선을 만든다. follow_side 가 left/right 면 그쪽 선이 보일 때 그 선만 쓴다 (_pick_side).
+    4. 중심선을 만든다. follow_side 가 left/right 면 두 선이 서로 맞을 때(_pair_consistent)만 가운데를 쓰고,
+       안 맞으면 그쪽 선만 쓴다 (_pick_side).
        - 두 선이 다 보이면 두 선의 가운데.
        - 한 선만 보이면 그 선에서 lane_width_m / 2 만큼 차선 안쪽으로 옮긴다. 선의 법선 방향으로 옮긴다.
          왼쪽 선인지 오른쪽 선인지는 선이 차의 어느 쪽(y 부호)에 있는지로 정한다.
@@ -133,9 +135,35 @@ def lane_waypoints(mask, params):
         valid: bool, 선을 하나라도 찾았는가
         num_lines: int, 0, 1, 2. 찾은 선 수 (follow_side 로 하나만 썼어도 찾은 수). 0이면 valid=False 이고 xs, ys 는 빈 배열
     """
+    if params.follow_side not in FOLLOW_SIDES:
+        raise ValueError(f'follow_side 는 {FOLLOW_SIDES} 중 하나: {params.follow_side!r}')
     lines = _group_components(mask, params)[:2]
-    xs, ys, valid, _ = waypoints_from_lines(_pick_side(lines, params), params)
+    use = lines if len(lines) == 2 and _pair_consistent(lines, params) else _pick_side(lines, params)
+    xs, ys, valid, _ = waypoints_from_lines(use, params)
     return xs, ys, valid, len(lines)
+
+
+def _pair_consistent(lines, params):
+    """두 선이 한 차선의 왼쪽·오른쪽 테이프로 믿을 만한가. 그러면 follow_side 와 상관없이 두 선 가운데를 쓴다.
+
+    12/10 밤: 바깥 선만 따라가자 (MS_1210_LANE_2) 직선에서 진동이 커졌다. 옆 테이프 하나는 1 m 넘게 떨어져 짧게만
+    보여 기울기 오차가 크다. 예전 bag 직선에서 한 선 프레임의 조향은 프레임마다 중앙 0.8~1.8° 바뀌었고
+    두 선 프레임은 0.2° 였다 (1210_1915·1916·1925·1926). 직선은 75~93 % 가 두 선이었다.
+    조건 (모두)
+    - 두 선이 차의 왼쪽과 오른쪽에 하나씩 있다 (가장 가까운 곳의 y 부호가 다르다).
+      1915 CCW 의 잘못 잡힌 "두 번째 선" 은 첫 선에서 −0.5~+0.4 m 로 같은 쪽이었다.
+    - 두 선이 보이는 곳부터 가장 먼 waypoint 거리까지 간격(두 선 평균 기울기의 법선 방향)이
+      lane_width_m ± pair_width_tol_m 안이다. 연장한 두 선이 벌어지거나 모이면 먼 waypoint 가 틀린다
+      (CW 1916·1926 코너: 두 선 프레임의 2.5 m 점이 꺾는 반대쪽에 찍혔다).
+    """
+    (f_a, lo_a), (f_b, lo_b) = [_line_func(pts, params) for pts in lines]
+    if np.sign(f_a(lo_a)) == np.sign(f_b(lo_b)):
+        return False
+    x0 = max(lo_a, lo_b)
+    x = np.linspace(x0, max(x0, max(params.waypoint_dists_m)), 20)
+    mid_slope = np.gradient((f_a(x) + f_b(x)) / 2.0, x) if np.ptp(x) > 0.0 else np.zeros_like(x)
+    gap = np.abs(f_a(x) - f_b(x)) / np.hypot(1.0, mid_slope)
+    return bool(np.all(np.abs(gap - params.lane_width_m) <= params.pair_width_tol_m))
 
 
 FOLLOW_SIDES = ('center', 'left', 'right')
@@ -143,6 +171,7 @@ FOLLOW_SIDES = ('center', 'left', 'right')
 
 def _pick_side(lines, params):
     """follow_side 가 left/right 면 그쪽 선 하나만 남긴다. 그쪽 선이 없으면 lines 그대로 (예전처럼).
+    두 선이 서로 맞으면(_pair_consistent) lane_waypoints 가 이 함수를 부르지 않고 가운데를 쓴다.
 
     12/10 밤: 코스 방향(course:=cw|ccw)을 알면 카메라 구간 코너는 모두 같은 쪽으로 꺾는다 (CW 오른쪽, CCW 왼쪽).
     바깥 선(CW 왼쪽, CCW 오른쪽)만 따라가면 두 선 맞춤이 틀리는 프레임을 피한다.

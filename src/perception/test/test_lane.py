@@ -10,7 +10,8 @@ import pytest
 from perception.core.camera import grid_size, ground_to_grid
 import pathlib
 
-from perception.core.lane import LaneParams, _pick_side, lane_mask, lane_waypoints, waypoints_from_lines
+from perception.core.lane import (LaneParams, _pair_consistent, _pick_side, lane_mask, lane_waypoints,
+                                  waypoints_from_lines)
 
 pytestmark = pytest.mark.xfail(raises=NotImplementedError)
 
@@ -22,7 +23,8 @@ PARAMS = LaneParams(
     calib_file='', cam_height_m=0.18, cam_pitch_deg=6.0, cam_x_m=0.25,
     bev_x_range_m=[0.2, 4.0], bev_y_range_m=[-1.5, 1.5], bev_res_m=0.01,
     hsv_low=[20, 80, 80], hsv_high=[35, 255, 255], min_pixels=200,
-    lane_width_m=LANE_WIDTH, waypoint_dists_m=DISTS, follow_side='center')
+    lane_width_m=LANE_WIDTH, waypoint_dists_m=DISTS, follow_side='center',
+    pair_width_tol_m=0.25)
 BEV = (PARAMS.bev_x_range_m, PARAMS.bev_y_range_m, PARAMS.bev_res_m)
 WIDTH, HEIGHT = grid_size(*BEV)
 
@@ -185,12 +187,27 @@ class TestFollowSide:
         p = with_side(side)
         return lane_waypoints(lane_mask(img, p), p)
 
-    @pytest.mark.parametrize('side, keep', [('left', 'right'), ('right', 'left')])
-    def test_follows_only_the_chosen_line(self, side, keep):
-        # 오른쪽으로 0.1 m 치우친 차선. 고른 쪽 선만 그린 것과 같은 답이어야 한다
-        both = self.waypoints(draw_bev(offset=-0.1, heading_deg=8.0), side)
-        alone = self.waypoints(draw_bev(offset=-0.1, heading_deg=8.0, **{keep: False}), 'center')
-        assert both[2] and both[3] == 2                  # 찾은 선 수는 그대로 2
+    @pytest.mark.parametrize('side', ['left', 'right'])
+    def test_consistent_pair_uses_the_center(self, side):
+        # 직선 진동 대책: 두 선이 서로 맞으면 바깥 선이 아니라 가운데 (예전 bag 직선 75~93 % 가 두 선, 조향 흔들림 0.2°)
+        img = draw_bev(offset=-0.1, heading_deg=8.0)
+        both = self.waypoints(img, side)
+        assert both[2] and both[3] == 2
+        assert np.asarray(both[1]) == pytest.approx(np.asarray(waypoints_of(img)[1]), abs=1e-6)
+
+    @pytest.mark.parametrize('side', ['left', 'right'])
+    def test_inconsistent_pair_uses_the_chosen_line(self, side):
+        # 두 선 간격이 차선 폭과 크게 다르다 (lane_width 0.8 인데 1.3) → 고른 쪽 선만
+        img = np.full((HEIGHT, WIDTH, 3), FLOOR_BGR, dtype=np.uint8)
+        alone_img = img.copy()
+        for name, y in (('left', 0.65), ('right', -0.65)):
+            ends = to_pixels(np.array([[0.3, y], [3.5, y]]))
+            cv2.line(img, tuple(ends[0]), tuple(ends[1]), YELLOW_BGR, 5)
+            if name == side:
+                cv2.line(alone_img, tuple(ends[0]), tuple(ends[1]), YELLOW_BGR, 5)
+        both = self.waypoints(img, side)
+        alone = self.waypoints(alone_img, 'center')
+        assert both[2] and both[3] == 2
         assert np.asarray(both[1]) == pytest.approx(np.asarray(alone[1]), abs=1e-6)
 
     def test_center_is_unchanged(self):
@@ -213,6 +230,7 @@ class TestFollowSide:
         line = np.load(SAMPLES / '1210_1724' / 'lane_line_corner.npy').astype(float)
         piece = line + [0.0, 0.4]
         kw = dict(lane_width_m=1.17, waypoint_dists_m=[1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5])
+        assert not _pair_consistent([piece, line], with_side('right', **kw))   # 같은 쪽 → 안 맞는 쌍
         alone = waypoints_from_lines([line], with_side('center', **kw))
         picked = waypoints_from_lines(_pick_side([piece, line], with_side('right', **kw)), with_side('right', **kw))
         mixed = waypoints_from_lines([piece, line], with_side('center', **kw))
