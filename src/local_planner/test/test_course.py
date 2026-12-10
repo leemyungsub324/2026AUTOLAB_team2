@@ -62,6 +62,31 @@ def test_waits_at_corner_until_it_actually_turns():
     assert s.k == 1 and s.s <= 6.5 + P.snap_hold + 1e-9
 
 
+def test_goal_stays_on_the_turning_side_while_waiting_at_corner():
+    # 거리만 꼭짓점을 넘고 20° 만 꺾은 채 기다리는 중 (snap_hold). psi 는 아직 첫 구간 기준이다.
+    # 예전에는 위치·방향을 다음 구간으로 계산해 goal 이 90° 돌아가 오른쪽에 찍혔다.
+    c = course_from_legs(LEGS)
+    waiting = CourseState(True, 6.5 + 0.2, 0.0, np.radians(20.0), 1)
+    g = course_goal(waiting, c, P)
+    assert g[1] > 0.5                      # 왼쪽 코너: goal 은 왼쪽
+    # 꼭짓점 바로 앞(k 가 맞는 보통 상태)은 그대로다
+    before = CourseState(True, 6.4, 0.0, np.radians(20.0), 1)
+    assert course_goal(before, c, P)[1] > 0.5
+
+
+def test_goal_at_real_right_corner_2_while_waiting():
+    # 1210_1916 54.6~55.1 s, CW 코너 2 (오른쪽 -90°, 꼭짓점 s=11.7). 기다리는 동안 녹화된 goal 은 왼쪽(y +1.2~+2.0)이었다.
+    cw = yaml.safe_load((REPO / 'src' / 'bringup' / 'config' / 'course_cw.yaml').read_text())
+    legs = np.reshape(cw['dwa_planner']['ros__parameters']['legs'], (-1, 3)).tolist()
+    c = course_from_legs(legs)
+    rec = np.load(REPO / 'data' / 'samples' / '1210_1916' / 'corner2_hold.npz')
+    waiting = (rec['s'] > c.s_at[2]) & (rec['k'] == 2)
+    assert waiting.sum() >= 5 and np.all(rec['goal_y'][waiting] > 1.0)
+    for s, d, psi in zip(rec['s'][waiting], rec['d'][waiting], rec['psi_deg'][waiting]):
+        g = course_goal(CourseState(True, float(s), float(d), np.radians(psi), 2), c, P)
+        assert g[1] < -0.5                 # 오른쪽 코너: goal 은 오른쪽
+
+
 def test_inactive_after_end_and_before_reset():
     c = course_from_legs(LEGS)
     from local_planner.core.course import CourseState

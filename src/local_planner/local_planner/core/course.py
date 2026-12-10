@@ -214,10 +214,17 @@ def course_remaining(state, course):
 
 
 def course_goal(state, course, p):
-    """goal (x, y) 를 차 기준(후륜축, x 전방, y 왼쪽)으로. 덕트 밖이면 None."""
+    """goal (x, y) 를 차 기준(후륜축, x 전방, y 왼쪽)으로. 덕트 밖이면 None.
+
+    차 위치와 방향은 psi 가 기준으로 삼는 구간(k − 1)에서 센다. s 로 구간을 고르면 안 된다:
+    거리만 꼭짓점을 넘고 아직 덜 꺾은 동안(snap_hold) psi 는 이전 구간 기준인데 위치·방향은 다음 구간으로 계산돼
+    goal 이 꺾임만큼 돌아간다. 1210_1916 오른쪽 코너 2 에서 goal 이 왼쪽 (y +1.2~+2.0) 으로 뒤집혔다.
+    """
     if not state.active:
         return None
-    i, t = _tangent(course, state.s)
+    i = int(np.clip(state.k - 1, 0, len(course.points) - 2))
+    seg = course.points[i + 1] - course.points[i]
+    t = seg / np.hypot(*seg)
     n = np.array([-t[1], t[0]])
     pos = course.points[i] + t * (state.s - course.s_at[i]) + n * state.d
     yaw = np.arctan2(t[1], t[0]) + state.psi

@@ -34,6 +34,7 @@ python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스
 | `1210_1739/scan_duct_mouth_edge.npy` | 16.8 s. 덕트 입구. 끝단이 차 바로 옆 (통로 안 가장 가까운 점 0.2 m) 짧은 묶음으로 잡혀 매 바퀴 GAP 을 켰다 | `test_observe.py` (obstacle_new 아님) |
 | `1210_1739/scan_box_ahead.npy` | 20.9 s. 덕트 안 박스 약 1.5 m 앞 | `test_observe.py` (GAP 을 켠다) |
 | `1210_1739/scan_corner_stuck.npy` | 28.0 s. 두 번째 코너, 정면 벽 0.13 m. DWA valid=false 로 0 m/s, AEB 아님, 15 초 정지 | `test_manager.py` (갇힘 → 후진) |
+| `1210_1916/corner2_hold.npz` | 54.6~55.1 s `/dwa_state` 의 코스 기억 상태 `t, s, d, psi_deg, k` 와 녹화된 `goal_x, goal_y`. 거리만 코너 2 를 넘고 덜 꺾은 동안 goal 이 왼쪽으로 뒤집혔다 | `test_course.py` (goal 은 오른쪽) |
 
 </details>
 
