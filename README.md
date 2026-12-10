@@ -45,7 +45,7 @@ python3 -m pytest                          # 테스트 (ROS 없이 돈다)
 | `race` (Jetson alias) | `cd ~/2026AUTOLAB_team2 && source install/setup.bash && export ROS_DOMAIN_ID=2 && ros2 launch bringup race.launch.py camera_serial:=25320907` | 워크스페이스, 도메인, 카메라 시리얼 (프로필·계획기는 기본 fast + dwa) |
 | [`scripts/build.sh`](scripts/build.sh) | `source /opt/ros/humble/setup.bash && colcon build --base-paths src --symlink-install --packages-skip f1tenth_stack` | 쓰지 않는 f1tenth_stack 제외, Python 링크 설치 |
 | [`scripts/setup.sh`](scripts/setup.sh) | `vcs import --recursive src/external < dependencies.repos`, `apt install ros-humble-spinnaker-camera-driver`, `rosdep install --from-paths src ...` | 도메인을 `~/.bashrc` 에 추가, 옛 카메라 드라이버 치우기 |
-| [`scripts/check_car.sh`](scripts/check_car.sh) | `ls /opt/ros`, `ping 192.168.0.11`, `lsusb`, `ls /dev/sensors/vesc`, `df -h` 등 | 8가지 점검을 한 번에, 읽기만 한다 |
+| [`scripts/check_car.sh`](scripts/check_car.sh) | `ls /opt/ros`, `ping 192.168.0.11`, `lsusb`, `ls /dev/sensors/vesc`, `df -h` 등 | 9가지 점검(차선 모델 실행 환경 포함)을 한 번에, 읽기만 한다 |
 | [`scripts/stop_stack.sh`](scripts/stop_stack.sh) | `pkill -INT -f "ros2 launch bringup"`, 남은 노드 끄기, `ros2 daemon stop && ros2 daemon start` | 고아 노드까지 찾아 끄기 |
 | [`scripts/record_bag.sh`](scripts/record_bag.sh) | `ros2 bag record --storage sqlite3 --qos-profile-overrides-path scripts/recording_qos.yaml -o bags/<이름> <프리셋 토픽 20여 개>` | 프리셋별 토픽 목록, 도메인, 설정·커밋 기록 남기기 |
 | [`scripts/live_watch.py`](scripts/live_watch.py) | `ros2 topic echo /autonomy`, `/mode`, `/scan_filtered`, `/odom`, `/drive`, `/sensors/core` … 를 한꺼번에 | 장애물 거리·평균속도·실제 조향 계산, 0.5초 갱신 |

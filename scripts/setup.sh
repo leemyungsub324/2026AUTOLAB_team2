@@ -46,6 +46,21 @@ done
 if [ "$(uname -m)" = aarch64 ]; then
   # 차(Orin)에서만 설치한다. Spinnaker SDK 가 함께 설치되고 usbfs 메모리도 설정된다.
   sudo apt-get install -y ros-humble-spinnaker-camera-driver
+
+  # 차선 모델(lane_model, use_model:=true)용 GPU 추론. 12/10: 이게 없어서 lane_model 이 매번 켜지자마자 죽었다.
+  # L4T 기본 OS 에는 CUDA·cuDNN·TensorRT 가 없다. JetPack 6.2 (L4T r36.x) 의 apt 저장소에서 받는다 (약 1.3 GB).
+  sudo apt-get install -y nvidia-cuda nvidia-cudnn nvidia-tensorrt
+  # PyPI 의 onnxruntime 은 CPU 전용이라 느리다 (12/10 Orin Nano: 한 장 116 ms, TensorRT FP16 은 4 ms).
+  # Jetson 용 휠을 jetson-ai-lab 에서 받는다. --no-deps: 휠은 numpy>=1.21.6 을 요구하지만 시스템 numpy 1.21.5 로 잘 돈다.
+  # 의존성까지 설치하면 numpy 2 로 올라가서 ROS(cv_bridge) 가 깨질 수 있다. 나머지 의존성은 아래에서 따로 설치한다.
+  ORT_VERSION=1.23.0
+  ORT_INDEX=https://pypi.jetson-ai-lab.io/jp6/cu126
+  if python3 -c "import onnxruntime as o, sys; sys.exit(o.__version__ != '$ORT_VERSION')" 2>/dev/null; then
+    echo "onnxruntime-gpu $ORT_VERSION 이미 있음"
+  else
+    pip3 install --user --no-deps "onnxruntime-gpu==$ORT_VERSION" --index-url "$ORT_INDEX"
+    pip3 install --user --no-deps coloredlogs humanfriendly flatbuffers  # packaging, protobuf, sympy 는 apt 판이 이미 있다
+  fi
 fi
 
 if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
