@@ -29,8 +29,9 @@ joy_toggle:
     speed_axis: 1           # 왼쪽 스틱 위아래
     steer_axis: 3           # 오른쪽 스틱 좌우 (X 모드. D 모드는 2)
     # 스틱 끝까지 밀었을 때 m/s. 12/9: 2.0 → 6.4. LB 수동은 mode_manager 를 거치지 않아서 이 값이 유일한 상한이었다.
-    # 6.4 ≈ vesc.yaml speed_max 23250 ERPM ÷ 게인 3600 = 6.46 m/s (VESC 가 어차피 자르는 값). 스틱을 살살 민다.
-    speed_scale: 6.4        # human_control 과 같은 값
+    # 12/10 13T: 5.2 ≈ vesc.yaml speed_max 23250 ERPM ÷ 게인 4431 = 5.25 m/s (VESC 가 어차피 자르는 값). 스틱을 살살 민다.
+    #   (16T·게인 3600 때는 6.4)
+    speed_scale: 5.2        # human_control 과 같은 값
     steer_scale: 0.34
     joy_timeout_s: 0.5      # joy 는 autorepeat_rate 20 Hz 로 계속 낸다
     publish_rate_hz: 20.0
@@ -59,7 +60,7 @@ joy_teleop:
       axis_mappings:
         drive-speed:
           axis: 1
-          scale: 6.4        # 스틱 끝까지 밀었을 때 m/s. joy_toggle speed_scale 과 같은 값 (VESC speed_max 근처)
+          scale: 5.2        # 스틱 끝까지 밀었을 때 m/s. joy_toggle speed_scale 과 같은 값 (VESC speed_max 근처)
           offset: 0.0
         drive-steering_angle:
           axis: 3           # 오른쪽 스틱 좌우 (X 모드. D 모드는 2)
