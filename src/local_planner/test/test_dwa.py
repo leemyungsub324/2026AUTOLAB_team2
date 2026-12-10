@@ -143,7 +143,7 @@ class TestFast:
         slow, _ = speed_limited(FAST, 1.0)
         fast, tail = speed_limited(FAST, 2.0)
         assert slow.max_steer_left_deg == pytest.approx(P.max_steer_left_deg)
-        assert fast.max_steer_left_deg == pytest.approx(np.degrees(np.arctan(P.wheelbase * 3.0 / 4.0)))
+        assert fast.max_steer_left_deg == pytest.approx(np.degrees(np.arctan(P.wheelbase * FAST.max_lat_accel / 4.0)))
         assert tail.max_steer_left_deg == pytest.approx(P.max_steer_left_deg)   # 2단은 plan_speed 가 감속
         assert fast.horizon == pytest.approx(2.6) and fast.commit_dist == pytest.approx(1.2)
 
@@ -154,7 +154,7 @@ class TestFast:
     def test_corner_from_memory_slows_down_before_lidar_sees_it(self):
         r = select(scan(corridor(1.2, 6.0)), ANGLES, FAST, speed=2.0)
         near = plan_speed(r, FAST, 1.0, 2.0)
-        assert near == pytest.approx(np.sqrt(3.0 * FAST.corner_radius + 2 * 3.0 * (1.0 - FAST.corner_radius)))
+        assert near == pytest.approx(np.sqrt(FAST.max_lat_accel * FAST.corner_radius + 2 * FAST.brake_decel * (1.0 - FAST.corner_radius)))
         assert near < plan_speed(r, FAST, None, 2.0)
 
     def test_planned_speed_comes_back_from_the_follower(self):

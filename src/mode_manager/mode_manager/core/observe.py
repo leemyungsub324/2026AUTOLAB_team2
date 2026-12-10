@@ -47,6 +47,22 @@ def obstacle_alongside(clusters, x_behind, x_ahead, half_width, max_len):
     return False
 
 
+def obstacles_ahead(clusters, corridor_width, d_obs, max_len, min_x):
+    """find_obstacles 중 통로 안 가장 가까운 점이 min_x 보다 앞에 있는 것만 고른다.
+
+    차 바로 옆(x 가 작다)의 짧은 묶음은 앞에서 다가오는 장애물이 아니다. 덕트 입구 끝단이나 방금 지난 박스다.
+    이미 옆에 있는 장애물은 obstacle_alongside 가 GAP 을 유지한다.
+    """
+    half = corridor_width / 2.0
+    kept = []
+    for cluster in find_obstacles(clusters, corridor_width, d_obs, max_len):
+        x, y = cluster.points[:, 0], cluster.points[:, 1]
+        inside = (x > 0.0) & (x <= d_obs) & (np.abs(y) <= half)
+        if np.min(x[inside]) >= min_x:
+            kept.append(cluster)
+    return kept
+
+
 def observe(ranges, angles, lane_valid, p):
     """FSM에 넣을 Observation을 만든다. p는 ManagerParams."""
     clusters = cluster_scan(ranges, angles, p.break_dist, p.break_ratio)
@@ -63,4 +79,6 @@ def observe(ranges, angles, lane_valid, p):
         lane_valid=lane_valid,
         walls_ahead=walls_ahead(
             ranges, angles, p.ahead_min_deg, p.ahead_max_deg, p.ahead_max_dist),
+        obstacle_new=bool(obstacles_ahead(
+            clusters, p.corridor_width, p.d_obs, p.max_obstacle_len, p.obstacle_min_x)),
     )

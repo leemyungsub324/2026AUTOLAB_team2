@@ -8,7 +8,9 @@ import numpy as np
 import pytest
 
 from perception.core.camera import grid_size, ground_to_grid
-from perception.core.lane import LaneParams, lane_mask, lane_waypoints
+import pathlib
+
+from perception.core.lane import LaneParams, lane_mask, lane_waypoints, waypoints_from_lines
 
 pytestmark = pytest.mark.xfail(raises=NotImplementedError)
 
@@ -128,3 +130,44 @@ class TestLaneWaypoints:
         cv2.circle(img, (int(u), int(v)), 4, YELLOW_BGR, -1)   # 약 50 px < min_pixels
         _, _, valid, num_lines = waypoints_of(img)
         assert not valid and num_lines == 0
+
+
+SAMPLES = pathlib.Path(__file__).parents[3] / 'data' / 'samples'
+
+
+def draw_tilted_line(heading_deg, offset):
+    """중심선 y = tan(heading)·x 에서 법선 방향으로 offset 떨어진 테이프 한 줄 (폭이 일정한 실제 차선과 같다)."""
+    img = np.full((HEIGHT, WIDTH, 3), FLOOR_BGR, dtype=np.uint8)
+    h = np.radians(heading_deg)
+    s = np.array([0.0, 3.5])
+    pts = np.column_stack([s * np.cos(h) - offset * np.sin(h), s * np.sin(h) + offset * np.cos(h)])
+    ends = to_pixels(pts)
+    cv2.line(img, tuple(ends[0]), tuple(ends[1]), YELLOW_BGR, 5)
+    return img
+
+
+class TestOneLineOffsetsAlongItsNormal:
+    """12/10: 한 선만 보이면 그 선의 법선 방향으로 lane_width/2 옮긴다. 예전(y 방향)은 기운 선에서
+    중심선이 그 선 쪽으로 half·(1 − cos θ) 만큼 붙었다. 코너의 90 % 가 한 선이었다 (1210_1739)."""
+
+    @pytest.mark.parametrize('heading', [30.0, -30.0])
+    @pytest.mark.parametrize('side', [0.5, -0.5])
+    def test_tilted_single_line_gives_the_true_center(self, heading, side):
+        xs, ys, valid, n = waypoints_of(draw_tilted_line(heading, side * LANE_WIDTH))
+        assert valid and n == 1
+        true_y = np.tan(np.radians(heading)) * np.asarray(xs)
+        assert np.asarray(ys) == pytest.approx(true_y, abs=0.03)
+
+    def test_real_corner_line_keeps_half_lane_width(self):
+        # 1210_1724 31.8 s: 왼쪽으로 도는 코너, 오른쪽 테이프 한 줄만 39° 기울어 보였다 (BEV 지면 점, 4개마다 1개)
+        line = np.load(SAMPLES / '1210_1724' / 'lane_line_corner.npy').astype(float)
+        params = LaneParams(**{**PARAMS.__dict__, 'lane_width_m': 1.17,
+                               'waypoint_dists_m': [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]})
+        xs, ys, valid, n = waypoints_from_lines([line], params)
+        assert valid and n == 1
+        # 선을 직선(1차)으로 맞추므로 굽은 테이프의 먼 끝에서는 벌어진다. 가까운 절반만 본다.
+        near = np.asarray(xs) <= line[:, 0].min() + 0.5 * np.ptp(line[:, 0])
+        dist = [np.min(np.hypot(line[:, 0] - x, line[:, 1] - y)) for x, y in zip(xs[near], ys[near])]
+        assert near.sum() >= 2
+        # 예전(y 방향)은 0.585·cos 39° = 0.45 m 로 테이프에 붙었다
+        assert np.asarray(dist) == pytest.approx(1.17 / 2.0, abs=0.05)

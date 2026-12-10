@@ -261,7 +261,7 @@ class TestRecover:
 
     def stuck(self, scan=BLOCKED_SCAN, **overrides):
         """0.05 s 간격 막힌 스캔으로 AEB 가 작동하고 그 뒤로 계속 막혀 있는 manager. (manager, 다음 시각)"""
-        manager = forced(recover_enable=True, **overrides)
+        manager = forced(**{'recover_enable': True, **overrides})
         manager.on_command(Mode.WALL, 0.05, 1.0, 0.0)
         manager.on_odom(1.5, 0.0)
         t_aeb = block(manager, scan)
@@ -469,3 +469,39 @@ class TestSpeedCapByFreePath:
         turning = self.drive(scan, np.radians(-8.0), 4.0, ttc_cap_s=1.2).speed
         assert straight == pytest.approx(1.70 / 1.2, abs=0.05)
         assert turning > straight + 0.5
+
+
+class TestStuckWithoutAeb:
+    """1210_1739 26~42 s: 두 번째 코너에서 DWA 가 벽에 붙어(정면 0.13 m) valid=false → wall_follow 0 m/s.
+    서 있으니 TTC 가 무한대라 AEB 가 아니었고, 후진 복구도 없어 사람이 꺼낼 때까지 15 초 섰다."""
+
+    SCAN = np.load(SAMPLES / '1210_1739' / 'scan_corner_stuck.npy').T
+
+    def run(self, speed, seconds=3.0, **overrides):
+        ranges, angles = self.SCAN
+        manager = forced(**{'recover_enable': True, **overrides})
+        outs = []
+        for t in np.arange(0.0, seconds, 0.05):
+            manager.on_command(Mode.WALL, 0.0, speed, t)
+            manager.on_scan(ranges, angles, t)
+            outs.append(manager.output(t))
+        return manager, outs
+
+    def test_controller_stop_at_a_wall_backs_up(self):
+        manager, outs = self.run(0.0)
+        assert not manager.aeb.active
+        recover = [o for o in outs if o.mode == Mode.RECOVER]
+        assert recover and all(o.speed < 0.0 for o in recover)
+        assert recover[0].reason == 'stuck, try 1/3'
+
+    def test_waits_recover_after_s_first(self):
+        _, outs = self.run(0.0, seconds=make_params().recover_after_s - 0.1)
+        assert all(o.mode != Mode.RECOVER for o in outs)
+
+    def test_moving_command_is_not_stuck(self):
+        _, outs = self.run(1.0)
+        assert all(o.mode != Mode.RECOVER for o in outs)
+
+    def test_off_when_recover_is_disabled(self):
+        _, outs = self.run(0.0, recover_enable=False)
+        assert all(o.mode != Mode.RECOVER for o in outs)

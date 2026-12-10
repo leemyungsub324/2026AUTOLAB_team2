@@ -14,7 +14,7 @@ stack.launch.py planner:=dwa 로 띄우면 wall_follow, gap_follow 가 /path_wal
 import numpy as np
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Float32, String
 
@@ -40,7 +40,10 @@ class DwaPlannerNode(Node):
         self.pub = self.create_publisher(LocalPath, '/path_dwa', 10)
         self.pub_state = self.create_publisher(String, '/dwa_state', 10)
         self.pub_remaining = self.create_publisher(Float32, '/course_remaining', 10)
-        self.create_subscription(LaserScan, '/scan_filtered', self.on_scan, qos_profile_sensor_data)
+        # 큐 1: 계산이 스캔 주기보다 길면 묵은 스캔을 쌓지 않고 가장 새 스캔만 계산한다 (12/10, 큐 5 로 최대 300 ms 밀렸다)
+        latest_scan = QoSProfile(depth=1, history=HistoryPolicy.KEEP_LAST, reliability=ReliabilityPolicy.BEST_EFFORT)
+        self.create_subscription(LaserScan, '/scan_filtered', self.on_scan, latest_scan)
+        self.n_scan = 0
         self.create_subscription(Odometry, '/odom', self.on_odom, qos_profile_sensor_data)
         self.create_subscription(String, '/mode', self.on_mode, 10)
         if self.course is not None and self.ip.yaw_source == 'imu':
@@ -73,6 +76,9 @@ class DwaPlannerNode(Node):
         self.mode = msg.data
 
     def on_scan(self, msg):
+        self.n_scan += 1
+        if self.mode == 'LANE' and self.n_scan % max(self.p.lane_every_n, 1):
+            return  # 차선 구간: DWA 출력은 넘어갈 때 신선하기만 하면 된다 (lane_every_n)
         ranges, angles = scan_to_numpy(msg)
         goal = None
         if self.course is not None:

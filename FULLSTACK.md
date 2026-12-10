@@ -256,7 +256,7 @@ export ROS_DOMAIN_ID=2
 source install/setup.bash                 # zsh는 setup.zsh
 ros2 topic echo /mode --field data        # LANE, WALL, GAP, STOP, RECOVER
 ros2 topic echo /autonomy --field data    # true 면 자율 ON
-ros2 topic hz /scan_filtered              # 약 30 Hz
+ros2 topic hz /scan_filtered              # 약 20 Hz (tea.yaml 은 30 이지만 12/10 까지 실제 20 Hz)
 ros2 topic hz /flir_camera/image_raw      # 약 40 Hz
 ros2 topic echo /lane_state --once        # 차선 인식 결과 (고전 검출의 waypoint)
 ros2 topic hz /lane_waypoints_model       # use_model:=true 일 때 모델 출력

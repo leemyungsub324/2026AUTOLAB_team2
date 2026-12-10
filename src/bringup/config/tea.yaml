@@ -34,7 +34,9 @@ ydlidar_ros2_driver_node:
     angle_min: -180.0
     range_max: 25.0         # TEA 사양
     range_min: 0.05         # TEA 사양
-    # 10/20/30 Hz → 분해능 0.12/0.24/0.36°. 12/8: 20 → 30 (반응 50 → 33 ms). 바꾸면 safe.yaml 의 mode_manager n_* 프레임 수도 바꾼다
+    # 10/20/30 Hz → 분해능 0.12/0.24/0.36°. 바꾸면 safe.yaml·fast.yaml 의 mode_manager n_* 프레임 수도 바꾼다.
+    # 12/8: 20 → 30. 주의 (12/10 확인): 한 장은 1010점·0.357° 로 30 Hz 회전이 맞지만 /scan 은 1208_2235 ~ 1210_1742
+    # 모두 20.0 Hz 로 나온다 (세 바퀴 중 두 장). 판정 시간은 실제 20 Hz 로 센다 (test_config.MEASURED_SCAN_HZ)
     frequency: 30.0
     invalid_range_is_inf: false
     debug: false

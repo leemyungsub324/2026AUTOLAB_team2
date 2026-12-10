@@ -24,6 +24,9 @@ class Observation:
     walls_ahead: bool = False  # 앞쪽 좌우 양쪽에 가까운 벽(덕트 입구). observe.walls_ahead
     # 코스 기억(/course_remaining)이 아는 덕트 출구 구간인가. None 이면 모른다 → 보험 규칙 (manager.exit_zone)
     exit_zone: Optional[bool] = None
+    # WALL → GAP 에 쓰는 "새로 다가오는 앞 장애물" (통로 안 가장 가까운 점이 obstacle_min_x 보다 앞). None 이면 obstacle_ahead.
+    # GAP 에서 나갈 때(CLEAR)는 걸러지지 않은 obstacle_ahead 를 본다: 0.8 m 안으로 들어온 박스로 GAP 이 끝나면 안 된다
+    obstacle_new: Optional[bool] = None
 
 
 # 근거 카운터 이름. 각각 "조건이 연속 몇 번 참이었나" 이다.
@@ -79,7 +82,7 @@ class ModeFSM:
         else:
             lane = o.lane_valid and not o.left_wall and not o.right_wall
         conditions = {
-            OBSTACLE: o.obstacle_ahead,
+            OBSTACLE: o.obstacle_ahead if o.obstacle_new is None else o.obstacle_new,
             # 옆의 박스가 벽 거리를 왜곡하므로, 완전히 지나간 뒤에야 WALL로 돌아간다.
             CLEAR: not o.obstacle_ahead and not o.obstacle_alongside,
             LANE_SEEN: lane,

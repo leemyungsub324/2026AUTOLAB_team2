@@ -115,8 +115,10 @@ def lane_waypoints(mask, params):
     3. 각 선을 y = f(x) 다항식으로 맞춘다. (전방 길이가 짧으면 1차, 길면 2차)
     4. 중심선을 만든다.
        - 두 선이 다 보이면 두 선의 가운데.
-       - 한 선만 보이면 그 선에서 lane_width_m / 2 만큼 차선 안쪽으로 옮긴다.
+       - 한 선만 보이면 그 선에서 lane_width_m / 2 만큼 차선 안쪽으로 옮긴다. 선의 법선 방향으로 옮긴다.
          왼쪽 선인지 오른쪽 선인지는 선이 차의 어느 쪽(y 부호)에 있는지로 정한다.
+         12/10: 예전에는 y 방향으로만 옮겨서, 선이 기운 코너에서 중심선이 바깥 선 쪽으로 붙었다
+         (기울기 θ 면 실제 간격이 half·cos θ). 코너의 90 % 가 한 선이라 조향이 모자랐다 (1210_1739·1742).
     5. waypoint_dists_m 의 각 거리 d 에 대해, 중심선에서 후륜축(원점)에 가장 가까운 점부터
        호길이 d 만큼 앞의 점을 고른다. (수업 waypoint_along 과 같은 정의)
 
@@ -130,7 +132,24 @@ def lane_waypoints(mask, params):
         valid: bool, 선을 하나라도 찾았는가
         num_lines: int, 0, 1, 2. 0이면 valid=False 이고 xs, ys 는 빈 배열
     """
-    lines = _group_components(mask, params)[:2]
+    return waypoints_from_lines(_group_components(mask, params)[:2], params)
+
+
+def _offset_along_normal(f, x, dist):
+    """y = f(x) 위의 점들을 왼쪽 법선 방향으로 dist 만큼 옮긴다 (dist < 0 이면 오른쪽). (x, y) 점열.
+
+    옮긴 곡선이 뒤로 접히는 곳(급한 곡선 안쪽)은 버려서 x 가 늘어나는 점만 남긴다.
+    """
+    y = f(x)
+    slope = np.gradient(y, x)
+    norm = np.hypot(1.0, slope)
+    xs, ys = x - dist * slope / norm, y + dist / norm
+    keep = xs >= np.maximum.accumulate(xs)
+    return xs[keep], ys[keep]
+
+
+def waypoints_from_lines(lines, params):
+    """_group_components 가 고른 선(최대 2개)의 지면 점들로 waypoint 를 만든다. 반환은 lane_waypoints 와 같다."""
     if not lines:
         return np.array([]), np.array([]), False, 0
     funcs = [_line_func(pts, params) for pts in lines]
@@ -141,18 +160,17 @@ def lane_waypoints(mask, params):
         x_ref = max(lo_a, lo_b)
 
         def center(x):
-            return (f_a(x) + f_b(x)) / 2.0
+            return x, (f_a(x) + f_b(x)) / 2.0
     else:
         (f_one, lo_one), = funcs
         inward = -half if f_one(lo_one) > 0.0 else half   # 왼쪽 선이면 오른쪽(-)으로 옮긴다
 
         def center(x):
-            return f_one(x) + inward
+            return _offset_along_normal(f_one, x, inward)
 
     # 중심선을 차 뒤쪽까지 샘플해 후륜축에서 가장 가까운 점을 찾고, 거기서 호길이로 잰다.
     reach = max(params.waypoint_dists_m)
-    x = np.arange(-reach, 2.0 * reach, params.bev_res_m)
-    y = center(x)
+    x, y = center(np.arange(-reach, 2.0 * reach, params.bev_res_m))
     start = int(np.argmin(np.hypot(x, y)))
     x, y = x[start:], y[start:]
     arc = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])

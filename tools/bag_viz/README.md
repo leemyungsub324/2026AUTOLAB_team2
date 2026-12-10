@@ -18,10 +18,11 @@ bash -c 'source install/setup.bash && python3 tools/bag_viz/export_bag.py ~/2026
 | 옵션 | 기본 | 뜻 |
 | --- | --- | --- |
 | `-o 경로` | `<bag>/<이름>.viz.json.gz` | `.json` 으로 끝나면 압축하지 않는다 |
-| `--scan-hz` | 10 | 라이다를 이 주기로 솎는다 (원본 30 Hz, 12/8 이전 bag 은 20 Hz) |
+| `--scan-hz` | 10 | 라이다를 이 주기로 솎는다 (원본 20 Hz. 12/8 에 30 으로 바꿨지만 실제는 계속 20 Hz) |
 | `--beam-step` | 1 | 빔을 이 간격으로 솎는다 (1 = 1261개 전부) |
 | `--image-every` | 4 | 영상 N 장마다 1장 통계 |
 | `--config` | `src/bringup/config` | 리플레이와 차선 재검출에 쓸 safe.yaml 폴더 |
+| `--profile` | `fast` | mode_manager 리플레이 프로필. safe.yaml 위에 덮어쓴다 (launch 와 같은 순서). 12/10 전에는 safe 만 썼다 |
 
 <details>
 <summary>파일에 담기는 것</summary>

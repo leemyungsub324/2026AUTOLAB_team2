@@ -170,6 +170,10 @@ dwa_planner:
     follow_max_speed: 1.0
     follow_slow_dist: 0.8
     follow_fast_dist: 2.5
+    # 12/10: /mode LANE 이면 스캔 N 장에 한 장만 계산한다. 1210_1718~1742: 트인 차선 구간에서 한 장 계산이 50 ms(20 Hz 주기)를
+    # 넘어 큐가 밀려 190~270 ms 묵은 스캔을 계산했다 (덕트 안 36 ms). LANE 에서는 /drive_wall 이 신선하기만 하면 된다:
+    # 2 면 100 ms + 계산 시간이라 mode_manager command_timeout_s(0.25) 안이다. 3 이상은 덕트 입구에서 'no command from WALL' 위험
+    lane_every_n: 2
     w_clear: 1.0
     w_path: 2.0
     w_end_free: 1.5
@@ -228,19 +232,20 @@ mode_manager:
     odom_topic: /odom
 
     # 아래 n_* 는 연속 스캔 수다. 12/8 TEA 20 → 30 Hz 에서 시간이 같도록 1.5 배 (반올림).
+    # 12/10: /scan 은 실제로 계속 20 Hz 였다 (tea.yaml 주석). 아래 시간은 20 Hz 로 다시 셌다 (1.5 배 길다).
     # 시뮬 라이다는 40 Hz 라 같은 수가 시뮬에서는 조금 짧은 시간이다.
-    n_obstacle: 5             # 30 Hz 스캔 기준 0.17초 (예전 20 Hz 3)
-    n_clear: 8                # 0.27초 (예전 5)
-    n_lane: 8                 # 0.27초 (예전 5)
-    n_walls: 8                # 0.27초 (예전 5)
-    n_lane_lost: 23           # 30 Hz 스캔 기준 0.77초 (예전 15). lane_follow.lost_hold_s(2.0)보다 짧아야 명령이 안 끊긴다
+    n_obstacle: 5             # 20 Hz 스캔 기준 0.25초
+    n_clear: 8                # 0.4초
+    n_lane: 8                 # 0.4초
+    n_walls: 8                # 0.4초
+    n_lane_lost: 23           # 20 Hz 스캔 기준 1.15초. lane_follow.lost_hold_s(2.0)보다 짧아야 명령이 안 끊긴다
 
     # 덕트 출구 (12/8). planner:=dwa course:=cw|ccw 면 dwa_planner 가 /course_remaining 으로 덕트 끝까지 남은 거리를 낸다.
     # 출구 구간에서는 "양쪽 벽 없음"을 기다리지 않고 차선만 n_lane_zone 번 보면 LANE. 덕트 안 노란 마커(5 cm)는 무시한다.
     # 코스 기억이 없거나(시뮬, wall_gap) 끊기면 위의 n_lane 규칙 그대로다.
     # 1203_2108·2111 리플레이 (/dwa_state 의 s): 덕트 안 차선 오검출은 모두 남은 거리 4 m 이상, 실제 전환은 0.1~0.7 m.
     #   2~3 m + 연속 3 이면 오진입 0, 0.1~0.9 s 빨리 LANE. 4 m 는 오진입 1. 코스 legs 를 바꾸면 다시 본다
-    n_lane_zone: 3            # 30 Hz 스캔 기준 0.1초
+    n_lane_zone: 3            # 20 Hz 스캔 기준 0.15초
     lane_exit_m: 2.5
     course_timeout_s: 0.25
     # 출구 구간 WALL 에 LANE 명령을 근거(n_lane_zone 중 몇 번)만큼 섞는다. 넘어가는 순간 조향이 이어진다.
@@ -253,6 +258,10 @@ mode_manager:
     corridor_width: 0.6       # 실측: 차폭 + 여유
     d_obs: 2.0
     max_obstacle_len: 0.8     # 장애물 크기가 공지되면 수정
+    # 12/10: WALL → GAP 은 통로 안 가장 가까운 점이 이보다 먼 짧은 묶음으로만 한다. GAP 을 끝내는 판단은 예전대로 거리 제한 없이 본다.
+    # 1210_1739·1742: 덕트 입구 끝단이 차 옆(가장 가까운 점 0.17~0.73 m)에서 매 바퀴 GAP 을 0.5 초 켰다.
+    # 진짜 박스는 GAP 을 켤 때 가장 가까운 점이 0.84~2.0 m 였다. 지나친 박스(0~0.25 m)가 다시 켜던 GAP 도 막는다
+    obstacle_min_x: 0.8
     alongside_x_behind: -0.3
     alongside_x_ahead: 0.5
     alongside_half_width: 0.8 # 실측: 트랙 폭의 절반보다 조금 넓게
@@ -274,11 +283,11 @@ mode_manager:
     wheelbase: 0.323          # 실측. wall_follow 와 같은 값
     lidar_x: 0.265            # wall_planner, gap_planner 와 같은 값 (12/3 실측)
     ttc_engage_s: 0.6          # 0.4 m/s 바닥 제동 시험에서 확인
-    n_aeb_engage: 3           # 30 Hz 스캔 기준 0.1초 (예전 20 Hz 2)
+    n_aeb_engage: 3           # 20 Hz 스캔 기준 0.15초
     aeb_hold_s: 1.0
     aeb_clear_dist: 0.6
     aeb_clear_half_width: 0.2 # 실측: 차 반폭 + 여유
-    n_aeb_release: 8          # 0.27초 (예전 5)
+    n_aeb_release: 8          # 0.4초 (20 Hz)
     min_valid_ratio: 0.05
     # 12/8 (1208_2235): 예전에는 정면 60° 만 보고 blind 로 멈췄다. ccw 덕트 출구는 정면이 트여 0 % 인데
     # 옆 벽은 보여(전체 51 %) 멀쩡한 라이다로 섰고, 시야가 안 바뀌어 다시 못 갔다 (blind 스캔 288장).
@@ -288,7 +297,7 @@ mode_manager:
     front_empty_speed: 1.0
 
     # RECOVER: AEB 로 선 채 앞이 계속 막혀 있으면 짧게 후진한다 (docs/interfaces.md).
-    # 실차는 VESC 후진(음수 속도)을 확인하기 전까지 끈다. sim.yaml 은 켠다.
+    # safe 는 끈 채로 둔다 (검증된 대비용). fast.yaml, sim.yaml 은 켠다. VESC 후진은 12/10 bag 에서 확인했다.
     recover_enable: false
     recover_after_s: 1.5      # aeb_hold_s 보다 길게. 그 사이에 저절로 풀리면 후진하지 않는다
     recover_speed: 0.5        # min_speed 보다 조금 빠르게
@@ -302,7 +311,7 @@ mode_manager:
 
     # 선택된 제어기의 명령이 오면 바로 /drive 로 낸다. 타이머는 명령이 끊겼을 때 STOP 을 내는 감시용이다.
     watchdog_rate_hz: 50.0
-    republish_after_s: 0.1    # 30 Hz 스캔 세 주기. 한 주기(0.033)면 명령 사이마다 한 번 더 낸다. mux 타임아웃(0.2초)보다 짧게
+    republish_after_s: 0.1    # 20 Hz 스캔 두 주기 (예전 30 Hz 세 주기). 한 주기(0.033)면 명령 사이마다 한 번 더 낸다. mux 타임아웃(0.2초)보다 짧게
     scan_timeout_s: 0.25
     command_timeout_s: 0.25
     lane_timeout_s: 0.25

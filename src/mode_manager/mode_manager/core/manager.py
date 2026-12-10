@@ -47,6 +47,7 @@ class ManagerParams:
     corridor_width: float        # m
     d_obs: float                 # m
     max_obstacle_len: float      # m
+    obstacle_min_x: float        # m, 장애물로 새로 볼 때 통로 안 가장 가까운 점이 이만큼은 앞에 있어야 한다
     alongside_x_behind: float    # m, 음수. 차 뒤쪽 어디까지 볼지
     alongside_x_ahead: float     # m
     alongside_half_width: float  # m
@@ -159,6 +160,7 @@ class ModeManager:
         self._last_output_t = None
         self._last_steer = 0.0
         self._last_speed = 0.0
+        self._recover_cause = 'aeb'   # RECOVER 이유: 'aeb' 또는 'stuck' (_stuck)
 
     def on_command(self, source, steer, speed, now):
         """제어기(Mode.WALL, GAP, LANE)의 명령을 저장한다.
@@ -221,13 +223,17 @@ class ModeManager:
         if self.recover.active:
             self._step_recovery(ranges, angles, now)
             return  # 후진하는 동안에는 모드를 바꾸지 않는다
-        if aeb_active:
+        stuck = not aeb_active and self._stuck(ranges, angles, now)
+        if aeb_active or stuck:
             if p.recover_enable and not self.blind:
+                self._recover_cause = 'aeb' if aeb_active else 'stuck'
                 self.recover.on_aeb(
                     now, not self._rear_blocked(ranges, angles),
                     free_side(ranges, angles, p.recover_side_deg), np.radians(p.max_steer_deg))
-            return  # 멈춰 있는 동안에는 모드를 바꾸지 않는다. 해제되면 이전 모드로 돌아간다.
-        self.recover.on_released(now)
+            if aeb_active:
+                return  # 멈춰 있는 동안에는 모드를 바꾸지 않는다. 해제되면 이전 모드로 돌아간다.
+        else:
+            self.recover.on_released(now)
         if was_active:
             self._transition_t = now
 
@@ -245,6 +251,19 @@ class ModeManager:
             self._transition_t = now
             if previous == Mode.LANE:
                 self._course_armed = False  # 덕트 입구. 코스 기억이 다시 시작될 때까지 지난 값을 믿지 않는다
+
+    def _stuck(self, ranges, angles, now):
+        """AEB 는 아니지만 갇혔다: 선택된 제어기가 서라고 하고(속도 0 이하) 정면이 aeb_clear_dist 안에서 막혀 있다.
+        서 있으니 TTC 가 무한대라 AEB 로는 잡히지 않는다.
+
+        1210_1739 26~42 s: 코너에서 DWA 가 벽에 붙어(정면 0.13 m) valid=false → wall_follow 가 0 m/s 로 15 초 섰다.
+        이 필터는 −22.5° 원호가 비었다고 봤지만 DWA(조향 21°, 차체 원 모델)는 길이 없다고 했다. 옆 원호가 비었는지는 묻지
+        않는다: 제어기가 못 가겠다고 하면 조금 물러나 제어기가 다시 고르게 한다.
+        """
+        command = self._commands.get(self.fsm.mode)
+        if command is None or now - command[2] > self.p.command_timeout_s or command[1] > 0.0:
+            return False
+        return front_distance(ranges, angles, self.p.aeb_clear_half_width) < self.p.aeb_clear_dist
 
     def _rear_blocked(self, ranges, angles):
         return rear_blocked(ranges, angles, self.p.recover_rear_x, self.p.recover_rear_half_width)
@@ -266,7 +285,7 @@ class ModeManager:
             # 후진은 제어기 명령과 상관없이 낸다. 속도 제한(limit_speed)은 전진용이라 거치지 않는다.
             self._last_speed = 0.0
             self._last_steer = self.recover.steer
-            reason = f'aeb, try {self.recover.tries}/{self.recover.max_tries}'
+            reason = f'{self._recover_cause}, try {self.recover.tries}/{self.recover.max_tries}'
             return Output(self.recover.steer, -self.recover.speed, Mode.RECOVER, reason)
 
         reason = hard or self._stop_reason(now)

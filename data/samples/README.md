@@ -17,7 +17,7 @@ python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스
 가짜 스캔이 필요하면 `perception/core/synth.py` 로 만든다.
 
 <details>
-<summary>실차 스캔 (12/1, 12/3, 12/8)</summary>
+<summary>실차 스캔 (12/1, 12/3, 12/8, 12/10)</summary>
 
 12/1 것은 bag 뷰어 내보내기(10 Hz, mm 단위)에서 한 장씩 뽑았다. 형식은 같다.
 
@@ -31,6 +31,18 @@ python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스
 | `1203_1727/scan_corner_inside.npy` | safe+wall_gap 17.7 s. 왼쪽 코너 안쪽 덕트에 0.3 m 로 붙은 채 +25° → 안쪽 모서리에 AEB 5번 반복. +10~15° 는 비어 있다 | `test_steer_guard.py` |
 | `1203_1727/scan_corner_deadend.npy` | 175.4 s. 오른쪽 직각 코너 정면 벽 0.45 m, 어느 조향도 0.3 m 안에서 막혀 12.7 s 동안 못 빠져나왔다 (후진이 필요) | `test_steer_guard.py` |
 | `1208_2235/scan_exit_open.npy` | 20.0 s. ccw 덕트 출구. 정면 60° 유효 0 %, 옆 벽(5~6 m)은 보여 전체 53 %. 예전 blind 판정이 여기서 차를 세웠다 | `test_manager.py` (blind 아님, front_empty_speed 로 감속) |
+| `1210_1739/scan_duct_mouth_edge.npy` | 16.8 s. 덕트 입구. 끝단이 차 바로 옆 (통로 안 가장 가까운 점 0.2 m) 짧은 묶음으로 잡혀 매 바퀴 GAP 을 켰다 | `test_observe.py` (obstacle_new 아님) |
+| `1210_1739/scan_box_ahead.npy` | 20.9 s. 덕트 안 박스 약 1.5 m 앞 | `test_observe.py` (GAP 을 켠다) |
+| `1210_1739/scan_corner_stuck.npy` | 28.0 s. 두 번째 코너, 정면 벽 0.13 m. DWA valid=false 로 0 m/s, AEB 아님, 15 초 정지 | `test_manager.py` (갇힘 → 후진) |
+
+</details>
+
+<details>
+<summary>실차 차선 점 (12/10)</summary>
+
+| 파일 | 내용 | 쓰는 테스트 |
+| --- | --- | --- |
+| `1210_1724/lane_line_corner.npy` | (N, 2) BEV 지면 점 x, y (m, 후륜축 기준). 31.8 s 왼쪽 코너에서 오른쪽 테이프 한 줄만 39° 기울어 보였다. `_group_components` 결과를 4개마다 1개 | `test_lane.py` (법선 방향으로 lane_width/2) |
 
 </details>
 

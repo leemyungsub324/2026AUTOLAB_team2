@@ -91,6 +91,8 @@ class DwaParams:
     follow_max_speed: float
     follow_slow_dist: float
     follow_fast_dist: float
+    # 노드만 쓴다: /mode 가 LANE 이면 스캔 N 장에 한 장만 계산한다 (1 = 매 장). 차선 구간에서는 DWA 출력을 쓰지 않는다
+    lane_every_n: int
 
 
 @dataclass
