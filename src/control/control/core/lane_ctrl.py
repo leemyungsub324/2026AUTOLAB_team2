@@ -3,6 +3,7 @@
 담당
 - select_path: 구현 완료 (총괄). 모델 경로와 고전 경로 중 하나를 고른다.
 - pure_pursuit: 카메라 담당
+- flip_hold: 총괄 (12/10 밤). 꺾는 중 반대쪽으로 튄 조향 몇 프레임을 거른다.
 
 waypoint 는 후륜축 기준이다. x 전방, y 왼쪽 + (m). 조향각도 왼쪽이 + 이다.
 """
@@ -24,6 +25,9 @@ class LaneCtrlParams:
     use_model: bool          # false면 모델 출력을 무시하고 고전 경로만 쓴다
     model_timeout_s: float   # s, 모델 출력이 이보다 오래되면 쓰지 않는다
     max_model_dev_m: float   # m, 모델과 고전 waypoint 가 이보다 벌어지면 고전을 쓴다
+    flip_min_deg: float      # 직전 조향이 이보다 크게 꺾는 중일 때만 반대쪽 조향을 거른다 (flip_hold)
+    flip_new_deg: float      # 반대쪽 조향이 이보다 작으면 직진 근처라 거르지 않는다
+    flip_hold_frames: int    # 반대쪽 조향을 연속 이만큼까지 거르고, 그 뒤에도 계속되면 받아들인다
 
 
 def select_path(classic, model, params):
@@ -76,3 +80,27 @@ def pure_pursuit(xs, ys, lookahead, wheelbase, max_steer):
     i = int(np.argmin(np.abs(np.hypot(xs, ys) - lookahead)))
     curvature = 2.0 * ys[i] / (xs[i] ** 2 + ys[i] ** 2)
     return float(np.clip(np.arctan(wheelbase * curvature), -max_steer, max_steer))
+
+
+def flip_hold(steer, last, held, params):
+    """꺾는 중에 조향이 갑자기 반대쪽으로 튀면 몇 프레임 동안 직전 조향을 유지한다.
+
+    1210_1915 CCW 덕트 입구 코너: 차선 경로가 잘못 맞춰진 프레임에서 +12° → −3°, +15° → −6° 로 뒤집혀
+    입구 먼 쪽 벽 끝으로 향했다 (AEB). 진짜 반대 방향 코너는 여러 프레임 이어지므로 flip_hold_frames 뒤에는 받아들인다.
+    같은 방향으로 펴지는 것(+15° → +6°)은 정상 코너에서도 흔해서 (CW 1916·1926 프레임마다 −3 ↔ −21°) 거르지 않는다.
+    1210_1915~1926 기록에 넣으면 CW 정상 주행 LANE 프레임의 0.5~1 % 를 거른다.
+
+    Args:
+        steer: 이번 프레임 조향 (rad)
+        last: 직전에 받아들인 조향 (rad)
+        held: 지금까지 연속으로 거른 프레임 수
+        params: LaneCtrlParams
+
+    Returns:
+        (쓸 조향 rad, 새 held)
+    """
+    flip = (abs(np.degrees(last)) >= params.flip_min_deg and abs(np.degrees(steer)) >= params.flip_new_deg
+            and np.sign(steer) != np.sign(last))
+    if flip and held < params.flip_hold_frames:
+        return float(last), held + 1
+    return float(steer), 0

@@ -22,7 +22,7 @@ PARAMS = LaneParams(
     calib_file='', cam_height_m=0.18, cam_pitch_deg=6.0, cam_x_m=0.25,
     bev_x_range_m=[0.2, 4.0], bev_y_range_m=[-1.5, 1.5], bev_res_m=0.01,
     hsv_low=[20, 80, 80], hsv_high=[35, 255, 255], min_pixels=200,
-    lane_width_m=LANE_WIDTH, waypoint_dists_m=DISTS)
+    lane_width_m=LANE_WIDTH, waypoint_dists_m=DISTS, voxel_m=0.06, agree_tol_m=0.35, ambiguous_end_m=0.3)
 BEV = (PARAMS.bev_x_range_m, PARAMS.bev_y_range_m, PARAMS.bev_res_m)
 WIDTH, HEIGHT = grid_size(*BEV)
 
@@ -171,3 +171,92 @@ class TestOneLineOffsetsAlongItsNormal:
         assert near.sum() >= 2
         # 예전(y 방향)은 0.585·cos 39° = 0.45 m 로 테이프에 붙었다
         assert np.asarray(dist) == pytest.approx(1.17 / 2.0, abs=0.05)
+
+
+def draw_polylines(polys, color=YELLOW_BGR):
+    """지면 좌표 점열들을 테이프(5 px)로 그린 BEV."""
+    img = np.full((HEIGHT, WIDTH, 3), FLOOR_BGR, dtype=np.uint8)
+    for p in polys:
+        cv2.polylines(img, [to_pixels(np.asarray(p, dtype=float)).reshape(-1, 1, 2)], False, color, 5)
+    return img
+
+
+def corner_tapes(vertex_x, turn_deg, length=3.0):
+    """중심선이 x = vertex_x 에서 왼쪽으로 turn_deg 각지게 꺾이는 차선의 (안쪽, 바깥) 테이프. 사진(CCW 덕트 입구)처럼 꼭짓점이 각지다."""
+    half = LANE_WIDTH / 2.0
+    t = np.radians(turn_deg)
+    d = np.array([np.cos(t), np.sin(t)])
+    k = np.tan(t / 2.0) * half
+    inner = [(0.0, half), (vertex_x - k, half), tuple(np.array([vertex_x - k, half]) + length * d)]
+    outer = [(0.0, -half), (vertex_x + k, -half), tuple(np.array([vertex_x + k, -half]) + length * d)]
+    return inner, outer
+
+
+class TestSharpCornerAndCrossingTape:
+    """12/10 밤: 테이프를 y = f(x) 가 아니라 끝에서 끝으로 이어진 점열로 맞춘다.
+    CCW 덕트 입구는 직선 끝에서 왼쪽으로 각지게 꺾이고, 꺾인 바깥 테이프가 카메라 앞을 가로지른다.
+    예전에는 그 장면에서 조향이 반대(−12°)로 나오거나 선을 못 찾았다 (1210_1915·1925 AEB)."""
+
+    @pytest.mark.parametrize('turn', [90.0, 110.0])
+    def test_corner_ahead_goes_straight_then_turns_left(self, turn):
+        inner, outer = corner_tapes(1.2, turn)
+        xs, ys, valid, _ = waypoints_of(draw_polylines([inner, outer]))
+        assert valid
+        assert ys[0] == pytest.approx(0.0, abs=0.08)            # 0.5 m: 아직 직선
+        assert ys[-1] > 0.5                                       # 2.0 m: 꼭짓점을 돌아 왼쪽
+        assert xs[-1] < 1.2 + 0.15                                # 꼭짓점 너머로 곧게 가지 않는다
+
+    def test_only_the_crossing_part_of_the_outer_tape(self):
+        # 꺾인 뒤 바깥 테이프만 차 앞을 가로지른다 (x ≈ 1.5). 중심선은 차 쪽으로 half 옮긴 x ≈ 1.1
+        crossing = [(1.5, -0.4), (1.5, 1.4)]
+        prior = (np.asarray(DISTS) * 0.0 + 1.0, np.linspace(-0.2, 1.0, len(DISTS)))   # 직전 경로: 왼쪽으로 가던 중
+        lines = TestSharpCornerAndCrossingTape._lines(draw_polylines([crossing]))
+        xs, ys, valid, n = waypoints_from_lines(lines, PARAMS, prior)
+        assert valid and n == 1
+        assert ys[0] == pytest.approx(0.0, abs=0.05) and xs[0] == pytest.approx(0.5, abs=0.05)  # 차에서 곧게
+        assert xs[-1] == pytest.approx(1.5 - LANE_WIDTH / 2.0, abs=0.08)                       # 테이프 앞 half
+        assert ys[-1] > 0.5                                                                      # 왼쪽으로
+
+    def test_broken_curved_tape_stays_one_line(self):
+        # 왼쪽으로 휘는 바깥 테이프가 중간에 끊겨 보인다 (그림자, 이음매). 예전에는 두 "선" 이 돼 조향이 풀렸다
+        r = 1.0 + LANE_WIDTH / 2.0
+        a = np.radians(np.linspace(-90.0, 0.0, 200))
+        tape = np.column_stack([r * np.cos(a), 1.0 + r * np.sin(a)])
+        ang = np.degrees(a)
+        img = draw_polylines([tape[ang < -45.0], tape[ang > -37.0]])
+        whole = waypoints_of(draw_polylines([tape]))
+        xs, ys, valid, n = waypoints_of(img)
+        assert valid and n == 1
+        assert np.asarray(ys) == pytest.approx(whole[1], abs=0.05)
+
+    def test_both_tapes_in_a_right_arc_point_right(self):
+        # CW 1916·1926: 오른쪽 코너에서 두 선 프레임의 먼 점이 왼쪽(+0.6~+0.9 m)에 찍혀 조향이 프레임마다 흔들렸다
+        r = 1.2
+        a = np.radians(np.linspace(0.0, 120.0, 300))
+        tapes = [np.column_stack([(r + s) * np.sin(a), -r + (r + s) * np.cos(a)]) for s in (LANE_WIDTH / 2, -LANE_WIDTH / 2)]
+        xs, ys, valid, n = waypoints_of(draw_polylines(tapes))
+        assert valid and n == 2
+        true_y = -(r - np.sqrt(np.maximum(r ** 2 - np.asarray(xs) ** 2, 0.0)))
+        assert np.all(np.diff(ys) < 0.0)                          # 갈수록 오른쪽
+        assert np.asarray(ys)[:3] == pytest.approx(true_y[:3], abs=0.08)
+
+    def test_real_corner_line_cut_in_two_is_still_one_line(self):
+        # 1210_1724 31.8 s 실차 코너 테이프(오른쪽 한 줄)를 가운데에서 15 cm 끊는다
+        line = np.load(SAMPLES / '1210_1724' / 'lane_line_corner.npy').astype(float)
+        params = LaneParams(**{**PARAMS.__dict__, 'lane_width_m': 1.17,
+                               'waypoint_dists_m': [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]})
+        order = np.argsort(line[:, 0])
+        line = line[order]
+        s = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+        mid = s[-1] / 2.0
+        img = draw_polylines([line[s < mid - 0.075], line[s > mid + 0.075]])
+        lines = TestSharpCornerAndCrossingTape._lines(img, params)
+        assert len(lines) == 1
+        cut = waypoints_from_lines(lines, params)
+        whole = waypoints_from_lines(TestSharpCornerAndCrossingTape._lines(draw_polylines([line]), params), params)
+        assert np.asarray(cut[1]) == pytest.approx(whole[1], abs=0.05)
+
+    @staticmethod
+    def _lines(img, params=PARAMS):
+        from perception.core.lane import _group_components
+        return _group_components(lane_mask(img, params), params)[:2]

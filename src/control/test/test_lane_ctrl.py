@@ -2,14 +2,18 @@
 import numpy as np
 import pytest
 
-from control.core.lane_ctrl import LaneCtrlParams, pure_pursuit, select_path
+import pathlib
+
+from control.core.lane_ctrl import LaneCtrlParams, flip_hold, pure_pursuit, select_path
 
 PARAMS = LaneCtrlParams(
     wheelbase=0.25, lookahead_m=1.0, max_steer_deg=20.0, speed=0.8, lost_hold_s=1.0,
-    lost_speed=0.4, use_model=True, model_timeout_s=0.2, max_model_dev_m=0.15)
+    lost_speed=0.4, use_model=True, model_timeout_s=0.2, max_model_dev_m=0.15,
+    flip_min_deg=10.0, flip_new_deg=2.0, flip_hold_frames=3)
 XS = np.array([0.5, 1.0, 1.5, 2.0])
 CLASSIC = (XS, np.zeros(4))
 MAX_STEER = np.radians(20.0)
+SAMPLES = pathlib.Path(__file__).parents[3] / 'data' / 'samples'
 
 
 def shifted(dy):
@@ -80,3 +84,37 @@ class TestPurePursuit:
     def test_steering_is_limited(self):
         assert self.steer([0.5, 1.0, 1.5, 2.0], lookahead=0.5) == pytest.approx(MAX_STEER)
         assert self.steer([-0.5, -1.0, -1.5, -2.0], lookahead=0.5) == pytest.approx(-MAX_STEER)
+
+
+class TestFlipHold:
+    """12/10 밤: 꺾는 중 반대쪽으로 튄 조향을 flip_hold_frames 프레임까지 거른다."""
+
+    def run(self, seq_deg):
+        last, held, out = 0.0, 0, []
+        for s in np.radians(seq_deg):
+            last, held = flip_hold(s, last, held, PARAMS)
+            out.append(np.degrees(last))
+        return np.array(out)
+
+    def test_single_flip_while_turning_is_held(self):
+        assert self.run([15, 15, -6, 15]) == pytest.approx([15, 15, 15, 15])
+
+    def test_lasting_flip_is_accepted_after_the_hold(self):
+        out = self.run([15, -8, -8, -8, -8, -8])
+        assert out[1:4] == pytest.approx([15, 15, 15]) and out[4] == pytest.approx(-8)
+
+    def test_straightening_on_the_same_side_is_not_held(self):
+        assert self.run([15, 6, 3, 0]) == pytest.approx([15, 6, 3, 0])
+
+    def test_small_angles_are_not_held(self):
+        assert self.run([8, -5, 1.5, -1]) == pytest.approx([8, -5, 1.5, -1])
+
+    def test_real_flip_from_1915(self):
+        # 1210_1915 10.34 s, CCW 카메라 구간 왼쪽 코너: +12.3° 다음 한 프레임만 −3.0° 로 뒤집혔다
+        rec = np.load(SAMPLES / '1210_1915' / 'lane_steer_flip.npz')
+        out = self.run(rec['steer_deg'])
+        i = int(np.argmin(rec['steer_deg']))
+        assert rec['steer_deg'][i] < 0.0 < rec['steer_deg'][i - 1]
+        assert out[i] == pytest.approx(rec['steer_deg'][i - 1])          # 거름
+        assert np.all(out[i + 1:] > 0.0)
+        assert np.sum(np.abs(out - rec['steer_deg']) > 1e-3) == 1        # 그 한 프레임만 바뀐다

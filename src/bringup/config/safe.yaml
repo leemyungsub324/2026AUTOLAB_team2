@@ -44,6 +44,12 @@ lane_detector:
     # 보이기 전의 점은 중심선을 차 쪽으로 늘려서 구한다. 2.5 m 에서도 가로 1 px 가 0.9 cm 라 충분하다.
     # 점 개수 7 은 그대로다 (모델 출력 14). 바꾸면 모델을 다시 학습한다.
     waypoint_dists_m: [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]
+    # 12/10 밤: 테이프를 끝에서 끝으로 이어진 점열로 맞춘다 (core/lane.py waypoints_from_lines).
+    # CCW 덕트 입구는 직선 끝에서 왼쪽 100~110° 로 각지게 꺾여, 꺾인 바깥 테이프가 카메라 앞을 가로지른다.
+    # 예전 y = f(x) 맞춤은 이걸 못 나타내 조향이 풀리거나 반대로 갔다 (1210_1915·1925)
+    voxel_m: 0.06             # 테이프 폭(5 cm)보다 조금 크게: 폭 방향 한 칸이라 점열이 지그재그하지 않는다. 크면 꺾인 곳이 뭉개진다
+    agree_tol_m: 0.35         # 두 테이프 중심선이 보인 곳에서 이만큼 벌어지면 하나만 쓴다. 차선 폭 p10~p90 1.03~1.25 의 반쯤
+    ambiguous_end_m: 0.3      # 앞을 가로지르는 테이프처럼 두 끝이 차에서 비슷하면 직전 경로로 방향을 정한다
 
 lane_model:
   ros__parameters:
@@ -234,6 +240,11 @@ lane_follow:
     use_model: true           # 모델 노드가 없으면 저절로 고전 경로만 쓴다
     model_timeout_s: 0.2
     max_model_dev_m: 0.15     # 모델과 고전 waypoint 가 이보다 벌어지면 고전을 쓴다
+    # 12/10 밤: 꺾는 중 반대쪽으로 튄 조향을 몇 프레임 거른다 (core/lane_ctrl.py flip_hold).
+    # 1210_1915 CCW 덕트 입구에서 +12° → −3°, +15° → −6° 로 뒤집혀 AEB. 1915~1926 기록에서 CW 정상 LANE 프레임의 0.5~1 % 를 거른다.
+    flip_min_deg: 10.0
+    flip_new_deg: 2.0
+    flip_hold_frames: 3       # /lane_state 약 30 Hz 로 0.1 초
 
 mode_manager:
   ros__parameters:
