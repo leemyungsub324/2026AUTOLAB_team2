@@ -44,6 +44,8 @@ lane_detector:
     # 보이기 전의 점은 중심선을 차 쪽으로 늘려서 구한다. 2.5 m 에서도 가로 1 px 가 0.9 cm 라 충분하다.
     # 점 개수 7 은 그대로다 (모델 출력 14). 바꾸면 모델을 다시 학습한다.
     waypoint_dists_m: [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]
+    # center: 두 선 가운데 (코스 방향을 모를 때). course:=cw|ccw 면 course_*.yaml 이 바깥 선으로 덮어쓴다 (core/lane.py _pick_side)
+    follow_side: center
 
 lane_model:
   ros__parameters:

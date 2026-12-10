@@ -10,7 +10,7 @@ import pytest
 from perception.core.camera import grid_size, ground_to_grid
 import pathlib
 
-from perception.core.lane import LaneParams, lane_mask, lane_waypoints, waypoints_from_lines
+from perception.core.lane import LaneParams, _pick_side, lane_mask, lane_waypoints, waypoints_from_lines
 
 pytestmark = pytest.mark.xfail(raises=NotImplementedError)
 
@@ -22,7 +22,7 @@ PARAMS = LaneParams(
     calib_file='', cam_height_m=0.18, cam_pitch_deg=6.0, cam_x_m=0.25,
     bev_x_range_m=[0.2, 4.0], bev_y_range_m=[-1.5, 1.5], bev_res_m=0.01,
     hsv_low=[20, 80, 80], hsv_high=[35, 255, 255], min_pixels=200,
-    lane_width_m=LANE_WIDTH, waypoint_dists_m=DISTS)
+    lane_width_m=LANE_WIDTH, waypoint_dists_m=DISTS, follow_side='center')
 BEV = (PARAMS.bev_x_range_m, PARAMS.bev_y_range_m, PARAMS.bev_res_m)
 WIDTH, HEIGHT = grid_size(*BEV)
 
@@ -171,3 +171,50 @@ class TestOneLineOffsetsAlongItsNormal:
         assert near.sum() >= 2
         # 예전(y 방향)은 0.585·cos 39° = 0.45 m 로 테이프에 붙었다
         assert np.asarray(dist) == pytest.approx(1.17 / 2.0, abs=0.05)
+
+
+def with_side(side, **kw):
+    return LaneParams(**{**PARAMS.__dict__, 'follow_side': side, **kw})
+
+
+class TestFollowSide:
+    """12/10 밤: course:=cw|ccw 면 바깥 선(CW 왼쪽, CCW 오른쪽)만 따라간다. 두 선 맞춤이 코너에서 틀렸다
+    (1210_1915·1925 CCW 덕트 입구 AEB, CW 1916·1926 코너 조향 흔들림)."""
+
+    def waypoints(self, img, side):
+        p = with_side(side)
+        return lane_waypoints(lane_mask(img, p), p)
+
+    @pytest.mark.parametrize('side, keep', [('left', 'right'), ('right', 'left')])
+    def test_follows_only_the_chosen_line(self, side, keep):
+        # 오른쪽으로 0.1 m 치우친 차선. 고른 쪽 선만 그린 것과 같은 답이어야 한다
+        both = self.waypoints(draw_bev(offset=-0.1, heading_deg=8.0), side)
+        alone = self.waypoints(draw_bev(offset=-0.1, heading_deg=8.0, **{keep: False}), 'center')
+        assert both[2] and both[3] == 2                  # 찾은 선 수는 그대로 2
+        assert np.asarray(both[1]) == pytest.approx(np.asarray(alone[1]), abs=1e-6)
+
+    def test_center_is_unchanged(self):
+        img = draw_bev(offset=0.1)
+        assert np.asarray(self.waypoints(img, 'center')[1]) == pytest.approx(np.asarray(waypoints_of(img)[1]))
+
+    def test_falls_back_when_the_chosen_line_is_not_seen(self):
+        img = draw_bev(right=False)                      # 오른쪽 선이 안 보인다
+        xs, ys, valid, n = self.waypoints(img, 'right')
+        assert valid and n == 1
+        assert np.asarray(ys) == pytest.approx(np.asarray(waypoints_of(img)[1]))
+
+    def test_unknown_side_is_an_error(self):
+        with pytest.raises(ValueError):
+            self.waypoints(draw_bev(), 'outer')
+
+    def test_real_corner_line_with_a_piece_beside_it(self):
+        # 1210_1724 31.8 s 실차 왼쪽 코너, 오른쪽(바깥) 테이프 한 줄. 1915 CCW 처럼 그 옆 0.4 m 에 다른 조각이
+        # "두 번째 선" 으로 잡혀도 right 면 바깥 선만 써서 한 줄일 때와 같은 경로가 나온다. center 는 끌려간다
+        line = np.load(SAMPLES / '1210_1724' / 'lane_line_corner.npy').astype(float)
+        piece = line + [0.0, 0.4]
+        kw = dict(lane_width_m=1.17, waypoint_dists_m=[1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5])
+        alone = waypoints_from_lines([line], with_side('center', **kw))
+        picked = waypoints_from_lines(_pick_side([piece, line], with_side('right', **kw)), with_side('right', **kw))
+        mixed = waypoints_from_lines([piece, line], with_side('center', **kw))
+        assert np.asarray(picked[1]) == pytest.approx(np.asarray(alone[1]), abs=1e-6)
+        assert np.max(np.abs(np.asarray(mixed[1]) - np.asarray(alone[1]))) > 0.2

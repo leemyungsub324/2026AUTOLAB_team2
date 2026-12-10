@@ -35,6 +35,7 @@ class LaneParams:
     min_pixels: int                # 한 선으로 인정할 최소 픽셀 수
     lane_width_m: float            # 좌우 테이프 중심 사이의 거리 (m). 트랙에서 실측
     waypoint_dists_m: List[float]  # waypoint 를 찍을 전방 거리들 (m). 오름차순
+    follow_side: str               # center: 두 선 가운데 | left | right: 그쪽 선이 보이면 그 선만 따라간다 (_pick_side)
 
 
 def lane_mask(bev, params):
@@ -113,7 +114,7 @@ def lane_waypoints(mask, params):
     1. 마스크 픽셀을 지면 좌표로 바꾼다. (grid_to_ground)
     2. 픽셀을 선으로 묶는다. 최대 두 개(왼쪽, 오른쪽). min_pixels 미만인 묶음은 버린다.
     3. 각 선을 y = f(x) 다항식으로 맞춘다. (전방 길이가 짧으면 1차, 길면 2차)
-    4. 중심선을 만든다.
+    4. 중심선을 만든다. follow_side 가 left/right 면 그쪽 선이 보일 때 그 선만 쓴다 (_pick_side).
        - 두 선이 다 보이면 두 선의 가운데.
        - 한 선만 보이면 그 선에서 lane_width_m / 2 만큼 차선 안쪽으로 옮긴다. 선의 법선 방향으로 옮긴다.
          왼쪽 선인지 오른쪽 선인지는 선이 차의 어느 쪽(y 부호)에 있는지로 정한다.
@@ -130,9 +131,40 @@ def lane_waypoints(mask, params):
         (xs, ys, valid, num_lines)
         xs, ys: waypoint_dists_m 과 길이가 같은 배열 (m). 가까운 점부터. 왼쪽이 y + 이다.
         valid: bool, 선을 하나라도 찾았는가
-        num_lines: int, 0, 1, 2. 0이면 valid=False 이고 xs, ys 는 빈 배열
+        num_lines: int, 0, 1, 2. 찾은 선 수 (follow_side 로 하나만 썼어도 찾은 수). 0이면 valid=False 이고 xs, ys 는 빈 배열
     """
-    return waypoints_from_lines(_group_components(mask, params)[:2], params)
+    lines = _group_components(mask, params)[:2]
+    xs, ys, valid, _ = waypoints_from_lines(_pick_side(lines, params), params)
+    return xs, ys, valid, len(lines)
+
+
+FOLLOW_SIDES = ('center', 'left', 'right')
+
+
+def _pick_side(lines, params):
+    """follow_side 가 left/right 면 그쪽 선 하나만 남긴다. 그쪽 선이 없으면 lines 그대로 (예전처럼).
+
+    12/10 밤: 코스 방향(course:=cw|ccw)을 알면 카메라 구간 코너는 모두 같은 쪽으로 꺾는다 (CW 오른쪽, CCW 왼쪽).
+    바깥 선(CW 왼쪽, CCW 오른쪽)만 따라가면 두 선 맞춤이 틀리는 프레임을 피한다.
+    - 1210_1915·1925 CCW 덕트 입구 코너: 한 선일 때 조향 +11~17° 였는데 두 번째 선이 잡히는 순간 4~9° 로 풀려 AEB.
+      그 "두 번째 선" 은 첫 선에서 −0.5~+0.4 m (진짜 안쪽 테이프면 1.17 m) 로, 끊긴 바깥 테이프 조각으로 보인다.
+    - CW 1916·1926 코너: 두 선 프레임의 2.5 m 점이 꺾는 반대쪽(+0.6~+0.9 m)에 찍혀 조향이 −3 ↔ −21° 로 흔들렸다.
+    어느 쪽 선인지는 한 선 처리와 같게, 선이 차에 가장 가까운 곳에서 y 부호로 정한다.
+    같은 쪽에 선이 둘이면 더 바깥(left 면 y 가 큰, right 면 y 가 작은) 선을 쓴다.
+    """
+    if params.follow_side not in FOLLOW_SIDES:
+        raise ValueError(f'follow_side 는 {FOLLOW_SIDES} 중 하나: {params.follow_side!r}')
+    if params.follow_side == 'center' or not lines:
+        return lines
+    near_y = []
+    for pts in lines:
+        f, lo = _line_func(pts, params)
+        near_y.append(float(f(lo)))
+    want = 1.0 if params.follow_side == 'left' else -1.0
+    match = [(y, pts) for y, pts in zip(near_y, lines) if np.sign(y) == want]
+    if not match:
+        return lines
+    return [max(match, key=lambda m: want * m[0])[1]]
 
 
 def _offset_along_normal(f, x, dist):

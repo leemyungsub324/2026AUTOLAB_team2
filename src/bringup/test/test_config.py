@@ -244,6 +244,22 @@ def test_course_files_only_set_course_inputs(course):
     assert legs[-2] == 0  # 마지막 구간 끝은 덕트 끝이라 꺾지 않는다
 
 
+@pytest.mark.parametrize('course, side', [('course_cw.yaml', 'left'), ('course_ccw.yaml', 'right')])
+def test_course_files_follow_the_outer_lane_line(course, side):
+    # stack.launch.py 가 코스 파일을 lane_detector 에도 넘긴다. 카메라 구간 코너는 모두 바퀴 방향으로 꺾으니
+    # 바깥 선은 CW 왼쪽, CCW 오른쪽이다 (core/lane.py _pick_side)
+    params = load(course)['lane_detector']['ros__parameters']
+    assert set(params) <= field_names(LaneParams)
+    assert params['follow_side'] == side
+    assert set(load(course)) == {'dwa_planner', 'lane_detector'}
+
+
+def test_follow_side_defaults_to_center():
+    from perception.core.lane import FOLLOW_SIDES
+    assert load('safe.yaml')['lane_detector']['ros__parameters']['follow_side'] == 'center'
+    assert {'center', 'left', 'right'} == set(FOLLOW_SIDES)
+
+
 def test_dwa_does_not_steer_wider_than_the_controllers():
     # dwa 가 고른 원호를 추종 노드가 ±max_steer_deg 로 자르면 다른 길로 간다
     dwa = load('safe.yaml')['dwa_planner']['ros__parameters']

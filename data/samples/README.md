@@ -43,7 +43,7 @@ python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스
 
 | 파일 | 내용 | 쓰는 테스트 |
 | --- | --- | --- |
-| `1210_1724/lane_line_corner.npy` | (N, 2) BEV 지면 점 x, y (m, 후륜축 기준). 31.8 s 왼쪽 코너에서 오른쪽 테이프 한 줄만 39° 기울어 보였다. `_group_components` 결과를 4개마다 1개 | `test_lane.py` (법선 방향으로 lane_width/2) |
+| `1210_1724/lane_line_corner.npy` | (N, 2) BEV 지면 점 x, y (m, 후륜축 기준). 31.8 s 왼쪽 코너에서 오른쪽 테이프 한 줄만 39° 기울어 보였다. `_group_components` 결과를 4개마다 1개 | `test_lane.py` (법선 방향으로 lane_width/2. 옆 0.4 m 조각이 있어도 follow_side 로 바깥 선만) |
 
 </details>
 
