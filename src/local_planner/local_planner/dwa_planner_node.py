@@ -19,7 +19,7 @@ from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Float32, String
 
 from local_planner.core import course as C
-from local_planner.core.dwa import DwaParams, plan_speed, select, speed_to_clearance
+from local_planner.core.dwa import DwaParams, plan_terms, select, smooth_plan, speed_to_clearance
 from local_planner.ros_utils import make_path
 from msgs.msg import LocalPath
 from perception.ros_utils import load_params, scan_to_numpy, spin_node
@@ -44,6 +44,7 @@ class DwaPlannerNode(Node):
         latest_scan = QoSProfile(depth=1, history=HistoryPolicy.KEEP_LAST, reliability=ReliabilityPolicy.BEST_EFFORT)
         self.create_subscription(LaserScan, '/scan_filtered', self.on_scan, latest_scan)
         self.n_scan = 0
+        self.v_prev, self.t_prev = None, None   # smooth_plan
         self.create_subscription(Odometry, '/odom', self.on_odom, qos_profile_sensor_data)
         self.create_subscription(String, '/mode', self.on_mode, 10)
         if self.course is not None and self.ip.yaw_source == 'imu':
@@ -98,7 +99,12 @@ class DwaPlannerNode(Node):
             goal = C.course_goal(self.mem, self.course, self.cp)
         r = select(ranges, angles, self.p, self.prev_steer, self.speed, goal=goal)
         corner = C.course_corner_ahead(self.mem, self.course, self.cp) if self.course is not None else None
-        v_plan = plan_speed(r, self.p, corner, self.speed or 0.0)   # 고속(fast)만. safe 는 inf
+        terms = plan_terms(r, self.p, corner, self.speed or 0.0)   # 고속(fast)만. safe 는 빈 dict → inf
+        raw = min(terms.values()) if terms else float('inf')
+        now = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        v_plan = smooth_plan(raw, self.v_prev, 0.0 if self.t_prev is None else now - self.t_prev, self.p)
+        self.v_prev, self.t_prev = (v_plan if r.valid else None), now
+        bind = min(terms, key=terms.get) if terms else '-'
         if r.valid:
             self.prev_steer = r.steer
             xs, ys = r.target[:1], r.target[1:2]
@@ -112,7 +118,7 @@ class DwaPlannerNode(Node):
             f'valid={r.valid} steer={np.degrees(r.steer):+.1f}deg free={r.free_len:.2f}m '
             f'mem={"on" if st.active else "off"} s={st.s:.2f} d={st.d:+.2f} psi={np.degrees(st.psi):+.0f}deg '
             f'k={st.k} goal={None if goal is None else np.round(goal, 2).tolist()} '
-            f'v_plan={v_plan:.2f} corner={None if corner is None else round(corner, 2)}')))
+            f'v_plan={v_plan:.2f} raw={raw:.2f} by={bind} corner={None if corner is None else round(corner, 2)}')))
 
 
 def main():

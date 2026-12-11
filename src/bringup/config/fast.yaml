@@ -66,6 +66,8 @@ dwa_planner:
     # 박스 옆은 GAP(gap_follow 1.5)이 맡는다
     clear_slow: 0.03
     clear_fast: 0.15
+    plan_rise: 3.5            # 12/11: = mode_manager max_accel. v_plan 이 프레임마다 1.0 ↔ 3.1 을 오가던 것 (TODO 3). 내릴 때는 바로
+    tail_credit: false        # 12/11: 2단 곡률 속도를 미루지 않는다 (core/dwa.py plan_terms). 시뮬 충돌 1 → 0
     follow_min_speed: 1.0     # = wall_follow (아래 test_config 가 본다)
     follow_max_speed: 4.0     # 12/10: 2.5 → 4.0
     follow_slow_dist: 0.5

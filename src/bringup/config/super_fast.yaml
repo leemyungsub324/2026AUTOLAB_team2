@@ -37,6 +37,7 @@ dwa_planner:
   ros__parameters:
     max_range: 6.0            # 위 3). 5 m/s 에서 설 거리 0.3 + 1.25 + 4.17 = 5.7 m + 여유 (test_config)
     follow_max_speed: 5.0     # = wall_follow.max_speed (test_config 가 본다). fast 4.0 × 1.25
+    plan_rise: 4.0            # = mode_manager max_accel (test_config 가 본다)
 
 mode_manager:
   ros__parameters:

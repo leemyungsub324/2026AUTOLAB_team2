@@ -276,6 +276,14 @@ def test_dwa_speed_map_matches_wall_follow(profile):
         assert value_in(profile, 'dwa_planner', mine) == value_in(profile, 'wall_follow', theirs), mine
 
 
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'super_fast.yaml', 'sim.yaml'])
+def test_plan_rise_is_the_car_acceleration(profile):
+    """dwa_planner plan_rise (계획 속도를 올리는 기울기)는 mode_manager max_accel 과 같게 둔다 (0 이면 끔).
+    더 크면 깜빡임이 다시 램프를 올리고, 작으면 차가 낼 수 있는 가속을 막는다."""
+    rise = value_in(profile, 'dwa_planner', 'plan_rise')
+    assert rise == 0.0 or rise == value_in(profile, 'mode_manager', 'max_accel')
+
+
 @pytest.mark.parametrize('profile', ['fast.yaml', 'super_fast.yaml'])
 @pytest.mark.parametrize('key', ['n_obstacle', 'n_clear', 'n_lane', 'n_walls', 'n_lane_lost', 'n_lane_zone'])
 def test_fast_mode_switch_within_015_s(key, profile):
