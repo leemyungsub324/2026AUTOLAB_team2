@@ -28,13 +28,18 @@
 
 wall_follow:
   ros__parameters:
-    max_speed: 4.0            # 12/10: 2.5 → 4.0 (= dwa follow_max_speed, mode_manager max_speed)
+    # 12/11: 4.0 → 3.0. 덕트 직선이 3~5 m 라 4.0 은 덕트 한 번에 약 0.3 s 이득뿐인데 (계산, 반시계 실측 길이),
+    #   검은 덕트는 빔이 없으면 2.6 m 앞을 벽으로 봐서 덕트 안 최고가 약 3 m/s (위 주석), 3 m 앞이 막혔을 때 설 수 있는 최고도
+    #   약 3.3 m/s (감속 3, 지연 0.25 s). 팀 core 시뮬 박스 없음 3번 × 2방향, tail_credit false 와 같이: 4.0 3/6 완주 → 3.0 5/6.
+    max_speed: 3.0            # = dwa follow_max_speed, mode_manager max_speed
     min_speed: 1.0            # 아래 slow/fast_dist 와 함께 앞 벽 감속은 사실상 끈다. 감속은 ttc_cap_s 가 맡는다
     slow_dist: 0.5
     fast_dist: 1.0
-    # 12/10: 옆 가속도 3 m/s² 안 (super_fast 와 같은 표). v 최대 = sqrt(3 × wheelbase / tan(조향)): 3° → 4.5, 6° → 3.0, 10° → 2.4
-    steer_breaks_deg: [3.0, 6.0, 10.0, 20.0]
-    speeds: [4.0, 3.0, 2.5, 1.5, 1.0]   # 3° 미만 / 3~6° / 6~10° / 10~20° / 20° 이상
+    # 12/11: 표를 옆 가속도 3 m/s² 의 곡률 속도로. v 최대 = sqrt(3 × wheelbase / tan(조향)) 를 각 구간의 큰 쪽 끝에서 잰다:
+    #   6° → 3.04, 10° → 2.34, 14° → 1.97, 17° → 1.78, 20° → 1.63, 21° → 1.59.
+    #   예전 표는 10~20° 를 1.5, 20° 이상을 1.0 으로 묶어 코너에서 0.1~0.6 m/s 를 버렸고, 6~10° 의 2.5 는 10° 끝(2.34)을 넘었다.
+    steer_breaks_deg: [6.0, 10.0, 14.0, 17.0, 20.0]
+    speeds: [3.0, 2.3, 1.95, 1.75, 1.6, 1.55]  # 6° 미만 / 6~10 / 10~14 / 14~17 / 17~20 / 20° 이상
     lost_speed: 0.5           # planner:=dwa 면 launch 가 0.0 으로 덮어쓴다 (막히면 선다)
 
 gap_follow:
@@ -69,7 +74,7 @@ dwa_planner:
     plan_rise: 3.5            # 12/11: = mode_manager max_accel. v_plan 이 프레임마다 1.0 ↔ 3.1 을 오가던 것 (TODO 3). 내릴 때는 바로
     tail_credit: false        # 12/11: 2단 곡률 속도를 미루지 않는다 (core/dwa.py plan_terms). 시뮬 충돌 1 → 0
     follow_min_speed: 1.0     # = wall_follow (아래 test_config 가 본다)
-    follow_max_speed: 4.0     # 12/10: 2.5 → 4.0
+    follow_max_speed: 3.0     # 12/11: 4.0 → 3.0 (위 wall_follow)
     follow_slow_dist: 0.5
     follow_fast_dist: 1.0
 
@@ -93,7 +98,7 @@ lane_follow:
 
 mode_manager:
   ros__parameters:
-    max_speed: 4.0            # 어떤 제어기든 이 값을 넘지 못한다. 12/10: 2.5 → 4.0
+    max_speed: 3.0            # 어떤 제어기든 이 값을 넘지 못한다. 12/10: 2.5 → 4.0, 12/11: 3.0 (위 wall_follow)
     lane_max_speed: 2.0       # 12/9: 카메라 구간(/mode LANE) 상한. WALL 2.5 에서 넘어와도 바로 이 값. lane_follow.speed 를 올리면 같이 올린다
     # 1726: 4.0 에서 0.5 s 만에 0 → 2.5 m/s (VESC 가 따라왔지만 바퀴가 헛돌 수 있다).
     # 12/10: 3.0 → 3.5. 1210_1718~1742 자율 WALL 에서 이 램프가 시간의 34~44 % 동안 속도를 막았다 (GAP 0.9 → WALL 2.2 를
