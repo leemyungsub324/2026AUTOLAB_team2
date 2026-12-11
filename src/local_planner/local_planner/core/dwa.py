@@ -87,6 +87,8 @@ class DwaParams:
     clear_slow: float  # m, 고른 길 1단의 최소 여유가 이 이하면 follow_min_speed. clear_fast 와 같으면 끔
     clear_fast: float  # m, 이 이상이면 follow_max_speed
     plan_rise: float  # m/s², 계획 속도를 올릴 때 이 기울기까지만 (smooth_plan). 0 이면 끔
+    tail_gentlest: bool  # True: 2단 곡률 속도를 고른 2단이 아니라 끝까지 안 막히는 2단 중 가장 완만한 것으로 본다 (12/12)
+    tail_credit_clear: float  # m, tail_credit 은 고른 1단 최소 여유가 이 이상일 때만 (좁은 S 자에서는 지금 맞춘다). 0 = 늘
     tail_credit: bool  # True: 2단 곡률 속도까지 1단 길이 안에서 줄이면 된다고 본다 (12/10). False: 지금 바로 맞춘다 (12/11)
     # 추종 노드(wall_follow)의 speed_from_front 값. 계획 속도를 /path_dwa 의 clearance 로 바꿔 보낼 때 쓴다 (test_config 가 같은지 본다)
     follow_min_speed: float
@@ -113,6 +115,7 @@ class DwaResult:
     tail_steer: float = 0.0  # rad, 고른 길의 2단 조향 (속도 계획)
     horizon: float = 0.0  # m, 이번에 쓴 horizon
     stem_clear: float = float('inf')  # m, 고른 길 1단(지연+commit)의 최소 여유
+    tail_gentle: float = 0.0  # rad, 고른 1단 뒤 끝까지 안 막히는 2단 중 가장 완만한 조향 (없으면 tail_steer)
 
 
 # ---------------------------------------------------------------- 기하
@@ -322,9 +325,10 @@ def plan_terms(r, p, corner_dist=None, speed=0.0):
     def curve_speed(steer):
         k = abs(steer_to_kappa(steer, p.wheelbase))
         return float('inf') if k < 1e-6 else float(np.sqrt(a / k))
-    brake_len = max(p.commit_dist - max(float(speed or 0.0), 0.0) * p.latency, 0.0) if p.tail_credit else 0.0
+    brake_len = max(p.commit_dist - max(float(speed or 0.0), 0.0) * p.latency, 0.0) if (p.tail_credit and r.stem_clear >= p.tail_credit_clear) else 0.0
     out = {'curve': curve_speed(r.steer),
-           'tail': float(np.sqrt(curve_speed(r.tail_steer) ** 2 + 2.0 * b * brake_len)),
+           'tail': float(np.sqrt(curve_speed(r.tail_gentle if p.tail_gentlest else r.tail_steer) ** 2
+                                 + 2.0 * b * brake_len)),
            'stop': stop_speed(r.free_len, p)}
     if p.clear_fast > p.clear_slow:
         out['clear'] = float(np.interp(r.stem_clear, [p.clear_slow, p.clear_fast],
@@ -397,6 +401,7 @@ def select(ranges, angles, p, prev_steer=0.0, speed=None, extra_points=None, goa
     branches = steer_candidates(p.n_branch, p_tail)
     branch_len = max(p.horizon - p.commit_dist, p.step)
     tail_steers = np.zeros(len(steers))
+    tail_gentle = np.full(len(steers), np.nan)
     stem_clears = np.full(len(steers), np.inf)
     scores = np.full(len(steers), -np.inf)
     free = np.zeros(len(steers))
@@ -416,6 +421,8 @@ def select(ranges, angles, p, prev_steer=0.0, speed=None, extra_points=None, goa
                 c_tail = clearance_along(tail, pts, p, field)
                 t_free = free_length(c_tail, p.step)
                 ratio = t_free / branch_len
+                if ratio >= 1.0 and not (abs(d2) >= abs(tail_gentle[k])):
+                    tail_gentle[k] = d2
                 end = tail[min(len(tail) - 1, max(0, int(round(t_free / p.step)) - 1))]
                 # 조향을 크게 주면 horizon 안에서 U 자로 말린다 (21° 로 1.8 m = 123°). 뒤를 향한 끝은 넓은 곳(움푹한 곳)을
                 # 보고 트였다고 착각하니, 끝 방향이 max_end_heading_deg 를 넘으면 트인 거리를 주지 않는다 (12/7).
@@ -447,7 +454,8 @@ def select(ranges, angles, p, prev_steer=0.0, speed=None, extra_points=None, goa
     valid = bool(free[k] >= p.min_free)
     tgt = arc(0.0, 0.0, 0.0, steer_to_kappa(steer, p.wheelbase), p.target_dist, p.target_dist)[-1, :2]
     return DwaResult(valid, steer, float(free[k]), clearance, tgt, steers, scores, paths, pts,
-                     float(tail_steers[k]), float(p.horizon), float(stem_clears[k]))
+                     float(tail_steers[k]), float(p.horizon), float(stem_clears[k]),
+                     float(tail_gentle[k]) if np.isfinite(tail_gentle[k]) else float(tail_steers[k]))
 
 
 def plan_dwa(ranges, angles, p, prev_steer=0.0, speed=None, extra_points=None, goal=None):
