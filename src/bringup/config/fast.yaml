@@ -32,7 +32,10 @@ wall_follow:
     #   검은 덕트는 빔이 없으면 2.6 m 앞을 벽으로 봐서 덕트 안 최고가 약 3 m/s (위 주석), 3 m 앞이 막혔을 때 설 수 있는 최고도
     #   약 3.3 m/s (감속 3, 지연 0.25 s). 팀 core 시뮬 박스 없음 3번 × 2방향, tail_credit false 와 같이: 4.0 3/6 완주 → 3.0 5/6.
     max_speed: 3.0            # = dwa follow_max_speed, mode_manager max_speed
-    min_speed: 1.0            # 아래 slow/fast_dist 와 함께 앞 벽 감속은 사실상 끈다. 감속은 ttc_cap_s 가 맡는다
+    # 12/11: 1.0 → 0.6 (gap_follow, dwa follow_min_speed 도). planner:=dwa 면 이 값이 DWA 가 보낼 수 있는 가장 낮은 계획 속도다
+    #   (speed_to_clearance 는 이 아래를 표현 못 한다). 1.0 이면 박스 옆·막히기 직전에도 1.0 으로 가다 DWA 가 길이 없다고 할 때
+    #   지연 동안 박았다 (팀 core 시뮬 박스 3개: 충돌 2). 앞 벽 감속은 여전히 DWA 설 거리와 ttc_cap 이 맡는다.
+    min_speed: 0.6
     slow_dist: 0.5
     fast_dist: 1.0
     # 12/11: 표를 옆 가속도 3 m/s² 의 곡률 속도로. v 최대 = sqrt(3 × wheelbase / tan(조향)) 를 각 구간의 큰 쪽 끝에서 잰다:
@@ -50,7 +53,7 @@ gap_follow:
     #   (1210_1513·1517 리플레이 GAP: DWA 계획 평균 1.8~2.4 인데 추종 0.98~1.13). 박스 옆 감속은 DWA 가 맡는다:
     #   고른 원호 곡률, 설 거리, 1단 최소 여유(clear_slow~clear_fast), 그리고 mode_manager ttc_cap. test_config 가 같은지 본다.
     max_speed: 3.0
-    min_speed: 1.0
+    min_speed: 0.6
     slow_dist: 0.5
     fast_dist: 1.0
     steer_breaks_deg: [6.0, 10.0, 14.0, 17.0, 20.0]
@@ -79,7 +82,7 @@ dwa_planner:
     clear_fast: 0.15
     plan_rise: 3.5            # 12/11: = mode_manager max_accel. v_plan 이 프레임마다 1.0 ↔ 3.1 을 오가던 것 (TODO 3). 내릴 때는 바로
     tail_credit: false        # 12/11: 2단 곡률 속도를 미루지 않는다 (core/dwa.py plan_terms). 시뮬 충돌 1 → 0
-    follow_min_speed: 1.0     # = wall_follow (아래 test_config 가 본다)
+    follow_min_speed: 0.6     # = wall_follow (아래 test_config 가 본다). 12/11: 1.0 → 0.6
     follow_max_speed: 3.0     # 12/11: 4.0 → 3.0 (위 wall_follow)
     follow_slow_dist: 0.5
     follow_fast_dist: 1.0
