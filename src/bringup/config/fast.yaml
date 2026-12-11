@@ -44,11 +44,17 @@ wall_follow:
 
 gap_follow:
   ros__parameters:
-    max_speed: 1.5            # 박스 옆. 1726·1727 박스 구간은 1.0 m/s 에서도 0.26 m 로 지났다
-    min_speed: 0.8
+    # 12/11 (TODO week15 2): wall_follow 와 같게. planner:=dwa 면 WALL·GAP 모두 /path_dwa 를 따라가는데, DWA 는 계획 속도를
+    #   wall_follow 의 clearance → 속도 규칙에 맞춰 보낸다 (speed_to_clearance). 예전 값(최고 1.5, 최저 0.8)으로 읽으면
+    #   박스만 보이면 1.5 이하로 묶이고 같은 clearance 가 더 낮은 속도로 읽혀 0.8~1.1 m/s 로 떨어졌다
+    #   (1210_1513·1517 리플레이 GAP: DWA 계획 평균 1.8~2.4 인데 추종 0.98~1.13). 박스 옆 감속은 DWA 가 맡는다:
+    #   고른 원호 곡률, 설 거리, 1단 최소 여유(clear_slow~clear_fast), 그리고 mode_manager ttc_cap. test_config 가 같은지 본다.
+    max_speed: 3.0
+    min_speed: 1.0
     slow_dist: 0.5
     fast_dist: 1.0
-    speeds: [1.5, 1.2, 1.0]
+    steer_breaks_deg: [6.0, 10.0, 14.0, 17.0, 20.0]
+    speeds: [3.0, 2.3, 1.95, 1.75, 1.6, 1.55]
 
 dwa_planner:
   ros__parameters:

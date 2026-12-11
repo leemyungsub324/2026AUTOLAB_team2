@@ -33,6 +33,13 @@ wall_follow:
     steer_breaks_deg: [3.0, 6.0, 10.0, 20.0]
     speeds: [5.0, 3.75, 3.1, 1.9, 1.25]   # 3° 미만 / 3~6° / 6~10° / 10~20° / 20° 이상
 
+gap_follow:
+  ros__parameters:
+    # 12/11: planner:=dwa 면 wall_follow 와 같아야 DWA 계획 속도가 그대로 난다 (fast.yaml gap_follow, test_config)
+    max_speed: 5.0
+    steer_breaks_deg: [3.0, 6.0, 10.0, 20.0]
+    speeds: [5.0, 3.75, 3.1, 1.9, 1.25]
+
 dwa_planner:
   ros__parameters:
     max_range: 6.0            # 위 3). 5 m/s 에서 설 거리 0.3 + 1.25 + 4.17 = 5.7 m + 여유 (test_config)
