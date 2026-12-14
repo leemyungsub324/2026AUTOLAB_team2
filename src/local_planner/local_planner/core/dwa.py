@@ -86,6 +86,10 @@ class DwaParams:
     corner_radius: float  # m, 코스 기억의 큰 코너를 돌 반지름. 코너 속도 = sqrt(max_lat_accel × 반지름)
     clear_slow: float  # m, 고른 길 1단의 최소 여유가 이 이하면 follow_min_speed. clear_fast 와 같으면 끔
     clear_fast: float  # m, 이 이상이면 follow_max_speed
+    plan_rise: float  # m/s², 계획 속도를 올릴 때 이 기울기까지만 (smooth_plan). 0 이면 끔
+    tail_gentlest: bool  # True: 2단 곡률 속도를 고른 2단이 아니라 끝까지 안 막히는 2단 중 가장 완만한 것으로 본다 (12/12)
+    tail_credit_clear: float  # m, tail_credit 은 고른 1단 최소 여유가 이 이상일 때만 (좁은 S 자에서는 지금 맞춘다). 0 = 늘
+    tail_credit: bool  # True: 2단 곡률 속도까지 1단 길이 안에서 줄이면 된다고 본다 (12/10). False: 지금 바로 맞춘다 (12/11)
     # 추종 노드(wall_follow)의 speed_from_front 값. 계획 속도를 /path_dwa 의 clearance 로 바꿔 보낼 때 쓴다 (test_config 가 같은지 본다)
     follow_min_speed: float
     follow_max_speed: float
@@ -111,6 +115,7 @@ class DwaResult:
     tail_steer: float = 0.0  # rad, 고른 길의 2단 조향 (속도 계획)
     horizon: float = 0.0  # m, 이번에 쓴 horizon
     stem_clear: float = float('inf')  # m, 고른 길 1단(지연+commit)의 최소 여유
+    tail_gentle: float = 0.0  # rad, 고른 1단 뒤 끝까지 안 막히는 2단 중 가장 완만한 조향 (없으면 tail_steer)
 
 
 # ---------------------------------------------------------------- 기하
@@ -293,8 +298,11 @@ def stop_speed(dist, p):
     return float(-a * t + np.sqrt((a * t) ** 2 + 2.0 * a * d))   # v t + v²/(2a) = d 의 양의 해
 
 
-def plan_speed(r, p, corner_dist=None, speed=0.0):
-    """고른 길로 낼 속도 상한 (m/s). 끄면 inf.
+def plan_terms(r, p, corner_dist=None, speed=0.0):
+    """고른 길로 낼 속도 상한을 항목별로 (m/s). 끄면 빈 dict. plan_speed 는 이 중 가장 작은 값이다.
+
+    항목 이름: curve(1단 곡률), tail(2단 곡률), stop(설 거리), clear(좁은 틈), corner(코스 기억 코너).
+    /dwa_state 에 어느 항이 속도를 정했는지 내서 깜빡임 원인을 나눈다 (TODO week15 3).
 
     1. 고른 길의 곡률. 1단: v <= sqrt(max_lat_accel / 곡률).
        2단: 2단 시작까지 남은 1단 길이에서 brake_decel 로 줄여 2단 곡률 속도가 되게.
@@ -302,29 +310,51 @@ def plan_speed(r, p, corner_dist=None, speed=0.0):
        2단을 아예 안 보면 다음 스캔도 또 미뤄서(지평선이 차와 같이 간다) 1단이 막혀서야 줄였다
        (시뮬 2.0 m/s, S자 굽이 충돌). 12/10 전에는 2단도 지금 바로 그 속도로 줄였는데, 덕트 직선에서 2단이 21° 로
        꺾이기만 해도 1.59 m/s 에 묶였다 (1210_1513 덕트 스캔의 10 %). 진짜 코너는 4(코스 기억)와 2(설 거리)가 잡는다.
+       tail_credit 이 False 면 줄일 거리를 주지 않는다 (12/11). 팀 설정 + 가감속·미끄러짐 시뮬(박스 없음, 3번 × 2방향)에서
+       줄일 거리를 주면 3/6 완주(충돌 1), 안 주면 5/6 (충돌 0, 최고 3.0). 거리를 주면 다음 스캔도 또 주므로 결국 미룬다.
     2. 고른 길의 막히지 않은 길이 안에 설 수 있게.
     3. 좁은 틈: 1단 최소 여유를 clear_slow~clear_fast 사이에서 속도로 보간 (박스 옆을 빠르게 스치지 않게).
     4. corner_dist (코스 기억의 다음 큰 코너 꼭짓점까지): 코너 속도까지 그 앞에서 줄일 수 있게.
        라이다는 max_range 안만 보니 빠를 때 코너를 일찍 아는 것은 코스 기억뿐이다.
     """
     if not fast_on(p):
-        return float('inf')
+        return {}
     p = speed_limited(p, speed)[0]
     a, b = p.max_lat_accel, p.brake_decel
 
     def curve_speed(steer):
         k = abs(steer_to_kappa(steer, p.wheelbase))
         return float('inf') if k < 1e-6 else float(np.sqrt(a / k))
-    brake_len = max(p.commit_dist - max(float(speed or 0.0), 0.0) * p.latency, 0.0)
-    tail = float(np.sqrt(curve_speed(r.tail_steer) ** 2 + 2.0 * b * brake_len))
-    v = min(curve_speed(r.steer), tail, stop_speed(r.free_len, p))
+    brake_len = max(p.commit_dist - max(float(speed or 0.0), 0.0) * p.latency, 0.0) if (p.tail_credit and r.stem_clear >= p.tail_credit_clear) else 0.0
+    out = {'curve': curve_speed(r.steer),
+           'tail': float(np.sqrt(curve_speed(r.tail_gentle if p.tail_gentlest else r.tail_steer) ** 2
+                                 + 2.0 * b * brake_len)),
+           'stop': stop_speed(r.free_len, p)}
     if p.clear_fast > p.clear_slow:
-        v = min(v, float(np.interp(r.stem_clear, [p.clear_slow, p.clear_fast],
-                                   [p.follow_min_speed, p.follow_max_speed])))
+        out['clear'] = float(np.interp(r.stem_clear, [p.clear_slow, p.clear_fast],
+                                       [p.follow_min_speed, p.follow_max_speed]))
     if corner_dist is not None and np.isfinite(corner_dist):
         d = max(corner_dist - p.corner_radius, 0.0)   # 꼭짓점보다 반지름만큼 앞에서 꺾기 시작한다
-        v = min(v, float(np.sqrt(a * p.corner_radius + 2.0 * b * d)))
-    return v
+        out['corner'] = float(np.sqrt(a * p.corner_radius + 2.0 * b * d))
+    return out
+
+
+def plan_speed(r, p, corner_dist=None, speed=0.0):
+    """고른 길로 낼 속도 상한 (m/s). plan_terms 의 최솟값. 끄면 inf."""
+    t = plan_terms(r, p, corner_dist, speed)
+    return min(t.values()) if t else float('inf')
+
+
+def smooth_plan(v, v_prev, dt, p):
+    """계획 속도를 올릴 때만 plan_rise (m/s²) 로 천천히, 내릴 때는 바로.
+
+    1916 53.0~53.7 s: v_plan 이 프레임마다 1.0 ↔ 3.1 을 오갔다. 높은 프레임마다 mode_manager 가속 램프가 다시 올라
+    실제 감속이 약 0.5 s 늦었다. plan_rise 를 차의 가속 한계(mode_manager max_accel)와 같게 두면 차가 실제로 낼 수 있는
+    가속은 그대로이고, 한 프레임짜리 높은 값만 걸러진다. 0 이면 끈다. v_prev 가 없거나 inf 면 그대로.
+    """
+    if p.plan_rise <= 0.0 or v_prev is None or not np.isfinite(v_prev) or not np.isfinite(v) or v <= v_prev:
+        return float(v)
+    return float(min(v, v_prev + p.plan_rise * max(dt, 0.0)))
 
 
 def speed_to_clearance(v, clearance, p):
@@ -371,6 +401,7 @@ def select(ranges, angles, p, prev_steer=0.0, speed=None, extra_points=None, goa
     branches = steer_candidates(p.n_branch, p_tail)
     branch_len = max(p.horizon - p.commit_dist, p.step)
     tail_steers = np.zeros(len(steers))
+    tail_gentle = np.full(len(steers), np.nan)
     stem_clears = np.full(len(steers), np.inf)
     scores = np.full(len(steers), -np.inf)
     free = np.zeros(len(steers))
@@ -390,6 +421,8 @@ def select(ranges, angles, p, prev_steer=0.0, speed=None, extra_points=None, goa
                 c_tail = clearance_along(tail, pts, p, field)
                 t_free = free_length(c_tail, p.step)
                 ratio = t_free / branch_len
+                if ratio >= 1.0 and not (abs(d2) >= abs(tail_gentle[k])):
+                    tail_gentle[k] = d2
                 end = tail[min(len(tail) - 1, max(0, int(round(t_free / p.step)) - 1))]
                 # 조향을 크게 주면 horizon 안에서 U 자로 말린다 (21° 로 1.8 m = 123°). 뒤를 향한 끝은 넓은 곳(움푹한 곳)을
                 # 보고 트였다고 착각하니, 끝 방향이 max_end_heading_deg 를 넘으면 트인 거리를 주지 않는다 (12/7).
@@ -421,7 +454,8 @@ def select(ranges, angles, p, prev_steer=0.0, speed=None, extra_points=None, goa
     valid = bool(free[k] >= p.min_free)
     tgt = arc(0.0, 0.0, 0.0, steer_to_kappa(steer, p.wheelbase), p.target_dist, p.target_dist)[-1, :2]
     return DwaResult(valid, steer, float(free[k]), clearance, tgt, steers, scores, paths, pts,
-                     float(tail_steers[k]), float(p.horizon), float(stem_clears[k]))
+                     float(tail_steers[k]), float(p.horizon), float(stem_clears[k]),
+                     float(tail_gentle[k]) if np.isfinite(tail_gentle[k]) else float(tail_steers[k]))
 
 
 def plan_dwa(ranges, angles, p, prev_steer=0.0, speed=None, extra_points=None, goal=None):

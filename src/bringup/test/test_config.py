@@ -277,6 +277,23 @@ def test_dwa_speed_map_matches_wall_follow(profile):
 
 
 @pytest.mark.parametrize('profile', ['fast.yaml', 'super_fast.yaml'])
+def test_gap_follow_reads_dwa_speed_like_wall_follow(profile):
+    """고속(max_lat_accel > 0)이면 DWA 가 계획 속도를 wall_follow 규칙의 clearance 로 보낸다. GAP 에서 따라가는
+    gap_follow 도 같은 규칙·같은 조향 표여야 그 속도가 난다 (12/11, 예전 값은 박스 옆을 0.8~1.1 m/s 로 묶었다)."""
+    assert value_in(profile, 'dwa_planner', 'max_lat_accel') > 0.0
+    for key in ('min_speed', 'max_speed', 'slow_dist', 'fast_dist', 'steer_breaks_deg', 'speeds'):
+        assert value_in(profile, 'gap_follow', key) == value_in(profile, 'wall_follow', key), key
+
+
+@pytest.mark.parametrize('profile', ['safe.yaml', 'fast.yaml', 'super_fast.yaml', 'sim.yaml'])
+def test_plan_rise_is_the_car_acceleration(profile):
+    """dwa_planner plan_rise (계획 속도를 올리는 기울기)는 mode_manager max_accel 과 같게 둔다 (0 이면 끔).
+    더 크면 깜빡임이 다시 램프를 올리고, 작으면 차가 낼 수 있는 가속을 막는다."""
+    rise = value_in(profile, 'dwa_planner', 'plan_rise')
+    assert rise == 0.0 or rise == value_in(profile, 'mode_manager', 'max_accel')
+
+
+@pytest.mark.parametrize('profile', ['fast.yaml', 'super_fast.yaml'])
 @pytest.mark.parametrize('key', ['n_obstacle', 'n_clear', 'n_lane', 'n_walls', 'n_lane_lost', 'n_lane_zone'])
 def test_fast_mode_switch_within_015_s(key, profile):
     # fast 는 3 m/s 까지 달린다. 0.15초면 0.45 m. 폭 1.2 m 차선에서 그보다 늦게 모드를 바꾸면 늦다 (12/8).

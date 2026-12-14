@@ -12,8 +12,8 @@ import yaml
 
 from dataclasses import replace
 
-from local_planner.core.dwa import (DwaParams, arc, plan_dwa, plan_speed, scan_points, select, speed_limited,
-                                    speed_to_clearance, steer_candidates, steer_to_kappa, stop_speed)
+from local_planner.core.dwa import (DwaParams, arc, plan_dwa, plan_speed, plan_terms, scan_points, select, smooth_plan,
+                                    speed_limited, speed_to_clearance, steer_candidates, steer_to_kappa, stop_speed)
 from perception.core.synth import beam_angles, box, corridor, raycast, to_car_frame
 
 REPO = pathlib.Path(__file__).parents[3]
@@ -175,20 +175,80 @@ class TestFast:
     def test_tail_curve_leaves_room_to_brake_on_the_first_stage(self):
         # 12/10: 2단 곡률은 "1단 길이(지연 동안 간 거리 뺌) 안에 그 속도까지 줄일 수 있게" 로 본다.
         # 1203_1726 폭 1 m 덕트 직선을 1.5 m/s 로 보고, 2단만 21° 로 꺾었다고 바꿔 넣는다.
-        r = replace(select(*sample('1203_1726/scan_duct_fast.npy'), FAST, speed=1.5),
-                    steer=0.0, tail_steer=np.radians(21.0))
-        p1 = speed_limited(FAST, 1.5)[0]
-        curve = np.sqrt(FAST.max_lat_accel / steer_to_kappa(np.radians(21.0), FAST.wheelbase))
-        brake = p1.commit_dist - 1.5 * FAST.latency
-        tail = np.sqrt(curve ** 2 + 2 * FAST.brake_decel * brake)
-        v = plan_speed(r, FAST, None, 1.5)
+        # 12/11 부터 fast 는 tail_credit=False (아래 테스트). 이 규칙은 tail_credit=True 일 때다.
+        fc = replace(FAST, tail_credit=True, tail_credit_clear=0.0)
+        r = replace(select(*sample('1203_1726/scan_duct_fast.npy'), fc, speed=1.5),
+                    steer=0.0, tail_steer=np.radians(21.0), tail_gentle=np.radians(21.0))
+        p1 = speed_limited(fc, 1.5)[0]
+        curve = np.sqrt(fc.max_lat_accel / steer_to_kappa(np.radians(21.0), fc.wheelbase))
+        brake = p1.commit_dist - 1.5 * fc.latency
+        tail = np.sqrt(curve ** 2 + 2 * fc.brake_decel * brake)
+        v = plan_speed(r, fc, None, 1.5)
         assert v > curve + 0.3                      # 예전에는 1.59 에 묶였다
         assert v <= tail + 1e-9                     # 그래도 1단 안에 줄일 수 있는 속도까지만
+
+    def test_tail_curve_is_matched_now_without_credit(self):
+        # 12/11: 줄일 거리를 주면 다음 스캔도 또 줘서 결국 미룬다 (시뮬 S자 굽이 충돌). tail_credit=False 면 바로 맞춘다.
+        # 12/12 fast 는 1단 여유가 tail_credit_clear 이상일 때만 준다 (TestPlanTerms.test_tail_credit_only_with_room)
+        fs = replace(FAST, tail_credit=False)
+        r = replace(select(*sample('1203_1726/scan_duct_fast.npy'), fs, speed=1.5),
+                    steer=0.0, tail_steer=np.radians(21.0), tail_gentle=np.radians(21.0))
+        curve = np.sqrt(fs.max_lat_accel / steer_to_kappa(np.radians(21.0), fs.wheelbase))
+        assert plan_speed(r, fs, None, 1.5) <= curve + 1e-9
+        assert plan_terms(r, fs, None, 1.5)['tail'] == pytest.approx(curve)
 
     def test_tail_curve_is_immediate_when_the_first_stage_is_used_up_by_latency(self):
         # 지연 동안 1단을 다 가 버리면 줄일 거리가 없다 → 예전처럼 2단 곡률 속도 그대로
         p = replace(FAST, commit_time=0.0, commit_dist=0.3)
         r = replace(select(*sample('1203_1726/scan_duct_fast.npy'), p, speed=2.0),
-                    steer=0.0, tail_steer=np.radians(21.0))
+                    steer=0.0, tail_steer=np.radians(21.0), tail_gentle=np.radians(21.0))
         curve = np.sqrt(p.max_lat_accel / steer_to_kappa(np.radians(21.0), p.wheelbase))
         assert plan_speed(r, p, None, 2.0) <= curve + 1e-9
+
+
+class TestPlanTerms:
+    """12/11: plan_speed 를 항목별로 나눠 /dwa_state 에 원인을 내고, 올릴 때만 천천히 (TODO week15 3)."""
+
+    def test_terms_min_is_plan_speed(self):
+        r = select(*sample('1201_2024/scan_01655.npy'), FAST, speed=2.0)
+        t = plan_terms(r, FAST, 1.5, 2.0)
+        assert set(t) >= {'curve', 'tail', 'stop', 'clear', 'corner'}
+        assert min(t.values()) == pytest.approx(plan_speed(r, FAST, 1.5, 2.0))
+        assert plan_terms(r, P, 1.5, 2.0) == {}            # safe 는 꺼짐
+
+    def test_smooth_plan_rises_slowly_and_falls_at_once(self):
+        dt = 0.05
+        assert smooth_plan(3.1, 1.0, dt, FAST) == pytest.approx(1.0 + FAST.plan_rise * dt)
+        assert smooth_plan(1.0, 3.1, dt, FAST) == 1.0
+        assert smooth_plan(3.1, None, dt, FAST) == 3.1
+        assert smooth_plan(3.1, 1.0, dt, P) == 3.1          # safe 는 꺼짐
+
+    def test_tail_gentle_is_free_and_gentler(self):
+        # 12/12: 끝까지 안 막히는 2단 중 가장 완만한 조향. 점수로 고른 2단보다 덜 꺾고, 그 2단도 끝까지 안 막힌다
+        for name in ('1201_2024/scan_01655.npy', '1210_1739/scan_corner_stuck.npy', '1210_1739/scan_box_ahead.npy'):
+            ranges, angles = sample(name)
+            r = select(ranges, angles, FAST, speed=1.5)
+            assert abs(r.tail_gentle) <= abs(r.tail_steer) + 1e-9
+
+    def test_gentlest_tail_allows_more_speed(self):
+        r = select(*sample('1201_2024/scan_01655.npy'), FAST, speed=2.0)
+        sharp = replace(r, tail_gentle=r.tail_steer)
+        t_g = plan_terms(r, replace(FAST, tail_credit=False), None, 2.0)['tail']
+        t_s = plan_terms(sharp, replace(FAST, tail_credit=False), None, 2.0)['tail']
+        assert t_g >= t_s - 1e-9
+
+    def test_tail_credit_only_with_room(self):
+        # 1단 여유가 tail_credit_clear 아래면 줄일 거리를 주지 않는다 (좁은 S 자에서는 지금 맞춘다)
+        r = select(*sample('1201_2024/scan_01655.npy'), FAST, speed=1.0)
+        roomy, tight = replace(r, stem_clear=FAST.tail_credit_clear + 0.1), replace(r, stem_clear=FAST.tail_credit_clear - 0.1)
+        strict = plan_terms(r, replace(FAST, tail_credit=False), None, 1.0)['tail']
+        assert plan_terms(tight, FAST, None, 1.0)['tail'] == pytest.approx(strict)
+        assert plan_terms(roomy, FAST, None, 1.0)['tail'] >= strict
+
+    def test_flicker_is_filtered(self):
+        # 1.0 ↔ 3.1 을 20 Hz 로 오가는 계획 속도: 걸러진 값은 1.0 + 3.5 × 0.05 를 넘지 않는다
+        v, out = None, []
+        for raw in [1.0, 3.1] * 10:
+            v = smooth_plan(raw, v, 0.05, FAST)
+            out.append(v)
+        assert max(out) <= 1.0 + FAST.plan_rise * 0.05 + 1e-9
