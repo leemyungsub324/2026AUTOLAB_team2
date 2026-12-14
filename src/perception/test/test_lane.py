@@ -10,7 +10,7 @@ import pytest
 from perception.core.camera import grid_size, ground_to_grid
 import pathlib
 
-from perception.core.lane import (LaneParams, _pair_consistent, _pick_side, lane_mask, lane_waypoints,
+from perception.core.lane import (LaneParams, _line_func, _pair_consistent, _pick_side, lane_mask, lane_waypoints,
                                   waypoints_from_lines)
 
 pytestmark = pytest.mark.xfail(raises=NotImplementedError)
@@ -236,3 +236,21 @@ class TestFollowSide:
         mixed = waypoints_from_lines([piece, line], with_side('center', **kw))
         assert np.asarray(picked[1]) == pytest.approx(np.asarray(alone[1]), abs=1e-6)
         assert np.max(np.abs(np.asarray(mixed[1]) - np.asarray(alone[1]))) > 0.2
+
+    def test_corner_pieces_on_one_side_keep_the_boundary_line(self):
+        # 1210_1724 9.50~9.66 s 연속 7프레임 (CCW, 왼쪽 코너 앞). 바깥(오른쪽) 테이프가 앞에서 꺾여 세로 조각과
+        # 가로 조각이 따로 묶였다. 예전 "더 바깥 선" 규칙은 2·7번째 프레임에서 가로 조각(가까운 곳 y −1.35)을 골라
+        # 조향이 1 ↔ 5° 로 튀었다. 경계 자리(−lane_width/2)에 가까운 세로 조각을 계속 골라야 한다.
+        z = np.load(SAMPLES / '1210_1724' / 'lane_corner_pieces.npz')
+        p = with_side('right', lane_width_m=1.17, waypoint_dists_m=[1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5])
+        near_y, first_y = [], []
+        for k in range(7):
+            lines = [z[f'f{k}_{j}'].astype(float) for j in range(2)]
+            assert not _pair_consistent(lines, p)
+            use = _pick_side(lines, p)
+            assert len(use) == 1
+            f, lo = _line_func(use[0], p)
+            near_y.append(float(f(lo)))
+            first_y.append(waypoints_from_lines(use, p)[1][0])
+        assert np.all(np.abs(np.asarray(near_y) + 1.17 / 2.0) < 0.15)
+        assert np.max(np.abs(np.diff(first_y))) < 0.1
