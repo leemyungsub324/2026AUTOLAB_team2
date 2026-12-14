@@ -179,7 +179,11 @@ def _pick_side(lines, params):
       그 "두 번째 선" 은 첫 선에서 −0.5~+0.4 m (진짜 안쪽 테이프면 1.17 m) 로, 끊긴 바깥 테이프 조각으로 보인다.
     - CW 1916·1926 코너: 두 선 프레임의 2.5 m 점이 꺾는 반대쪽(+0.6~+0.9 m)에 찍혀 조향이 −3 ↔ −21° 로 흔들렸다.
     어느 쪽 선인지는 한 선 처리와 같게, 선이 차에 가장 가까운 곳에서 y 부호로 정한다.
-    같은 쪽에 선이 둘이면 더 바깥(left 면 y 가 큰, right 면 y 가 작은) 선을 쓴다.
+    같은 쪽에 선이 둘이면 가까운 곳의 y 가 그쪽 차선 경계 자리(±lane_width_m/2)에 더 가까운 선을 쓴다.
+    12/14: 예전에는 더 바깥 선을 골랐다. 코너 앞에서 바깥 테이프가 꺾여 앞을 가로지르면 세로 조각(y −0.4~−0.6)과
+    가로 조각(연장하면 y −0.7~−1.35)이 따로 묶이는데, 가로 조각의 y 가 프레임마다 세로 조각보다 바깥이었다 안이었다 해서
+    고른 선이 프레임마다 바뀌었다 (1210_1724 9.5~9.8 s, 조향 1 ↔ 5°). 움직이는 프레임 기준 1721·1724 에서
+    한 선 프레임 직선 |Δ조향| p90 4.08 → 2.51°, 전체 p90 4.34 → 3.89°, 코너 조향 중앙 19.1° 그대로.
     """
     if params.follow_side not in FOLLOW_SIDES:
         raise ValueError(f'follow_side 는 {FOLLOW_SIDES} 중 하나: {params.follow_side!r}')
@@ -193,7 +197,7 @@ def _pick_side(lines, params):
     match = [(y, pts) for y, pts in zip(near_y, lines) if np.sign(y) == want]
     if not match:
         return lines
-    return [max(match, key=lambda m: want * m[0])[1]]
+    return [min(match, key=lambda m: abs(m[0] - want * params.lane_width_m / 2.0))[1]]
 
 
 def _offset_along_normal(f, x, dist):
