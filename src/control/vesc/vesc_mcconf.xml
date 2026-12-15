@@ -117,12 +117,12 @@
     <foc_hfi_obs_ovr_sec>0.001</foc_hfi_obs_ovr_sec>
     <foc_hfi_samples>1</foc_hfi_samples>
     <foc_offsets_cal_mode>1</foc_offsets_cal_mode>
-    <foc_offsets_current__0>2049.88</foc_offsets_current__0>
-    <foc_offsets_current__1>2049.26</foc_offsets_current__1>
-    <foc_offsets_current__2>2048.07</foc_offsets_current__2>
+    <foc_offsets_current__0>2049.95</foc_offsets_current__0>
+    <foc_offsets_current__1>2049.29</foc_offsets_current__1>
+    <foc_offsets_current__2>2048.21</foc_offsets_current__2>
     <foc_offsets_voltage__0>-0.001</foc_offsets_voltage__0>
-    <foc_offsets_voltage__1>0.0004</foc_offsets_voltage__1>
-    <foc_offsets_voltage__2>0.0006</foc_offsets_voltage__2>
+    <foc_offsets_voltage__1>0.0001</foc_offsets_voltage__1>
+    <foc_offsets_voltage__2>0.0008</foc_offsets_voltage__2>
     <foc_offsets_voltage_undriven__0>0</foc_offsets_voltage_undriven__0>
     <foc_offsets_voltage_undriven__1>0</foc_offsets_voltage_undriven__1>
     <foc_offsets_voltage_undriven__2>0</foc_offsets_voltage_undriven__2>
@@ -141,7 +141,7 @@
     <foc_mag_vd_max>0.98</foc_mag_vd_max>
     <sp_pid_loop_rate>5</sp_pid_loop_rate>
     <s_pid_kp>0.0036</s_pid_kp>
-    <s_pid_ki>0.0028</s_pid_ki>
+    <s_pid_ki>0.004</s_pid_ki>
     <s_pid_kd>0.0001</s_pid_kd>
     <s_pid_kd_filter>0.2</s_pid_kd_filter>
     <s_pid_min_erpm>900</s_pid_min_erpm>
@@ -152,7 +152,7 @@
     <p_pid_ki>0</p_pid_ki>
     <p_pid_kd>0</p_pid_kd>
     <p_pid_offset>0</p_pid_offset>
-    <p_pid_kd_proc>0.00015</p_pid_kd_proc>
+    <p_pid_kd_proc>0.00035</p_pid_kd_proc>
     <p_pid_kd_filter>0.2</p_pid_kd_filter>
     <p_pid_ang_div>1</p_pid_ang_div>
     <p_pid_gain_dec_angle>0</p_pid_gain_dec_angle>
