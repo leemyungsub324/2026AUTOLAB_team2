@@ -108,10 +108,8 @@ def _line_func(pts, params):
     return f, x_lo
 
 
-def lane_waypoints(mask, params, prev=None):
+def lane_waypoints(mask, params):
     """마스크에서 차선 중심선 위의 waypoint 를 구한다. (담당: 카메라)
-
-    prev: 바로 앞 프레임의 결과 (xs, ys) 또는 None. 한 선일 때 쪽을 정하는 데 쓴다 (waypoints_from_lines).
 
     방법 (수업 real.py 의 label_frame 과 같은 순서)
     1. 마스크 픽셀을 지면 좌표로 바꾼다. (grid_to_ground)
@@ -141,7 +139,7 @@ def lane_waypoints(mask, params, prev=None):
         raise ValueError(f'follow_side 는 {FOLLOW_SIDES} 중 하나: {params.follow_side!r}')
     lines = _group_components(mask, params)[:2]
     use = lines if len(lines) == 2 and _pair_consistent(lines, params) else _pick_side(lines, params)
-    xs, ys, valid, _ = waypoints_from_lines(use, params, prev)
+    xs, ys, valid, _ = waypoints_from_lines(use, params)
     return xs, ys, valid, len(lines)
 
 
@@ -215,46 +213,31 @@ def _offset_along_normal(f, x, dist):
     return xs[keep], ys[keep]
 
 
-def _along(x, y, params):
-    """중심선 점열에서 후륜축에 가장 가까운 점부터 호길이 waypoint_dists_m 의 점들 (xs, ys)."""
+def waypoints_from_lines(lines, params):
+    """_group_components 가 고른 선(최대 2개)의 지면 점들로 waypoint 를 만든다. 반환은 lane_waypoints 와 같다."""
+    if not lines:
+        return np.array([]), np.array([]), False, 0
+    funcs = [_line_func(pts, params) for pts in lines]
+
+    half = params.lane_width_m / 2.0
+    if len(funcs) == 2:
+        (f_a, lo_a), (f_b, lo_b) = funcs
+        x_ref = max(lo_a, lo_b)
+
+        def center(x):
+            return x, (f_a(x) + f_b(x)) / 2.0
+    else:
+        (f_one, lo_one), = funcs
+        inward = -half if f_one(lo_one) > 0.0 else half   # 왼쪽 선이면 오른쪽(-)으로 옮긴다
+
+        def center(x):
+            return _offset_along_normal(f_one, x, inward)
+
+    # 중심선을 차 뒤쪽까지 샘플해 후륜축에서 가장 가까운 점을 찾고, 거기서 호길이로 잰다.
+    reach = max(params.waypoint_dists_m)
+    x, y = center(np.arange(-reach, 2.0 * reach, params.bev_res_m))
     start = int(np.argmin(np.hypot(x, y)))
     x, y = x[start:], y[start:]
     arc = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
     dists = np.asarray(params.waypoint_dists_m, dtype=float)
-    return np.interp(dists, arc, x), np.interp(dists, arc, y)
-
-
-def waypoints_from_lines(lines, params, prev=None):
-    """_group_components 가 고른 선(최대 2개)의 지면 점들로 waypoint 를 만든다. 반환은 lane_waypoints 와 같다.
-
-    prev: 바로 앞 프레임의 (xs, ys) 또는 None. 한 선일 때 어느 쪽 테이프인지 정하는 데만 쓴다.
-    한 선이면 그 선의 왼쪽·오른쪽으로 lane_width/2 옮긴 두 중심선 중 prev 에 더 가까운 쪽을 쓴다 (가까운 쪽이
-    lane_width/2 안일 때). prev 가 없거나 둘 다 멀면 예전처럼 선이 차의 어느 쪽(y 부호)에 있는지로 정한다.
-    두 선이면 prev 를 보지 않는다.
-    12/15 시뮬 CCW 덕트 입구 앞 코너: 코너를 돈 뒤 덕트 입구로 곧게 가는 테이프 한 줄이 차 바로 앞(y≈0)에 보여
-    y 부호가 프레임마다 바뀌었고, 경로가 차선 폭(1.17 m)만큼 좌우로 뛰어 조향이 흔들리고 과회전·AEB 가 났다.
-    녹화 프레임 리플레이(follow_side right): 한 선 쪽 뒤집힘 5 → 0, 경로 뜀(>0.6 m) 16 → 11, 프레임 사이 조향 변화 최대 17.6 → 10.4°.
-    """
-    if not lines:
-        return np.array([]), np.array([]), False, 0
-    funcs = [_line_func(pts, params) for pts in lines]
-    # 중심선을 차 뒤쪽까지 샘플해 후륜축에서 가장 가까운 점을 찾고, 거기서 호길이로 잰다.
-    reach = max(params.waypoint_dists_m)
-    x = np.arange(-reach, 2.0 * reach, params.bev_res_m)
-
-    half = params.lane_width_m / 2.0
-    if len(funcs) == 2:
-        (f_a, _), (f_b, _) = funcs
-        xs, ys = _along(x, (f_a(x) + f_b(x)) / 2.0, params)
-        return xs, ys, True, 2
-    (f_one, lo_one), = funcs
-    by_sign = -half if f_one(lo_one) > 0.0 else half   # 왼쪽 선이면 오른쪽(-)으로 옮긴다
-    sides = {d: _along(*_offset_along_normal(f_one, x, d), params) for d in (by_sign, -by_sign)}
-    inward = by_sign
-    if prev is not None and len(prev[0]) == len(params.waypoint_dists_m):
-        dist = {d: float(np.mean(np.hypot(c[0] - prev[0], c[1] - prev[1]))) for d, c in sides.items()}
-        nearest = min(dist, key=dist.get)
-        if dist[nearest] < half:
-            inward = nearest
-    xs, ys = sides[inward]
-    return xs, ys, True, 1
+    return np.interp(dists, arc, x), np.interp(dists, arc, y), True, len(funcs)

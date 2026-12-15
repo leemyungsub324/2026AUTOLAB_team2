@@ -25,7 +25,6 @@ class LaneDetectorNode(Node):
         self.calib = load_ost(self.p.calib_file)
         self.maps = None  # 첫 영상의 해상도를 보고 만든다
         self.bridge = CvBridge()
-        self.prev = None  # 바로 앞 프레임의 waypoint (xs, ys). 한 선일 때 쪽을 정한다 (core/lane.py waypoints_from_lines)
         self.pub = self.create_publisher(LaneState, '/lane_state', 10)
         self.bev_pub = self.create_publisher(Image, '/lane_bev', IMAGE_QOS)
         self.create_subscription(Image, '/image_raw', self.on_image, IMAGE_QOS)
@@ -46,8 +45,7 @@ class LaneDetectorNode(Node):
         if self.bev_pub.get_subscription_count() > 0:  # 모델 노드나 rviz 가 볼 때만 보낸다
             self.bev_pub.publish(self.bridge.cv2_to_imgmsg(bev, 'bgr8', msg.header))
 
-        xs, ys, valid, num_lines = lane_waypoints(lane_mask(bev, self.p), self.p, self.prev)
-        self.prev = (xs, ys) if valid else None
+        xs, ys, valid, num_lines = lane_waypoints(lane_mask(bev, self.p), self.p)
         out = LaneState()
         out.header = msg.header
         out.valid = bool(valid)
