@@ -140,7 +140,7 @@
     <foc_overmod_factor>1</foc_overmod_factor>
     <foc_mag_vd_max>0.98</foc_mag_vd_max>
     <sp_pid_loop_rate>5</sp_pid_loop_rate>
-    <s_pid_kp>0.0028</s_pid_kp>
+    <s_pid_kp>0.0036</s_pid_kp>
     <s_pid_ki>0.004</s_pid_ki>
     <s_pid_kd>0.0001</s_pid_kd>
     <s_pid_kd_filter>0.2</s_pid_kd_filter>
