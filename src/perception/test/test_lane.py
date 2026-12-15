@@ -10,7 +10,7 @@ import pytest
 from perception.core.camera import grid_size, ground_to_grid
 import pathlib
 
-from perception.core.lane import (LaneParams, _line_func, _pair_consistent, _pick_side, lane_mask, lane_waypoints,
+from perception.core.lane import (LaneParams, _fit, _group_components, _line_func, _pair_consistent, _pick_side, lane_mask, lane_waypoints,
                                   waypoints_from_lines)
 
 pytestmark = pytest.mark.xfail(raises=NotImplementedError)
@@ -254,3 +254,63 @@ class TestFollowSide:
             first_y.append(waypoints_from_lines(use, p)[1][0])
         assert np.all(np.abs(np.asarray(near_y) + 1.17 / 2.0) < 0.15)
         assert np.max(np.abs(np.diff(first_y))) < 0.1
+
+
+def _group_components_per_label(mask, params):
+    """12/15 전 _group_components: 조각마다 labels == label 로 그림 전체를 훑는다. 결과 비교용."""
+    from perception.core.camera import grid_to_ground
+    bev = (params.bev_x_range_m, params.bev_y_range_m, params.bev_res_m)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    order = np.argsort(-stats[1:, cv2.CC_STAT_AREA]) + 1
+    groups = []
+    for label in order:
+        rows, cols = np.nonzero(labels == label)
+        pts = grid_to_ground(rows, cols, *bev)
+        cx, cy = pts.mean(axis=0)
+        best, best_dist = None, params.lane_width_m / 2.0
+        for group in groups:
+            dist = abs(np.polyval(group[1], cx) - cy)
+            if dist < best_dist:
+                best, best_dist = group, dist
+        if best is None:
+            groups.append([pts, _fit(pts[:, 0], pts[:, 1], 1)])
+        else:
+            best[0] = np.vstack([best[0], pts])
+            best[1] = _fit(best[0][:, 0], best[0][:, 1], 1)
+    lines = [g[0] for g in groups if len(g[0]) >= params.min_pixels]
+    return sorted(lines, key=len, reverse=True)
+
+
+def corner_mask_with_noise(n_noise, seed=0):
+    """1210_1724 실제 코너 테이프(지면 점) + 오른쪽 직선 테이프 + 한 픽셀 잡음 n_noise 개."""
+    line = np.load(SAMPLES / '1210_1724' / 'lane_line_corner.npy').astype(float)
+    mask = np.zeros((HEIGHT, WIDTH), np.uint8)
+    for u, v in to_pixels(line):
+        cv2.circle(mask, (int(u), int(v)), 3, 255, -1)
+    ends = to_pixels([[0.3, -0.6], [3.5, -0.6]])
+    cv2.line(mask, tuple(ends[0]), tuple(ends[1]), 255, 5)
+    rng = np.random.default_rng(seed)
+    mask[rng.integers(0, HEIGHT, n_noise), rng.integers(0, WIDTH, n_noise)] = 255
+    return mask
+
+
+class TestGroupComponentsWithNoise:
+    """12/15: 1215_2147 덕트 출구에서 /lane_state 가 3 초 동안 5 Hz (간격 최대 341 ms). 카메라는 40 Hz.
+    조각마다 그림 전체를 훑어 시간이 잡음 조각 수에 비례했다 (개발 PC 909 조각 329 ms). 묶는 결과는 그대로여야 한다."""
+
+    @pytest.mark.parametrize('n_noise', [0, 300, 3000])
+    def test_same_lines_as_the_per_label_loop(self, n_noise):
+        mask = corner_mask_with_noise(n_noise, seed=n_noise)
+        new, old = _group_components(mask, PARAMS), _group_components_per_label(mask, PARAMS)
+        assert len(new) == len(old) >= 2
+        for a, b in zip(new, old):
+            assert np.array_equal(a, b)
+
+    def test_many_noise_blobs_stay_fast(self):
+        import time
+        mask = corner_mask_with_noise(1000)
+        _group_components(mask, PARAMS)
+        t = time.perf_counter()
+        for _ in range(3):
+            _group_components(mask, PARAMS)
+        assert (time.perf_counter() - t) / 3 < 0.08   # 개발 PC 예전 0.31 s, 지금 0.02 s

@@ -75,22 +75,48 @@ def _group_components(mask, params):
     bev = (params.bev_x_range_m, params.bev_y_range_m, params.bev_res_m)
     count, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
     order = np.argsort(-stats[1:, cv2.CC_STAT_AREA]) + 1   # 0 은 배경
-    groups = []   # [점 배열, 1차 계수]
+    # 12/15: 예전에는 조각마다 labels == label 로 그림 전체를 훑고, 조각이 붙을 때마다 선의 모든 점을 다시 polyfit 했다.
+    # 시간이 잡음 조각 수에 비례해 개발 PC 에서 300 조각 98 ms, 900 조각 320 ms. Jetson 1215_2147 덕트 출구에서
+    # /lane_state 가 3 초 동안 5 Hz 로 떨어졌다 (카메라는 40 Hz). 묶는 규칙은 그대로 두고 계산만 바꾼다.
+    # - 픽셀을 조각 번호로 한 번 정렬해 꺼낸다 (stable 이라 조각 안 순서는 np.nonzero 와 같다).
+    # - 1차 맞춤은 선마다 합(n, Σx, Σy, Σx², Σxy)을 쌓아 최소제곱 식으로 푼다 (polyfit 과 같은 직선, 부동소수 오차만 다르다).
+    # - 가장 가까운 선은 모든 선의 계수 배열로 한 번에 잰다 (같은 거리면 먼저 생긴 선, 예전과 같다).
+    flat = labels.ravel()
+    idx = np.flatnonzero(flat)
+    idx = idx[np.argsort(flat[idx], kind='stable')]
+    ends = np.cumsum(np.bincount(flat[idx], minlength=count))   # ends[L] = 조각 L 까지의 픽셀 수 (배경 0 개)
+    width = labels.shape[1]
+    parts, sums = [], []   # 선마다 [점 배열들], [n, Σx, Σy, Σx², Σxy, x 최소, x 최대]
+    slope, icept = np.zeros(len(order)), np.zeros(len(order))   # 선마다 y = slope·x + icept
     for label in order:
-        rows, cols = np.nonzero(labels == label)
+        rows, cols = np.divmod(idx[ends[label - 1]:ends[label]], width)
         pts = grid_to_ground(rows, cols, *bev)
         cx, cy = pts.mean(axis=0)
-        best, best_dist = None, params.lane_width_m / 2.0
-        for group in groups:
-            dist = abs(np.polyval(group[1], cx) - cy)
-            if dist < best_dist:
-                best, best_dist = group, dist
+        x, y = pts[:, 0], pts[:, 1]
+        add = np.array([len(x), x.sum(), y.sum(), (x * x).sum(), (x * y).sum()])
+        g = len(parts)
+        best = None
+        if g:
+            dist = np.abs(slope[:g] * cx + icept[:g] - cy)
+            k = int(np.argmin(dist))
+            if dist[k] < params.lane_width_m / 2.0:
+                best = k
         if best is None:
-            groups.append([pts, _fit(pts[:, 0], pts[:, 1], 1)])
+            parts.append([pts])
+            sums.append([*add, x.min(), x.max()])
+            best = g
         else:
-            best[0] = np.vstack([best[0], pts])
-            best[1] = _fit(best[0][:, 0], best[0][:, 1], 1)
-    lines = [g[0] for g in groups if len(g[0]) >= params.min_pixels]
+            parts[best].append(pts)
+            s = sums[best]
+            s[:5] = [a + b for a, b in zip(s[:5], add)]
+            s[5], s[6] = min(s[5], x.min()), max(s[6], x.max())
+        n, sx, sy, sxx, sxy, lo, hi = sums[best]
+        if hi - lo <= 0.0:   # _fit 과 같다: x 가 한 곳이면 상수
+            slope[best], icept[best] = 0.0, sy / n
+        else:
+            slope[best] = (n * sxy - sx * sy) / (n * sxx - sx * sx)
+            icept[best] = (sy - slope[best] * sx) / n
+    lines = [np.vstack(p) for p, s in zip(parts, sums) if s[0] >= params.min_pixels]
     return sorted(lines, key=len, reverse=True)
 
 
