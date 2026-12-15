@@ -141,7 +141,7 @@
     <foc_mag_vd_max>0.98</foc_mag_vd_max>
     <sp_pid_loop_rate>5</sp_pid_loop_rate>
     <s_pid_kp>0.0036</s_pid_kp>
-    <s_pid_ki>0.004</s_pid_ki>
+    <s_pid_ki>0.0028</s_pid_ki>
     <s_pid_kd>0.0001</s_pid_kd>
     <s_pid_kd_filter>0.2</s_pid_kd_filter>
     <s_pid_min_erpm>900</s_pid_min_erpm>
@@ -152,7 +152,7 @@
     <p_pid_ki>0</p_pid_ki>
     <p_pid_kd>0</p_pid_kd>
     <p_pid_offset>0</p_pid_offset>
-    <p_pid_kd_proc>0.00035</p_pid_kd_proc>
+    <p_pid_kd_proc>0.00015</p_pid_kd_proc>
     <p_pid_kd_filter>0.2</p_pid_kd_filter>
     <p_pid_ang_div>1</p_pid_ang_div>
     <p_pid_gain_dec_angle>0</p_pid_gain_dec_angle>
