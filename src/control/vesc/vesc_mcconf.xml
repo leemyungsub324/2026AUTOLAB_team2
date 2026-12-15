@@ -53,8 +53,8 @@
     <hall_table__6>4</hall_table__6>
     <hall_table__7>-1</hall_table__7>
     <hall_sl_erpm>2000</hall_sl_erpm>
-    <foc_current_kp>0.0022</foc_current_kp>
-    <foc_current_ki>4.85</foc_current_ki>
+    <foc_current_kp>0.006</foc_current_kp>
+    <foc_current_ki>11.6</foc_current_ki>
     <foc_f_zv>30000</foc_f_zv>
     <foc_dt_us>0.12</foc_dt_us>
     <foc_encoder_inverted>0</foc_encoder_inverted>
@@ -63,11 +63,11 @@
     <foc_sensor_mode>0</foc_sensor_mode>
     <foc_pll_kp>2000</foc_pll_kp>
     <foc_pll_ki>30000</foc_pll_ki>
-    <foc_motor_l>2.16e-06</foc_motor_l>
-    <foc_motor_ld_lq_diff>3.4e-07</foc_motor_ld_lq_diff>
-    <foc_motor_r>0.0048</foc_motor_r>
-    <foc_motor_flux_linkage>0.000215</foc_motor_flux_linkage>
-    <foc_observer_gain>2e+10</foc_observer_gain>
+    <foc_motor_l>2.98e-06</foc_motor_l>
+    <foc_motor_ld_lq_diff>6.3e-07</foc_motor_ld_lq_diff>
+    <foc_motor_r>0.0058</foc_motor_r>
+    <foc_motor_flux_linkage>0.000807</foc_motor_flux_linkage>
+    <foc_observer_gain>1.53551e+09</foc_observer_gain>
     <foc_observer_gain_slow>0.05</foc_observer_gain_slow>
     <foc_observer_offset>-1</foc_observer_offset>
     <foc_duty_dowmramp_kp>20</foc_duty_dowmramp_kp>

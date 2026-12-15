@@ -160,10 +160,10 @@
 #define MCCONF_HALL_ERPM 2000
 
 // Current KP
-#define MCCONF_FOC_CURRENT_KP 0.0022
+#define MCCONF_FOC_CURRENT_KP 0.006
 
 // Current KI
-#define MCCONF_FOC_CURRENT_KI 4.85
+#define MCCONF_FOC_CURRENT_KI 11.6
 
 // Zero Vector Frequency
 #define MCCONF_FOC_F_ZV 30000
@@ -190,19 +190,19 @@
 #define MCCONF_FOC_PLL_KI 30000
 
 // Motor Inductance (L)
-#define MCCONF_FOC_MOTOR_L 2.16e-06
+#define MCCONF_FOC_MOTOR_L 2.98e-06
 
 // Motor Inductance Difference (Lq - Ld)
-#define MCCONF_FOC_MOTOR_LD_LQ_DIFF 3.4e-07
+#define MCCONF_FOC_MOTOR_LD_LQ_DIFF 6.3e-07
 
 // Motor Resistance (R)
-#define MCCONF_FOC_MOTOR_R 0.0048
+#define MCCONF_FOC_MOTOR_R 0.0058
 
 // Motor Flux Linkage (λ)
-#define MCCONF_FOC_MOTOR_FLUX_LINKAGE 0.000215
+#define MCCONF_FOC_MOTOR_FLUX_LINKAGE 0.000462
 
 // Observer Gain (x1M)
-#define MCCONF_FOC_OBSERVER_GAIN 2e+10
+#define MCCONF_FOC_OBSERVER_GAIN 4.68507e+09
 
 // Observer Gain At Minimum Duty
 #define MCCONF_FOC_OBSERVER_GAIN_SLOW 0.05
