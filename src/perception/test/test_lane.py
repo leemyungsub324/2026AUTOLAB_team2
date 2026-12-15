@@ -254,3 +254,33 @@ class TestFollowSide:
             first_y.append(waypoints_from_lines(use, p)[1][0])
         assert np.all(np.abs(np.asarray(near_y) + 1.17 / 2.0) < 0.15)
         assert np.max(np.abs(np.diff(first_y))) < 0.1
+
+
+class TestOneLineKeepsItsSide:
+    """12/15: 한 선이 차 바로 앞(y≈0)에 보이면 y 부호가 프레임마다 바뀌어 경로가 차선 폭만큼 좌우로 뛰었다.
+    시뮬 CCW 덕트 입구 앞 코너 출구 (f1sim_ms 40.74 s): 앞 프레임 경로 y −0.51 m 인데 y 부호 규칙은 +0.58 m.
+    바로 앞 프레임 경로에 더 가까운 쪽(lane_width/2 안)을 쓴다. 앞 프레임이 없으면 예전 규칙 그대로."""
+
+    def _sample(self):
+        d = np.load(SAMPLES / 'sim_1215' / 'lane_single_line_flip.npz')
+        params = LaneParams(**{**PARAMS.__dict__, 'lane_width_m': 1.17,
+                               'waypoint_dists_m': [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]})
+        return d['line'].astype(float), (d['prev_x'].astype(float), d['prev_y'].astype(float)), params
+
+    def test_keeps_the_side_of_the_previous_frame(self):
+        line, prev, params = self._sample()
+        xs, ys, valid, n = waypoints_from_lines([line], params, prev)
+        assert valid and n == 1
+        assert np.mean(np.hypot(xs - prev[0], ys - prev[1])) < 0.3
+
+    def test_without_previous_frame_uses_the_sign_rule(self):
+        line, prev, params = self._sample()
+        _, ys, valid, _ = waypoints_from_lines([line], params)
+        assert valid and ys[0] > 0.3          # 예전 규칙: 반대쪽(+0.58 m)으로 뛴다
+        _, ys_far, _, _ = waypoints_from_lines([line], params, (prev[0], prev[1] + 5.0))
+        assert ys_far == pytest.approx(ys)   # 앞 프레임이 두 쪽 다에서 멀면 (lane_width/2 밖) 예전 규칙
+
+    def test_two_lines_ignore_the_previous_frame(self):
+        img = draw_bev()
+        prev = (np.asarray(DISTS), np.full(len(DISTS), 0.5))
+        assert waypoints_of(img)[1] == pytest.approx(lane_waypoints(lane_mask(img, PARAMS), PARAMS, prev)[1])
