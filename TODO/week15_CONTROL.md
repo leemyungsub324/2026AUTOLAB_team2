@@ -79,7 +79,7 @@ python3 scripts/speed_report.py bags/pid_before              # 명령 대비 지
 <summary>왜 ROS 에서 PID 를 짜지 않나, 명령이 VESC 까지 가는 길</summary>
 
 ```
-/drive (m/s) → ackermann_to_vesc (× speed_to_erpm_gain 4431, 13T) → ERPM 명령
+/drive (m/s) → ackermann_to_vesc (× speed_to_erpm_gain 4200, 13T) → ERPM 명령
   → vesc_driver: speed_min/max 로 자르기만 한다 → VESC 펌웨어 [속도 PID] → 모터 전류
 ```
 
