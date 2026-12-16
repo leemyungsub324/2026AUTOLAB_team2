@@ -145,7 +145,7 @@ class TestFast:
         assert slow.max_steer_left_deg == pytest.approx(P.max_steer_left_deg)
         assert fast.max_steer_left_deg == pytest.approx(np.degrees(np.arctan(P.wheelbase * FAST.max_lat_accel / 4.0)))
         assert tail.max_steer_left_deg == pytest.approx(P.max_steer_left_deg)   # 2단은 plan_speed 가 감속
-        assert fast.horizon == pytest.approx(2.6) and fast.commit_dist == pytest.approx(1.2)
+        assert fast.horizon == pytest.approx(max(P.horizon, 2.0 * FAST.horizon_time)) and fast.commit_dist == pytest.approx(1.2)
 
     def test_stop_speed_stops_within_the_distance(self):
         v = stop_speed(1.5, FAST)
