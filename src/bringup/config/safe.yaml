@@ -87,14 +87,15 @@ wall_follow:
     ki: 0.0
     kd: 0.1
     i_limit: 0.2
-    # 12/10 밤: 속도 값은 fast.yaml 의 0.75 배로 맞췄다 (예전 max 1.0, min 0.5, 표 [10, 20] → [1.0, 0.8, 0.6])
-    min_speed: 0.75           # 앞 벽(코너)이 slow_dist 이내면
-    max_speed: 2.5            # 12/10 밤: 전체 상한 2.5 에 맞춤 (fast × 0.75 = 3.0)
-    slow_dist: 0.8
-    fast_dist: 2.5
-    steer_breaks_deg: [3.0, 6.0, 10.0, 20.0]   # fast 와 같은 구간
-    speeds: [2.5, 2.25, 1.9, 1.1, 0.75]       # fast [4.0, 3.0, 2.5, 1.5, 1.0] × 0.75, 첫 칸은 상한 2.5
-    lost_speed: 0.45          # 양쪽 벽이 다 없을 때 곧게 간다. 1203_1554 35.8 s: 이걸로 벽에 0.23 m 까지 가서 AEB. 바닥(0.45)보다 빠르게 하지 않는다
+    # 12/16: 속도 값은 fast.yaml 과 같다 (safe 와 fast 의 차이는 mode_manager.lane_max_speed 뿐). 근거는 fast.yaml 주석.
+    #   예전 (12/10 밤): fast × 0.75, 상한 2.5 — min 0.75, max 2.5, slow/fast 0.8/2.5, 표 [3, 6, 10, 20] → [2.5, 2.25, 1.9, 1.1, 0.75]
+    min_speed: 0.6            # 앞 벽(코너)이 slow_dist 이내면
+    max_speed: 4.0
+    slow_dist: 0.5
+    fast_dist: 1.0
+    steer_breaks_deg: [6.0, 10.0, 14.0, 17.0, 20.0]
+    speeds: [4.0, 2.3, 1.95, 1.75, 1.6, 1.55]  # 6° 미만 / 6~10 / 10~14 / 14~17 / 17~20 / 20° 이상
+    lost_speed: 0.5           # 양쪽 벽이 다 없을 때 곧게 간다. planner:=dwa 면 launch 가 0.0 으로 덮어쓴다. 1203_1554 35.8 s: 0.45 로 벽에 0.23 m 까지 가서 AEB
 
 gap_planner:
   ros__parameters:
@@ -120,12 +121,13 @@ gap_follow:
     ki: 0.0
     kd: 0.0
     i_limit: 0.0
-    min_speed: 0.6            # 12/10 밤: fast 0.8 × 0.75 (예전 0.5)
-    max_speed: 1.1            # fast 1.5 × 0.75 (예전 1.0)
-    slow_dist: 0.8
-    fast_dist: 2.5
-    steer_breaks_deg: [10.0, 20.0]
-    speeds: [1.1, 0.9, 0.75]  # fast [1.5, 1.2, 1.0] × 0.75 (예전 [1.0, 0.8, 0.6])
+    # 12/16: fast.yaml 과 같다 (= wall_follow). 예전: min 0.6, max 1.1, slow/fast 0.8/2.5, 표 [10, 20] → [1.1, 0.9, 0.75]
+    min_speed: 0.6
+    max_speed: 4.0
+    slow_dist: 0.5
+    fast_dist: 1.0
+    steer_breaks_deg: [6.0, 10.0, 14.0, 17.0, 20.0]
+    speeds: [4.0, 2.3, 1.95, 1.75, 1.6, 1.55]
     lost_speed: 0.0           # 틈이 없으면 선다
 
 # DWA + 코스 기억 (라이다 담당, 2026-12-03). stack.launch.py planner:=dwa(12/8 부터 기본)일 때 뜬다. planner:=wall_gap 이면 wall_planner + gap_planner.
@@ -161,7 +163,7 @@ dwa_planner:
     max_steer_rate_deg: 180.0
     plan_speed: 0.7           # odom 이 없을 때 지연 구간 길이 계산용
     # 스캔 → 장애물 점
-    max_range: 3.0
+    max_range: 4.5            # 12/16: 3.0 → 4.5 (fast 와 같다). 4 m/s 에서 설 거리 4.0 m + 여유
     unknown_range: 2.6        # 무효 빔(검은 덕트)은 이 거리의 벽으로 본다. horizon + 0.45 보다 멀게
     fov_deg: 240.0
     voxel: 0.04
@@ -172,32 +174,33 @@ dwa_planner:
     free_cap: 2.5
     probe_half_width: 0.2
     max_end_heading_deg: 90.0   # 12/7: 21° 면 1.8 m 안에서 123° 까지 말린다. 그런 원호가 넓은 곳을 보고 트였다고 이겼다 (1201_2024 에서 오른쪽 goal 을 무시)
-    # 고속 (12/8, DH_1208_DWA_fast). safe 는 끈다 (max_lat_accel 0). 값은 fast.yaml
-    max_lat_accel: 0.0
-    brake_decel: 0.0
+    # 고속 속도 계획 (12/8, DH_1208_DWA_fast). 12/16: safe 도 fast.yaml 과 같은 값으로 켠다. 근거는 fast.yaml 주석.
+    #   예전 safe: max_lat_accel·brake_decel·horizon_time·commit_time·clear_*·plan_rise 모두 0 (끔), tail_credit_clear 0, tail_gentlest false
+    max_lat_accel: 3.3
+    brake_decel: 3.0          # mode_manager max_decel 6.0 의 절반
     stop_margin: 0.3
-    horizon_time: 0.0
-    commit_time: 0.0
+    horizon_time: 1.3
+    commit_time: 0.6
     corner_radius: 0.84
-    clear_slow: 0.0
-    clear_fast: 0.0
-    plan_rise: 0.0            # m/s², 계획 속도를 올릴 때만 천천히 (smooth_plan). safe 는 끔
+    clear_slow: 0.03
+    clear_fast: 0.15
+    plan_rise: 3.5            # m/s², 계획 속도를 올릴 때만 천천히 (smooth_plan). = mode_manager max_accel
     tail_credit: true         # 12/10 규칙 (2단 곡률은 1단 길이 안에서 줄이면 된다)
-    tail_credit_clear: 0.0    # 12/12: m, 1단 여유가 이 이상일 때만 tail_credit (0 = 늘)
-    tail_gentlest: false      # 12/12: 2단 곡률 속도를 가장 완만한 안전한 2단으로 (core/dwa.py plan_terms)
-    follow_min_speed: 0.75    # = wall_follow min_speed, max_speed, slow_dist, fast_dist (test_config 가 본다)
-    follow_max_speed: 2.5     # 12/10 밤: = wall_follow max_speed (상한 2.5)
-    follow_slow_dist: 0.8
-    follow_fast_dist: 2.5
+    tail_credit_clear: 0.25   # 12/12: m, 1단 여유가 이 이상일 때만 tail_credit (0 = 늘)
+    tail_gentlest: true       # 12/12: 2단 곡률 속도를 가장 완만한 안전한 2단으로 (core/dwa.py plan_terms)
+    follow_min_speed: 0.6     # = wall_follow min_speed, max_speed, slow_dist, fast_dist (test_config 가 본다)
+    follow_max_speed: 4.0
+    follow_slow_dist: 0.5
+    follow_fast_dist: 1.0
     # 12/10: /mode LANE 이면 스캔 N 장에 한 장만 계산한다. 1210_1718~1742: 트인 차선 구간에서 한 장 계산이 50 ms(20 Hz 주기)를
     # 넘어 큐가 밀려 190~270 ms 묵은 스캔을 계산했다 (덕트 안 36 ms). LANE 에서는 /drive_wall 이 신선하기만 하면 된다:
     # 2 면 100 ms + 계산 시간이라 mode_manager command_timeout_s(0.25) 안이다. 3 이상은 덕트 입구에서 'no command from WALL' 위험
     lane_every_n: 2
-    w_clear: 1.0
+    w_clear: 3.0              # 12/16: 1.0 → 3.0 (fast 와 같다). 벽·박스에서 떨어진 길 선호
     w_path: 2.0
     w_end_free: 1.5
     w_progress: 0.8
-    w_smooth: 0.3
+    w_smooth: 1.5             # 12/16: 0.3 → 1.5 (fast 와 같다). 고속에서 조향이 튀지 않게. 근거는 fast.yaml
     w_goal: 3.0
     min_free: 0.25            # 고른 원호가 이보다 짧게 막히면 valid=false (추종이 선다)
     # 출력
@@ -235,13 +238,14 @@ dwa_planner:
 lane_follow:
   ros__parameters:
     wheelbase: 0.323          # 실측. vesc.yaml 의 wheelbase 와 같은 값
-    lookahead_m: 1.5          # waypoint 1.0~2.5 m 의 가운데쯤. 폭 1.5 m 차선이면 양쪽 테이프가 실제로 보이는 거리
+    lookahead_m: 2.0          # 12/16: 1.5 → 2.0 (fast 와 같다). waypoint 1.0~2.5 m 안이어야 한다 (test_config)
     max_steer_deg: 25.0        # 바닥 실측 왼쪽 끝 24.7° (bag 1203_1654). 오른쪽 25° 는 서보 약 0.98 (servo_max 1.0, 아직 실측 전)
-    speed: 1.5                # 12/10 밤: fast 2.0 × 0.75 (예전 0.8)
+    speed: 1.5                # = mode_manager.lane_max_speed (safe 1.5). fast 는 2.0. 상한보다 빠르면 test_config 가 실패한다
     # 실측: 테이프 끝과 파이프 시작 사이 거리 / lost_speed 보다 크게.
     # 12/3: 1.0 → 2.0. 1203_1727 30.8 s: 덕트를 나와 커브에서 차선을 잃고 −18° 로 0.3 m/s 밖에 못 가다가 1 초 만에
     # 명령이 끊겨 5 초 섰다. 그곳은 열린 곳이라 라이다 유효 빔이 1 % 라 WALL/GAP 으로 넘길 수도 없다 (fsm.py 주석)
-    lost_hold_s: 2.0
+    # 12/16: 2.0 → 3.0 (fast 와 같다). 1210_1742 카메라 구간 끝에서 차선을 2 초 넘게 잃어 4번 섰다
+    lost_hold_s: 3.0
     lost_speed: 0.45          # 12/3: 0.4 → 0.45. mode_manager.min_speed(0.45) 이상이어야 한다 (test_config)
     use_model: true           # 모델 노드가 없으면 저절로 고전 경로만 쓴다
     model_timeout_s: 0.2
@@ -256,11 +260,12 @@ mode_manager:
     # 아래 n_* 는 연속 스캔 수다. 12/8 TEA 20 → 30 Hz 에서 시간이 같도록 1.5 배 (반올림).
     # 12/10: /scan 은 실제로 계속 20 Hz 였다 (tea.yaml 주석). 아래 시간은 20 Hz 로 다시 셌다 (1.5 배 길다).
     # 시뮬 라이다는 40 Hz 라 같은 수가 시뮬에서는 조금 짧은 시간이다.
-    n_obstacle: 5             # 20 Hz 스캔 기준 0.25초
-    n_clear: 8                # 0.4초
-    n_lane: 8                 # 0.4초
-    n_walls: 8                # 0.4초
-    n_lane_lost: 23           # 20 Hz 스캔 기준 1.15초. lane_follow.lost_hold_s(2.0)보다 짧아야 명령이 안 끊긴다
+    # 12/16: fast 와 같게 3장(0.15초), n_lane_lost 6장(0.3초). 예전 safe: 5 / 8 / 8 / 8 / 23. 근거는 fast.yaml
+    n_obstacle: 3             # 20 Hz 스캔 기준 0.15초
+    n_clear: 3                # 0.15초
+    n_lane: 3                 # 0.15초
+    n_walls: 3                # 0.15초
+    n_lane_lost: 6            # 0.3초. lane_follow.lost_hold_s(3.0)보다 짧아야 명령이 안 끊긴다
 
     # 덕트 출구 (12/8). planner:=dwa course:=cw|ccw 면 dwa_planner 가 /course_remaining 으로 덕트 끝까지 남은 거리를 낸다.
     # 출구 구간에서는 "양쪽 벽 없음"을 기다리지 않고 차선만 n_lane_zone 번 보면 LANE. 덕트 안 노란 마커(5 cm)는 무시한다.
@@ -319,8 +324,8 @@ mode_manager:
     front_empty_speed: 1.0
 
     # RECOVER: AEB 로 선 채 앞이 계속 막혀 있으면 짧게 후진한다 (docs/interfaces.md).
-    # safe 는 끈 채로 둔다 (검증된 대비용). fast.yaml, sim.yaml 은 켠다. VESC 후진은 12/10 bag 에서 확인했다.
-    recover_enable: false
+    # 12/16: safe 도 켠다 (fast.yaml, sim.yaml 과 같다). VESC 후진은 12/10 bag 에서 확인했다.
+    recover_enable: true
     recover_after_s: 1.5      # aeb_hold_s 보다 길게. 그 사이에 저절로 풀리면 후진하지 않는다
     recover_speed: 0.5        # min_speed 보다 조금 빠르게
     recover_dist: 0.3         # 방금 지나온 길만 되돌아간다 (뒤 60° 는 TEA 사각)
@@ -338,16 +343,18 @@ mode_manager:
     command_timeout_s: 0.25
     lane_timeout_s: 0.25
     odom_timeout_s: 0.25
-    max_speed: 2.5            # 12/10 밤: safe 는 어떤 제어기든 2.5 를 넘지 않는다 (예전 1.5)
-    lane_max_speed: 1.5       # fast 2.0 × 0.75. /mode LANE (카메라 구간) 상한. lane_follow.speed 보다 크거나 같게, min_speed 보다 크게 (test_config)
-    lane_max_lat_accel: 0.0
+    # 12/16: 속도 상한·램프·ttc_cap 은 fast.yaml 과 같다. safe 와 fast 의 차이는 lane_max_speed (safe 1.5, fast 2.0) 뿐이다.
+    #   예전 safe: max_speed 2.5, lane_max_lat_accel 0, max_accel 1.5, max_decel 3.0, ttc_cap_s 0 (끔)
+    max_speed: 4.0            # 어떤 제어기든 이 값을 넘지 못한다
+    lane_max_speed: 1.5       # /mode LANE (카메라 구간) 상한. fast 는 2.0. lane_follow.speed 보다 크거나 같게, min_speed 보다 크게 (test_config)
+    lane_max_lat_accel: 3.3
     min_speed: 0.45           # 12/3 실차: 0.3 근처 명령에서 모터가 못 돌고 서는 구간이 있었다 (11/30 컨트롤 보고서 권장 0.40 이상)
-    max_accel: 1.5            # 모터 a_max 보다 작게. tools/motor_sim 결과로 정한다
-    max_decel: 3.0
+    max_accel: 3.5            # = dwa plan_rise. 다시 '드드득' 하면 3.0 (fast.yaml)
+    max_decel: 6.0
     max_steer_deg: 25.0        # 바닥 실측 왼쪽 끝 24.7° (bag 1203_1654). 오른쪽 25° 는 서보 약 0.98 (servo_max 1.0, 아직 실측 전)
     transition_s: 0.5
     max_steer_rate_deg: 90.0
-    ttc_cap_s: 0.0            # 0 = 끔. fast.yaml 에서 켠다 (빈 거리 / 이 시간 으로 속도 상한)
+    ttc_cap_s: 0.8            # 빈 거리 / 이 시간 으로 속도 상한. 0 = 끔. 12/16: 0 → 0.8 (fast 와 같다)
     # 속도 명령이 실제 속도(odom)보다 이만큼만 앞선다. 0 = 끔. 1203_1726: RB 를 누르기 전 명령이 이미 5 m/s 라
     # 누르는 순간 계단으로 들어갔고, 줄일 때도 명령 5.0 부터 내려오느라 0.4 s 를 헛썼다
     speed_lead: 1.0

@@ -197,8 +197,8 @@ def test_lookahead_is_one_of_the_waypoint_distances(profile):
 
 
 def test_recover_is_on_only_where_reverse_was_checked():
-    # 12/10 bag 에서 VESC 후진을 확인했다. safe 는 검증된 대비용이라 끈 채로, fast 계열은 켠다 (docs/interfaces.md)
-    assert value_in('safe.yaml', 'mode_manager', 'recover_enable') is False
+    # 12/10 bag 에서 VESC 후진을 확인했다. 12/16: safe 도 fast 와 같게 켠다 (docs/interfaces.md)
+    assert value_in('safe.yaml', 'mode_manager', 'recover_enable') is True
     assert value_in('fast.yaml', 'mode_manager', 'recover_enable') is True
     assert value_in('super_fast.yaml', 'mode_manager', 'recover_enable') is True
 

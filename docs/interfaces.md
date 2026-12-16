@@ -106,7 +106,7 @@ LiDAR 구간은 계획과 추종을 나눈다. 계획은 "어디로 갈지"(목�
 
 **AEB로 선 뒤 앞이 계속 막혀 있으면 조금 후진한다 (`RECOVER`).** 차가 멈추면 앞이 `aeb_clear_dist` 보다 가까운 채로
 남을 수 있고, 그러면 AEB가 영원히 풀리지 않는다 (2026-12-02 시뮬: 앞 0.58 m 에서 정지, 해제 거리 0.6 m).
-- `recover_enable: true` 일 때만 한다. `safe.yaml` 은 `false`, `fast.yaml` 과 `sim.yaml` 은 `true` 다.
+- `recover_enable: true` 일 때만 한다. 12/16 부터 모든 프로필(`safe.yaml`, `fast.yaml`, `sim.yaml`)이 `true` 다.
   VESC 후진은 12/10 bag(1718~1742) LB 후진에서 측정 ERPM 이 음수로 나와 확인했다.
 - AEB 가 아니어도 갇히면 같은 후진을 한다: 선택된 제어기가 속도 0 이하를 내고 정면과 원하는 쪽 원호가 모두
   `aeb_clear_dist` 안에서 막혀 있을 때다 (1210_1739: DWA 가 코너 벽에 붙어 경로를 못 찾고 15 초 섰다).
