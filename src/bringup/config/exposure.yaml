@@ -1,0 +1,16 @@
+# 노출 제어 노드(perception exposure_node). camera.yaml 의 exposure_time 은 시작값이고, 이 노드가 실행 중에 천천히 바꾼다.
+# 아래 값은 모두 시작값이다. 현장 조명에서 yellow px(뷰어)를 보며 맞춘다. 근거가 있는 값은 적어 두었다.
+exposure_control:
+  ros__parameters:
+    camera_node: flir_camera      # 노출을 바꿀 카메라 노드 이름 (drivers.launch.py 의 name)
+    update_period_s: 1.0          # 노출을 한 번 보고 바꾸는 간격. 카메라가 새 값을 반영하는 시간보다 길어야 한다
+    # 장면 밝기: 영상 아래쪽 절반에서 밝기(V)의 95번째 백분위
+    roi_rows: [0.5, 1.0]
+    percentile: 95.0
+    # 목표 밝기. 255 에 붙으면 테이프가 뭉개진다. 시작값이라 현장에서 맞춘다
+    target_v: 200.0
+    deadband: 0.1                 # 목표의 ±10 % 안이면 노출을 바꾸지 않는다 (잔떨림 방지)
+    max_step: 0.1                 # 한 번에 ±10 % 까지만 바꾼다 (출렁임 방지)
+    # 노출 범위. 12/16 현재 고정값은 5000 us (camera.yaml). 최대는 주행 속도에서 영상이 흐려지는 한계로 정한다 (미측정, 시작값)
+    min_exposure_us: 1000.0
+    max_exposure_us: 8000.0
