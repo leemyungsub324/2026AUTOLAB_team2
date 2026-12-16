@@ -3,7 +3,7 @@
 
 ## git 가져오기
 ```bash
-BRANCH=main
+BRANCH=final
 ```
 받을 브랜치 이름을 `BRANCH=` 뒤에 넣는다 (`main`, `MS_1203` 등). 두 블록은 **같은 터미널에서 차례로** 실행한다.
 
