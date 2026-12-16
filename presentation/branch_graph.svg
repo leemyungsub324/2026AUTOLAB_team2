@@ -1,0 +1,391 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 560" width="1600" height="560">
+<style>
+@font-face { font-family: P; src: url("file:///tmp/claude-0/s/352297706900/scratchpad/font/package/dist/web/static/woff2/Pretendard-Regular.woff2"); font-weight: 400; }
+@font-face { font-family: P; src: url("file:///tmp/claude-0/s/352297706900/scratchpad/font/package/dist/web/static/woff2/Pretendard-SemiBold.woff2"); font-weight: 600; }
+text { font-family: P, sans-serif; fill: #2b2b2b; }
+.nm { font-size: 17px; font-weight: 600; }
+.role { font-size: 13px; fill: #7a7a7a; }
+.tick { font-size: 13px; fill: #7a7a7a; }
+.ms { font-size: 13px; font-weight: 600; fill: #2b2b2b; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+</style>
+<rect width="1600" height="560" fill="#fff"/>
+<line x1="182" x2="1578" y1="40.0" y2="40.0" stroke="#ececec" stroke-width="1"/>
+<text x="166" y="37.0" text-anchor="end" class="nm">안동현</text>
+<text x="166" y="55.0" text-anchor="end" class="role">LiDAR · 계획</text>
+<line x1="182" x2="1578" y1="152.5" y2="152.5" stroke="#ececec" stroke-width="1"/>
+<text x="166" y="149.5" text-anchor="end" class="nm">문승현</text>
+<text x="166" y="167.5" text-anchor="end" class="role">카메라 · 차선</text>
+<line x1="182" x2="1578" y1="265.0" y2="265.0" stroke="#ececec" stroke-width="1"/>
+<text x="166" y="262.0" text-anchor="end" class="nm">main</text>
+<text x="166" y="280.0" text-anchor="end" class="role">통합 브랜치</text>
+<line x1="182" x2="1578" y1="377.5" y2="377.5" stroke="#ececec" stroke-width="1"/>
+<text x="166" y="374.5" text-anchor="end" class="nm">이명섭</text>
+<text x="166" y="392.5" text-anchor="end" class="role">총괄 · 통합 · VESC</text>
+<line x1="182" x2="1578" y1="490.0" y2="490.0" stroke="#ececec" stroke-width="1"/>
+<text x="166" y="487.0" text-anchor="end" class="nm">OOO</text>
+<text x="166" y="505.0" text-anchor="end" class="role">구동계 · PID</text>
+<line x1="190.0" x2="190.0" y1="22" y2="508" stroke="#d6d6d6" stroke-dasharray="2 4"/>
+<text x="194.0" y="526" class="tick">11/19</text>
+<line x1="240.79754601226995" x2="240.79754601226995" y1="22" y2="508" stroke="#d6d6d6" stroke-dasharray="2 4"/>
+<text x="244.79754601226995" y="526" class="tick">11/24</text>
+<line x1="427.0552147239264" x2="427.0552147239264" y1="22" y2="508" stroke="#d6d6d6" stroke-dasharray="2 4"/>
+<text x="431.0552147239264" y="526" class="tick">12/1</text>
+<line x1="1062.0245398773009" x2="1062.0245398773009" y1="22" y2="508" stroke="#d6d6d6" stroke-dasharray="2 4"/>
+<text x="1066.0245398773009" y="526" class="tick">12/7</text>
+<line x1="1443.0061349693253" x2="1443.0061349693253" y1="22" y2="508" stroke="#d6d6d6" stroke-dasharray="2 4"/>
+<text x="1447.0061349693253" y="526" class="tick">12/14</text>
+<path d="M308.5,265.0 L308.5,265.0 C312.8,265.0 312.8,377.5 317.0,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M308.5,265.0 L308.5,265.0 C317.0,265.0 317.0,377.5 325.5,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M376.3,265.0 L391.1,265.0 C409.1,265.0 409.1,490.0 427.1,490.0" fill="none" stroke="#d99500" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M232.3,265.0 L433.4,265.0 C451.4,265.0 451.4,40.0 469.4,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M460.9,490.0 L460.9,490.0 C469.4,490.0 469.4,265.0 477.9,265.0" fill="none" stroke="#d99500" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M469.4,40.0 L469.4,40.0 C477.9,40.0 477.9,265.0 486.3,265.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M283.1,265.0 L467.3,265.0 C485.3,265.0 485.3,152.5 503.3,152.5" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M503.3,152.5 L503.3,152.5 C507.5,152.5 507.5,265.0 511.7,265.0" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M537.1,265.0 L537.1,265.0 C541.3,265.0 541.3,377.5 545.6,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M537.1,265.0 L537.1,265.0 C549.8,265.0 549.8,377.5 562.5,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M664.1,265.0 L664.1,265.0 C668.3,265.0 668.3,377.5 672.6,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M740.3,377.5 L740.3,377.5 C748.8,377.5 748.8,40.0 757.2,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M748.8,152.5 L748.8,152.5 C757.2,152.5 757.2,377.5 765.7,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M664.1,265.0 L746.6,265.0 C764.6,265.0 764.6,377.5 782.6,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M791.1,377.5 L791.1,377.5 C795.3,377.5 795.3,40.0 799.6,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M799.6,40.0 L799.6,40.0 C812.3,40.0 812.3,377.5 825.0,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M664.1,265.0 L797.4,265.0 C815.4,265.0 815.4,152.5 833.4,152.5" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M825.0,377.5 L825.0,377.5 C833.4,377.5 833.4,265.0 841.9,265.0" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M867.3,265.0 L867.3,265.0 C871.5,265.0 871.5,40.0 875.8,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M867.3,265.0 L867.3,265.0 C875.8,265.0 875.8,152.5 884.2,152.5" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M892.7,152.5 L892.7,152.5 C909.6,152.5 909.6,265.0 926.6,265.0" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M918.1,40.0 L918.1,40.0 C926.6,40.0 926.6,265.0 935.0,265.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1053.6,265.0 L1053.6,265.0 C1057.8,265.0 1057.8,40.0 1062.0,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M1053.6,265.0 L1053.6,265.0 C1062.0,265.0 1062.0,40.0 1070.5,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1053.6,265.0 L1053.6,265.0 C1070.5,265.0 1070.5,377.5 1087.4,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1079.0,40.0 L1079.0,40.0 C1083.2,40.0 1083.2,377.5 1087.4,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1053.6,265.0 L1178.4,265.0 C1196.4,265.0 1196.4,152.5 1214.4,152.5" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M1239.8,377.5 L1239.8,377.5 C1244.0,377.5 1244.0,152.5 1248.3,152.5" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1248.3,152.5 L1248.3,152.5 C1256.7,152.5 1256.7,377.5 1265.2,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1341.4,377.5 L1341.4,377.5 C1345.6,377.5 1345.6,265.0 1349.9,265.0" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1358.3,265.0 L1358.3,265.0 C1362.6,265.0 1362.6,40.0 1366.8,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1332.9,377.5 L1398.5,377.5 C1416.5,377.5 1416.5,490.0 1434.5,490.0" fill="none" stroke="#d99500" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1358.3,265.0 L1407.0,265.0 C1425.0,265.0 1425.0,152.5 1443.0,152.5" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1426.1,40.0 L1426.1,40.0 C1443.0,40.0 1443.0,265.0 1459.9,265.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1451.5,152.5 L1451.5,152.5 C1459.9,152.5 1459.9,265.0 1468.4,265.0" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1434.5,490.0 L1440.9,490.0 C1458.9,490.0 1458.9,265.0 1476.9,265.0" fill="none" stroke="#d99500" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M190.0,265.0 L198.5,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M198.5,265.0 L206.9,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M206.9,265.0 L215.4,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M215.4,265.0 L223.9,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M223.9,265.0 L232.3,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M232.3,265.0 L240.8,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M240.8,265.0 L249.3,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M249.3,265.0 L257.7,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M257.7,265.0 L266.2,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M266.2,265.0 L274.7,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M274.7,265.0 L283.1,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M283.1,265.0 L291.6,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M291.6,265.0 L300.1,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M300.1,265.0 L308.5,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M317.0,377.5 L333.9,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M325.5,377.5 L342.4,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M308.5,265.0 L350.9,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M333.9,377.5 L359.3,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M342.4,377.5 L367.8,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M350.9,265.0 L376.3,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M359.3,377.5 L384.7,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M367.8,377.5 L393.2,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M384.7,377.5 L401.7,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M401.7,377.5 L410.1,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M410.1,377.5 L418.6,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M427.1,490.0 L435.5,490.0" fill="none" stroke="#d99500" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M435.5,490.0 L444.0,490.0" fill="none" stroke="#d99500" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M444.0,490.0 L452.5,490.0" fill="none" stroke="#d99500" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M452.5,490.0 L460.9,490.0" fill="none" stroke="#d99500" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M376.3,265.0 L477.9,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M477.9,265.0 L486.3,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M486.3,265.0 L494.8,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M494.8,265.0 L511.7,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M511.7,265.0 L520.2,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M520.2,265.0 L528.7,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M528.7,265.0 L537.1,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M545.6,377.5 L554.0,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M418.6,377.5 L562.5,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M562.5,377.5 L571.0,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M554.0,377.5 L579.4,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M571.0,377.5 L587.9,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M587.9,377.5 L596.4,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M596.4,377.5 L604.8,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M604.8,377.5 L613.3,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M613.3,377.5 L621.8,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M621.8,377.5 L630.2,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M630.2,377.5 L638.7,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M638.7,377.5 L647.2,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M537.1,265.0 L655.6,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M655.6,265.0 L664.1,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M672.6,377.5 L681.0,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M681.0,377.5 L689.5,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M689.5,377.5 L698.0,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M698.0,377.5 L706.4,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M706.4,377.5 L714.9,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M714.9,377.5 L723.4,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M723.4,377.5 L731.8,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M731.8,377.5 L740.3,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M503.3,152.5 L748.8,152.5" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M740.3,377.5 L765.7,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M765.7,377.5 L774.2,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M774.2,377.5 L791.1,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M782.6,377.5 L791.1,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M757.2,40.0 L799.6,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M791.1,377.5 L808.0,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M808.0,377.5 L816.5,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M816.5,377.5 L825.0,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M664.1,265.0 L841.9,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M841.9,265.0 L850.4,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M850.4,265.0 L858.8,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M858.8,265.0 L867.3,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M833.4,152.5 L884.2,152.5" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M884.2,152.5 L892.7,152.5" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M867.3,265.0 L901.2,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M901.2,265.0 L909.6,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M875.8,40.0 L918.1,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M909.6,265.0 L926.6,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M926.6,265.0 L935.0,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M935.0,265.0 L943.5,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M943.5,265.0 L952.0,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M952.0,265.0 L960.4,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M960.4,265.0 L968.9,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M968.9,265.0 L977.4,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M977.4,265.0 L985.8,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M985.8,265.0 L994.3,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M994.3,265.0 L1002.8,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1002.8,265.0 L1011.2,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1011.2,265.0 L1019.7,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1019.7,265.0 L1028.2,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1028.2,265.0 L1036.6,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1036.6,265.0 L1045.1,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1045.1,265.0 L1053.6,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1070.5,40.0 L1079.0,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1087.4,377.5 L1095.9,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1095.9,377.5 L1104.4,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1104.4,377.5 L1112.8,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1112.8,377.5 L1121.3,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1121.3,377.5 L1129.8,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1129.8,377.5 L1138.2,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1138.2,377.5 L1146.7,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1138.2,377.5 L1155.2,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1155.2,377.5 L1163.6,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1163.6,377.5 L1172.1,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1172.1,377.5 L1180.6,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1146.7,377.5 L1189.0,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1180.6,377.5 L1189.0,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1189.0,377.5 L1197.5,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1197.5,377.5 L1206.0,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1206.0,377.5 L1222.9,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1214.4,152.5 L1231.3,152.5" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M1222.9,377.5 L1239.8,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1239.8,377.5 L1256.7,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1256.7,377.5 L1265.2,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1265.2,377.5 L1273.7,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1273.7,377.5 L1282.1,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1282.1,377.5 L1290.6,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1290.6,377.5 L1299.1,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1299.1,377.5 L1307.5,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1307.5,377.5 L1316.0,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M1316.0,377.5 L1324.5,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.35"/>
+<path d="M1307.5,377.5 L1332.9,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1332.9,377.5 L1341.4,377.5" fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1053.6,265.0 L1349.9,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1349.9,265.0 L1358.3,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1366.8,40.0 L1375.3,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1375.3,40.0 L1383.7,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1383.7,40.0 L1392.2,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1392.2,40.0 L1400.7,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1400.7,40.0 L1409.1,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1409.1,40.0 L1417.6,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1417.6,40.0 L1426.1,40.0" fill="none" stroke="#f47230" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1443.0,152.5 L1451.5,152.5" fill="none" stroke="#00b894" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1358.3,265.0 L1459.9,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1459.9,265.0 L1468.4,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1468.4,265.0 L1476.9,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1476.9,265.0 L1485.3,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1485.3,265.0 L1493.8,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1493.8,265.0 L1502.3,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1502.3,265.0 L1510.7,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1510.7,265.0 L1519.2,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1519.2,265.0 L1527.7,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1527.7,265.0 L1536.1,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1536.1,265.0 L1544.6,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1544.6,265.0 L1553.1,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1553.1,265.0 L1561.5,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<path d="M1561.5,265.0 L1570.0,265.0" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-opacity="0.9"/>
+<circle cx="190.0" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-19 Myungsub LEE: 차량 점검 스크립트와 목적별 rosbag 녹화 프리셋 추가</title></circle>
+<circle cx="198.5" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-19 Myungsub LEE: 11/19 첫 구동 TODO, 조이스틱 X 모드 매핑, 녹화 형식 고정</title></circle>
+<circle cx="206.9" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-19 Myungsub LEE: 카메라 드라이버를 apt 버전으로: 소스 빌드본 세그폴트 해결</title></circle>
+<circle cx="215.4" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-19 Myungsub LEE: 팀원별 12주차 TODO 문서 추가와 전체 문서 갱신</title></circle>
+<circle cx="223.9" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-21 Myungsub LEE: 패키지별 README 추가: 폴더 구성과 노드 파이프라인</title></circle>
+<circle cx="232.3" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-21 Myungsub LEE: 시뮬레이터를 f1sim_ms로 교체: 장애물 생성기 가이드와 SIM_STACK.md 추가</title></circle>
+<circle cx="240.8" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-24 Myungsub LEE: rosbag 프레임 추출 도구: bag_to_frames.py</title></circle>
+<circle cx="249.3" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-24 Myungsub LEE: waypoint를 1.0~2.5 m로 옮김: 시연 차선 폭 1.5~2.0 m 대비</title></circle>
+<circle cx="257.7" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-24 Myungsub LEE: 카메라 보정 결과와 13주차 rosbag 가이드</title></circle>
+<circle cx="266.2" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-24 Myungsub LEE: 속도 명령과 odom 비교 도구: speed_report.py, drive_stats</title></circle>
+<circle cx="274.7" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-24 Myungsub LEE: 13주차 컨트롤 TODO: 직진·스톨·속도·lookahead</title></circle>
+<circle cx="283.1" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-24 Myungsub LEE: rosbag 공유 드라이브 링크 추가</title></circle>
+<circle cx="291.6" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-26 Myungsub LEE: Add GitHub Actions workflow for testing with pytest</title></circle>
+<circle cx="300.1" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-26 Myungsub LEE: mode_manager 즉시 발행, AEB 입력 고정, 지연 측정 도구</title></circle>
+<circle cx="308.5" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-26 Myungsub LEE: 카메라 높이·pitch 실측 반영: 0.221 m, 6.45°, plate.z 0.094</title></circle>
+<circle cx="317.0" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-11-26 Myungsub LEE: feat/reactive: 카메라 테이프 + LiDAR 를 /scan_int 로 합친 반응형 주행</title></circle>
+<circle cx="325.5" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-11-26 Myungsub LEE: feat/map-race: 매핑·측위·레이스라인·GB_TRACK</title></circle>
+<circle cx="333.9" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-11-26 Myungsub LEE: reactive: GAP 단일 체제 (use_wall: false)</title></circle>
+<circle cx="342.4" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-11-26 Myungsub LEE: planner: 곡률 상한 (조향 한계)</title></circle>
+<circle cx="350.9" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-26 Myungsub LEE: CI: pip 캐시가 requirements-dev.txt 를 보게 한다</title></circle>
+<circle cx="359.3" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-11-26 Myungsub LEE: CI: pip 캐시가 requirements-dev.txt 를 보게 한다</title></circle>
+<circle cx="367.8" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-11-26 Myungsub LEE: CI: pip 캐시가 requirements-dev.txt 를 보게 한다</title></circle>
+<circle cx="376.3" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-11-26 Myungsub LEE: gitignore: Claude outputs/ 제외</title></circle>
+<circle cx="384.7" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-11-26 Myungsub LEE: gitignore: Claude outputs/ 제외</title></circle>
+<circle cx="393.2" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-11-26 Myungsub LEE: gitignore: Claude outputs/ 제외</title></circle>
+<circle cx="401.7" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-11-27 Myungsub LEE: docs: reactive(GAP 단일) 기준으로 문서 갱신, 11/26 담당별 TODO</title></circle>
+<circle cx="410.1" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-11-27 Myungsub LEE: TODO: 통합 담당(mode_manager) 신설, 담당별 &#x27;차가 움직이려면 꼭 필요한 것&#x27; 추가</title></circle>
+<circle cx="418.6" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-11-27 Myungsub LEE: TODO/week12_CAMERA: 녹화 프리셋을 camera → all 로</title></circle>
+<circle cx="427.1" cy="490.0" r="3.6" fill="#d99500" stroke="#fff" stroke-width="1.5"><title>2026-12-01 kuk0513-lab: /odom 속도 부호 수정: vesc_to_odom 만 ERPM 게인 부호를 반대로</title></circle>
+<circle cx="435.5" cy="490.0" r="3.6" fill="#d99500" stroke="#fff" stroke-width="1.5"><title>2026-12-01 kuk0513-lab: odom 부호 가드 테스트와 실차 확인 체크리스트</title></circle>
+<circle cx="444.0" cy="490.0" r="3.6" fill="#d99500" stroke="#fff" stroke-width="1.5"><title>2026-12-01 kuk0513-lab: odom 부호 진단: odom_sign_check.py 와 classify_sign_case</title></circle>
+<circle cx="452.5" cy="490.0" r="3.6" fill="#d99500" stroke="#fff" stroke-width="1.5"><title>2026-12-01 kuk0513-lab: 실차 제어 보정값과 주행 시험 결과 반영</title></circle>
+<circle cx="460.9" cy="490.0" r="3.6" fill="#d99500" stroke="#fff" stroke-width="1.5"><title>2026-12-01 kuk0513-lab: docs: week12-13 제어 TODO 및 11/30 제어 테스트 리포트 업데이트</title></circle>
+<circle cx="469.4" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-01 Donghyun An: gap/wall follow core 구현과 sim·safe 파라미터 조정</title></circle>
+<circle cx="477.9" cy="265.0" r="5" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-01 Myungsub LEE: Merge control/pid-tuning: odom 부호 수정, 실차 제어 보정값, 11/30 제어 시험</title></circle>
+<circle cx="486.3" cy="265.0" r="5" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-01 Myungsub LEE: Merge u (9b3e738): gap/wall follow core 구현과 sim·safe 파라미터 조정</title></circle>
+<circle cx="494.8" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-01 Myungsub LEE: 병합 정리: sim.yaml.bak 제거, gap_follow wheelbase 실측값 0.323, hardware.md 갱신</title></circle>
+<circle cx="503.3" cy="152.5" r="3.6" fill="#00b894" stroke="#fff" stroke-width="1.5"><title>2026-12-01 m8n5329: Add reproducible Week13 lane labeling and ResNet training</title></circle>
+<circle cx="511.7" cy="265.0" r="5" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-01 Myungsub LEE: Merge camera_revised (a1ce08b): Week13 차선 라벨링과 ResNet18 학습 코드</title></circle>
+<circle cx="520.2" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-01 Myungsub LEE: lane_mask, lane_waypoints, pure_pursuit 임시 구현 (카메라 담당 검토 필요)</title></circle>
+<circle cx="528.7" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-01 Myungsub LEE: 라이다 드라이버가 시동 중 죽으면 2초 뒤 자동 재시작</title></circle>
+<circle cx="537.1" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-01 Myungsub LEE: TEA intensity_bit 16 지정: 시동 중 SDK 비트 추측으로 죽는 문제 해결</title></circle>
+<circle cx="545.6" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-01 Myungsub LEE: 1201 bag 분석 반영: LANE 교착, lidar blind, 경로 기반 AEB, 조향 한계 수정</title></circle>
+<circle cx="554.0" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-01 Myungsub LEE: tools/bag_viz: bag 을 뷰어용 json.gz 로 내보내는 도구 (라이다·mode_manager 리플레이·카메라 통계)</title></circle>
+<circle cx="562.5" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-01 Myungsub LEE: Merge main (485f17f): odom 부호 수정, gap/wall 구현, lane 임시 구현, Week13 모델을 reactive 에 반영</title></circle>
+<circle cx="571.0" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-01 Myungsub LEE: gitignore: *.pth 제외 (사전학습 가중치 45 MB 가 커밋되지 않게)</title></circle>
+<circle cx="579.4" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-01 Myungsub LEE: tools/bag_viz: README 에 내보내기 사용법과 뷰어 링크</title></circle>
+<circle cx="587.9" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-01 Myungsub LEE: 차선 감시 인터페이스와 파라미터 정의: /lane_dev 토픽, monitor_* 13개 (기본 꺼짐, 모델이 실차 검증 전이라)</title></circle>
+<circle cx="596.4" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-01 Myungsub LEE: 차선 감시 core(lane_monitor.py)와 테스트: 통로 가운데와 모델 경로의 편차, 히스테리시스 래치</title></circle>
+<circle cx="604.8" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-01 Myungsub LEE: mode_manager 에 차선 감시 연결: /scan_int 내용과 /lane_waypoints_model 로 편차를 구해 /lane_dev 발행, 어긋나면 속도만 상한</title></circle>
+<circle cx="613.3" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-01 Myungsub LEE: launch 에 monitor 인자: 모델을 감시용으로만 띄우고, lane_follow.use_model 은 launch 인자를 따르게 (감시만 켜도 모델을 따라가던 문제)</title></circle>
+<circle cx="621.8" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-01 Myungsub LEE: 차선 감시 리플레이 도구와 문서: bag 으로 dev 분포·상한 횟수를 보고 임계값을 맞춘 뒤 켜도록</title></circle>
+<circle cx="630.2" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-01 Myungsub LEE: 1201 bag 개선(e4378e0) 중 reactive 에 맞는 것만 반영: 경로 기반 AEB, blind 판정 완화, 오른쪽 조향 한계 13°, alongside 0.45, 자동 노출, 차선 HSV</title></circle>
+<circle cx="638.7" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-01 Myungsub LEE: 테이프 HSV 하한 [18, 55, 90] → [24, 80, 50]: 12/1 어두운 바닥의 테이프(V 43~57)가 벽 점에서 빠지던 문제</title></circle>
+<circle cx="647.2" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-02 Myungsub LEE: 문서: race·f110 단축 명령, 조이스틱 input 그룹, 라이다 시동 문제 해결</title></circle>
+<circle cx="655.6" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-02 Myungsub LEE: 문서: race·f110 단축 명령, 조이스틱 input 그룹, 라이다 시동 문제 해결</title></circle>
+<circle cx="664.1" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-02 Myungsub LEE: Update FULLSTACK.md</title></circle>
+<circle cx="672.6" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-02 Myungsub LEE: LiDAR 계획/추종 분리 1단계: local_planner 패키지 신설, 동작은 그대로</title></circle>
+<circle cx="681.0" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-02 Myungsub LEE: LiDAR 추종 2단계: gap·wall 기본 추종을 pure pursuit 로, control 에서 센서 위치 제거</title></circle>
+<circle cx="689.5" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-02 Myungsub LEE: 문서: local_planner 분리와 pure pursuit 추종 반영</title></circle>
+<circle cx="698.0" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-02 Myungsub LEE: 시뮬 1단계: sim.yaml 을 autolab 트랙에 맞추고 주행 감시·정리 도구 추가</title></circle>
+<circle cx="706.4" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-02 Myungsub LEE: 시뮬 2단계: AEB 교착에서 짧게 후진하는 RECOVER 추가</title></circle>
+<circle cx="714.9" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-02 Myungsub LEE: 시뮬 3단계: wall 목표점을 통로 방향으로 돌려 꺾임 앞에서 미리 꺾기</title></circle>
+<circle cx="723.4" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-02 Myungsub LEE: 시뮬 4단계: 차선을 잃으면 LANE → WALL, 덕트 입구 정지 해결</title></circle>
+<circle cx="731.8" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-02 Myungsub LEE: 시뮬 5단계: AEB 를 지금 조향의 경로 안 점만 보게 하고 박스·코너 오작동 제거</title></circle>
+<circle cx="740.3" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-02 Myungsub LEE: 문서: SIM_STACK.md 를 autolab 트랙 기준으로, 14주차 파트별 TODO 추가</title></circle>
+<circle cx="748.8" cy="152.5" r="3.6" fill="#00b894" stroke="#fff" stroke-width="1.5"><title>2026-12-02 m8n5329: 12/01 라벨 검수와 ResNet-18 v3 / U-Net v1 학습·평가</title></circle>
+<circle cx="757.2" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Donghyun An: 라이다: DWA + 코스 기억 플래너 추가 (planner:=dwa, 기본값은 그대로)</title></circle>
+<circle cx="765.7" cy="377.5" r="5" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: Merge SH_1201 (b522c36): 12/01 라벨 검수, ResNet-18 v3 / U-Net v1 학습·평가</title></circle>
+<circle cx="774.2" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: lane_width_m 1.75(임시) → 1.17: 12/01 bag 실측 중앙값 (SH_1201 RESULTS_1201.md)</title></circle>
+<circle cx="782.6" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: 조향 게인 보정과 실제 바퀴 ±20° 서보 한계</title></circle>
+<circle cx="791.1" cy="377.5" r="5" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: Merge branch &#x27;steer-limit-20deg&#x27; into repackage</title></circle>
+<circle cx="799.6" cy="40.0" r="5" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Donghyun An: Merge remote-tracking branch &#x27;origin/repackage&#x27; into DH_dwa_memory</title></circle>
+<circle cx="808.0" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: Update FULLSTACK.md</title></circle>
+<circle cx="816.5" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: record_bag noimage 프리셋, camera_serial 기본값 25320907</title></circle>
+<circle cx="825.0" cy="377.5" r="5" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: Merge adb67de (repackage: record_bag noimage, camera_serial 기본값) into DH_dwa_memory</title></circle>
+<circle cx="833.4" cy="152.5" r="3.6" fill="#00b894" stroke="#fff" stroke-width="1.5"><title>2026-12-03 m8n5329: 차선 인지 실시간 확인 화면 추가: tools/lane_viewer</title></circle>
+<circle cx="841.9" cy="265.0" r="5" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: Merge DH_dwa_memory: DWA + 코스 기억 플래너 (실차 검증 완료)</title></circle>
+<circle cx="850.4" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-01 Myungsub LEE: tools/bag_viz: bag 을 뷰어용 json.gz 로 내보내는 도구 (라이다·mode_manager 리플레이·카메라 통계)</title></circle>
+<circle cx="858.8" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-01 Myungsub LEE: tools/bag_viz: README 에 내보내기 사용법과 뷰어 링크</title></circle>
+<circle cx="867.3" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: tools/bag_viz: main 의 mode_manager core 에 맞춤</title></circle>
+<circle cx="875.8" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Donghyun An: 12/3 실차 반영: 코너 속도·최저 속도 올림, DWA 조향 실측값, 가운데 복귀</title></circle>
+<circle cx="884.2" cy="152.5" r="5" fill="#00b894" stroke="#fff" stroke-width="1.5"><title>2026-12-03 m8n5329: Merge remote-tracking branch &#x27;origin/main&#x27; into SH_1203</title></circle>
+<circle cx="892.7" cy="152.5" r="3.6" fill="#00b894" stroke="#fff" stroke-width="1.5"><title>2026-12-03 m8n5329: fast 프로필 랩타임 단축: 빈 거리 기반 속도 상한(ttc_cap_s), 최고 속도 5 m/s</title></circle>
+<circle cx="901.2" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: 조향 상한 30°(왼쪽 servo_min 0.15)와 원돌이 분석 스크립트</title></circle>
+<circle cx="909.6" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: 조향 게인 바닥 실측 −0.934, 상한 25°, servo_max 1.0</title></circle>
+<circle cx="918.1" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Donghyun An: 조향 한계 ±20° → ±25° (서보 한계와 소프트웨어 한계)</title></circle>
+<circle cx="926.6" cy="265.0" r="5" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: Merge remote-tracking branch &#x27;origin/SH_1203&#x27; into MS_1203</title></circle>
+<circle cx="935.0" cy="265.0" r="5" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: Merge origin/DH_dwa_memory into MS_1203</title></circle>
+<circle cx="943.5" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: FULLSTACK 업데이트 절차를 MS_1203 브랜치로, ms_stack.md 실행 메모 추가</title></circle>
+<circle cx="952.0" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: ms_stack.md 추적 중단 (.gitignore 적용)</title></circle>
+<circle cx="960.4" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: record_bag: 계획 결과(/path_*, /dwa_state)와 noimage 에 /rosout 녹화</title></circle>
+<circle cx="968.9" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: SLAM 시험 도구와 s 기반 속도 프로파일 추가</title></circle>
+<circle cx="977.4" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: 14주차 컨트롤 TODO 새로 작성, odom 점검 도구 tools/odom_check 추가</title></circle>
+<circle cx="985.8" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: mode_manager: 조향 안전 필터, 원호 기준 AEB 해제, speed_lead 속도 램프</title></circle>
+<circle cx="994.3" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: 차 치수 실측 반영: LiDAR 위치 0.265 m, 앞 범퍼 0.16 m, 뒤 범퍼 0.125 m</title></circle>
+<circle cx="1002.8" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: lane_follow.lost_hold_s 1.0 → 2.0</title></circle>
+<circle cx="1011.2" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: fast 프로필을 DWA 기준으로 다시 맞춤</title></circle>
+<circle cx="1019.7" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: joy_toggle: RB 한 번에 자율주행 ON, 다시 누르면 OFF</title></circle>
+<circle cx="1028.2" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: scripts/live_watch.py: 주행 상태를 터미널에 0.5초마다 표시</title></circle>
+<circle cx="1036.6" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: DWA 몸통 원 5개로 네 귀퉁이까지 덮기</title></circle>
+<circle cx="1045.1" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: 문서 정리: README·FULLSTACK 갱신, 토글, docs 재구성, AGENTS.md</title></circle>
+<circle cx="1053.6" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-03 Myungsub LEE: 문서·스크립트 주석을 RB 토글 기준으로</title></circle>
+<circle cx="1062.0" cy="40.0" r="3.4" fill="#fff" stroke="#f47230" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-07 Claude: 12/7: DWA 조향 좌우 21°, 코스 기억 구간 실측, U 자 원호 억제</title></circle>
+<circle cx="1070.5" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-07 Claude: 12/7: DWA 조향 좌우 21°, 코스 기억 구간 실측, U 자 원호 억제</title></circle>
+<circle cx="1079.0" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-08 Claude: 고속 DWA: 속도에 따른 조향 한계, 곡률·정지 거리·좁은 틈·코스 기억 코너로 속도 계획</title></circle>
+<circle cx="1087.4" cy="377.5" r="5" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-08 Myungsub LEE: Merge DH_1208_DWA_fast into MS_1207: 고속 DWA, 조향 21°, 코스 기억 구간 실측</title></circle>
+<circle cx="1095.9" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-08 Myungsub LEE: SIM_STACK.md: 구성 표에 DWA 추가, 시뮬에서 코스 기억이 안 되는 이유</title></circle>
+<circle cx="1104.4" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-08 Myungsub LEE: TEA 30 Hz, launch 기본을 fast + dwa 로</title></circle>
+<circle cx="1112.8" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-08 Myungsub LEE: mode_manager: 덕트 출구에서만 차선을 빨리 믿기 (/course_remaining), 우선순위 GAP &gt; LANE &gt; WALL</title></circle>
+<circle cx="1121.3" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-08 Myungsub LEE: MS_STACK.md: 주행 명령 코스를 ccw 로</title></circle>
+<circle cx="1129.8" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-08 Myungsub LEE: week15_CONTROL_MS: 12/8 odom 거리·원돌이·직진 치우침 결과 정리</title></circle>
+<circle cx="1138.2" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-08 Myungsub LEE: week15_CONTROL_MS: 4-4 급가속 뒤 드드득 (구동계 미끄러짐) 분석과 점검 순서</title></circle>
+<circle cx="1146.7" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-08 Myungsub LEE: mode_manager: lidar blind 는 전체 시야로, 정면만 비면 감속 (front_empty_speed)</title></circle>
+<circle cx="1155.2" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-08 Myungsub LEE: week15_CONTROL_SW: 컨트롤 팀원 할 일을 증상별로 모음</title></circle>
+<circle cx="1163.6" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-08 Myungsub LEE: week15_CONTROL_SW: 영상 + bag 근거로 드드득(3절)과 미끄러짐(1절) 나눔</title></circle>
+<circle cx="1172.1" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-09 Myungsub LEE: week15_CONTROL_SW 4절: 모터 속도 PID 는 레포에 없고 VESC Tool 에서만 바꾼다</title></circle>
+<circle cx="1180.6" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-09 Myungsub LEE: 수동(LB) 속도 상한 2.0 → 6.4 m/s, mode_manager 에 LANE 전용 상한 lane_max_speed</title></circle>
+<circle cx="1189.0" cy="377.5" r="5" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-09 Myungsub LEE: Merge branch &#x27;MS_1207&#x27; into MS_1207_camera</title></circle>
+<circle cx="1197.5" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-09 Myungsub LEE: fast.yaml lane_follow lookahead_m 1.75 → 1.4: 직각 코너에서 덜 꺾음</title></circle>
+<circle cx="1206.0" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-09 Myungsub LEE: super_fast 프로필: fast 위에 최고속·가속 4.0 (모터 튜닝 뒤에만)</title></circle>
+<circle cx="1214.4" cy="152.5" r="3.4" fill="#fff" stroke="#00b894" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-09 m8n5329: 카메라 구간 속도 상한: mode_manager.lane_max_speed (fast 1.5 m/s)</title></circle>
+<circle cx="1222.9" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: fast 덕트 속도: 상한 4.0, ttc_cap 1.0, DWA 좁은 틈·2단 곡률 완화</title></circle>
+<circle cx="1231.3" cy="152.5" r="3.4" fill="#fff" stroke="#00b894" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-10 m8n5329: fast: 카메라 구간 속도 상한 lane_max_speed 1.5 → 2.0</title></circle>
+<circle cx="1239.8" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: 피니언 16T → 13T: ERPM 게인 3600 → 4431, LB 수동 상한 6.4 → 5.2</title></circle>
+<circle cx="1248.3" cy="152.5" r="3.6" fill="#00b894" stroke="#fff" stroke-width="1.5"><title>2026-12-10 m8n5329: lane_detector hsv_low V 하한 80 → 50: 어두운 매트 위 테이프 검출</title></circle>
+<circle cx="1256.7" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: 1210 저녁 bag 분석 반영: 덕트 속도, 갇힘 후진, DWA 큐, 차선 코너</title></circle>
+<circle cx="1265.2" cy="377.5" r="5" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: Merge SH_hsvlow (433228c): lane_detector hsv_low V 하한 80 → 50</title></circle>
+<circle cx="1273.7" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: Update fast.yaml</title></circle>
+<circle cx="1282.1" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: Update fast.yaml</title></circle>
+<circle cx="1290.6" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: course_goal: 코너에서 기다리는 동안 goal 이 반대쪽으로 뒤집히던 것 수정</title></circle>
+<circle cx="1299.1" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: Jetson 차선 모델 실행 환경: setup.sh 설치, check_car.sh 점검</title></circle>
+<circle cx="1307.5" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: safe·super_fast 속도를 fast 배율로, lane_detector 어두운 테이프 검출</title></circle>
+<circle cx="1316.0" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-10 Myungsub LEE: 차선: 각진 코너·가로지르는 테이프를 맞추는 점열 방식 + 반대로 튄 조향 거르기</title></circle>
+<circle cx="1324.5" cy="377.5" r="3.4" fill="#fff" stroke="#257de0" stroke-width="1.5" stroke-opacity="0.6"><title>2026-12-10 Myungsub LEE: 차선: 점열 방식(A) 되돌림, 반대로 튄 조향 거르기(B)만 남김</title></circle>
+<circle cx="1332.9" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: 차선: 코스 방향을 알면 바깥 선만 따라간다 (follow_side)</title></circle>
+<circle cx="1341.4" cy="377.5" r="3.6" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: 차선: 두 선이 서로 맞으면 바깥 선 대신 가운데 (직선 진동)</title></circle>
+<circle cx="1349.9" cy="265.0" r="5" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: Merge MS_1210_LANE_2 into main: 12/7~12/10 주행 작업</title></circle>
+<circle cx="1358.3" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-10 Myungsub LEE: TODO 정리: 라이다·카메라는 planning 강건화 하나, 컨트롤은 VESC PID 하나, 12/10 변경 정리</title></circle>
+<circle cx="1366.8" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-11 Claude: 코스 기억 반시계 legs 실측: [5.4, 6.5, 5.2] → [5.6, 5.9, 3.4]</title></circle>
+<circle cx="1375.3" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-11 Claude: DWA 계획 속도: 항목별 원인(/dwa_state), 올릴 때만 천천히, 2단 곡률 미루지 않기</title></circle>
+<circle cx="1383.7" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-11 Claude: fast 덕트: 최고 4.0 → 3.0, 조향 표를 옆 가속도 3 m/s² 곡률 속도로</title></circle>
+<circle cx="1392.2" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-11 Claude: GAP(박스 옆) 감속: gap_follow 를 wall_follow 와 같은 속도 규칙으로 (fast, super_fast)</title></circle>
+<circle cx="1400.7" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-11 Claude: interfaces.md: /dwa_state raw·by, gap_follow 속도 규칙 (12/11)</title></circle>
+<circle cx="1409.1" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-11 Claude: fast 최저 속도 1.0 → 0.6 (wall/gap_follow, dwa follow_min_speed)</title></circle>
+<circle cx="1417.6" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-12 Claude: DWA 2단 곡률 속도: 가장 완만한 안전한 2단 + 여유 있을 때만 줄일 거리 (tail_gentlest, tail_credit_clear)</title></circle>
+<circle cx="1426.1" cy="40.0" r="3.6" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>2026-12-12 Donghyun An: fast 최고 속도 다시 4.0 (wall/gap_follow, dwa follow_max_speed, mode_manager, 조향 표 6° 미만)</title></circle>
+<circle cx="1434.5" cy="490.0" r="3.6" fill="#d99500" stroke="#fff" stroke-width="1.5"><title>2026-12-13 kuk0513-lab: 12/13 제어 시험과 ODOM 거리 점검 기록</title></circle>
+<circle cx="1443.0" cy="152.5" r="3.6" fill="#00b894" stroke="#fff" stroke-width="1.5"><title>2026-12-14 m8n5329: 차선: 같은 쪽에 선이 둘이면 더 바깥 대신 경계 자리(±lane_width/2)에 가까운 선</title></circle>
+<circle cx="1451.5" cy="152.5" r="3.6" fill="#00b894" stroke="#fff" stroke-width="1.5"><title>2026-12-14 m8n5329: TODO 15주차: LANE 진동(1) 12/14 결과와 덕트 입구(5) 녹화 필요 기록</title></circle>
+<circle cx="1459.9" cy="265.0" r="5" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-14 Myungsub LEE: Merge DH_1212_best into MS_1214</title></circle>
+<circle cx="1468.4" cy="265.0" r="5" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-14 Myungsub LEE: Merge SH_1214 into MS_1214</title></circle>
+<circle cx="1476.9" cy="265.0" r="5" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-14 Myungsub LEE: Merge SW_PID_1212 into MS_1214</title></circle>
+<circle cx="1485.3" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-15 Myungsub LEE: VESC 설정 기록: R/L/λ 재측정 전 (FW 7.0, 12/15 VESC Tool 추출)</title></circle>
+<circle cx="1493.8" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-15 Myungsub LEE: VESC 설정 기록: R/L/λ 재측정 (α 1000 ERPM/s)</title></circle>
+<circle cx="1502.3" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-15 Myungsub LEE: VESC 설정 기록: 보호 한계 (재튜닝 단계 2)</title></circle>
+<circle cx="1510.7" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-15 Myungsub LEE: VESC 설정 기록: 속도 PID Kp 0.0028 → 0.0036 (재튜닝 PID 1차)</title></circle>
+<circle cx="1519.2" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-15 Myungsub LEE: VESC 설정 기록: 속도 PID Ki 0.004 → 0.0028 시험 (되돌릴 후보)</title></circle>
+<circle cx="1527.7" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-15 Myungsub LEE: VESC 설정 기록: 속도 PID 확정 (Kp 0.0036, Ki 0.004)</title></circle>
+<circle cx="1536.1" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-15 Myungsub LEE: ERPM 게인 4431 → 4200 (13T 줄자 6회), 반시계 코스 기억 길이 × 0.948</title></circle>
+<circle cx="1544.6" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-15 Myungsub LEE: 차선: 한 선일 때 앞 프레임 경로에 가까운 쪽 (y 부호 뒤집힘)</title></circle>
+<circle cx="1553.1" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-15 Myungsub LEE: Revert &quot;차선: 한 선일 때 앞 프레임 경로에 가까운 쪽 (y 부호 뒤집힘)&quot;</title></circle>
+<circle cx="1561.5" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-15 Myungsub LEE: 차선: _group_components 속도 개선 (결과 같음)</title></circle>
+<circle cx="1570.0" cy="265.0" r="3.6" fill="#3a3a3a" stroke="#fff" stroke-width="1.5"><title>2026-12-16 Myungsub LEE: 코스 기억: LANE 3 m 이상 달린 뒤에만 덕트 입구로 reset, n_lane_lost 3 → 6</title></circle>
+<text x="477.9" y="253.0" text-anchor="middle" class="ms">첫 통합 · 제어 core</text>
+<text x="841.9" y="253.0" text-anchor="middle" class="ms">DWA + 코스 기억</text>
+<text x="1087.4" y="401.5" text-anchor="middle" class="ms">고속 DWA</text>
+<text x="1349.9" y="253.0" text-anchor="middle" class="ms">차선 모델 · 12/10 주행</text>
+<text x="1476.9" y="289.0" text-anchor="middle" class="ms">파트별 최종본 병합</text>
+<circle cx="190" cy="542" r="4" fill="#3a3a3a"/><text x="200" y="546" class="tick">main 에 병합된 커밋 135</text>
+<circle cx="380" cy="542" r="3.4" fill="#fff" stroke="#3a3a3a" stroke-width="1.5" stroke-opacity="0.6"/><text x="390" y="546" class="tick">시도 후 보류한 커밋 29</text>
+<text x="1570" y="546" text-anchor="end" class="tick">커밋 164개 · 브랜치 25개 · 11/19 – 12/16</text>
+</svg>
