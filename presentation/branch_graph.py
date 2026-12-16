@@ -12,9 +12,9 @@ for l in open(f'{S}/membership.txt'):
 AUTH = {'Myungsub LEE': 'MS', 'Donghyun An': 'DH', 'm8n5329': 'SH', 'kuk0513-lab': 'SW'}
 LANES = ['DH', 'SH', 'main', 'MS', 'SW']
 LABEL = {'DH': ('안동현', 'LiDAR · 계획'), 'SH': ('문승현', '카메라 · 차선'),
-         'main': ('main', '통합 브랜치'), 'MS': ('이명섭', '총괄 · 통합 · VESC'),
-         'SW': ('OOO', '구동계 · PID')}
-COLOR = {'DH': '#f47230', 'SH': '#00b894', 'main': '#3a3a3a', 'MS': '#257de0', 'SW': '#d99500'}
+         'main': ('main', '통합 브랜치'), 'MS': ('이명섭', '총괄 · 통합'),
+         'SW': ('임상원', '구동계 · VESC · PID')}
+COLOR = {'DH': '#257de0', 'SH': '#00a888', 'main': '#141414', 'MS': '#ff8000', 'SW': '#9b6bd6'}
 
 on_main = set()  # origin/main 에서 닿는 커밋
 for h, bs in member.items():
@@ -32,8 +32,8 @@ def lane(h, author):
             return p
     return 'MS'
 
-W, H = 1600, 560
-L, R, T, B = 190, 30, 40, 70
+W, H = 1600, 640
+L, R, T, B = 230, 30, 46, 92
 n = len(rows)
 dx = (W - L - R) / (n - 1)
 ly = {k: T + i * (H - T - B) / (len(LANES) - 1) for i, k in enumerate(LANES)}
@@ -51,7 +51,7 @@ for k in LANES:
     out.append(f'<line x1="{L-8}" x2="{W-R+8}" y1="{y}" y2="{y}" stroke="#ececec" stroke-width="1"/>')
     nm, role = LABEL[k]
     out.append(f'<text x="{L-24}" y="{y-3}" text-anchor="end" class="nm">{nm}</text>')
-    out.append(f'<text x="{L-24}" y="{y+15}" text-anchor="end" class="role">{role}</text>')
+    out.append(f'<text x="{L-24}" y="{y+20}" text-anchor="end" class="role">{role}</text>')
 
 # 날짜 눈금: 주 단위
 seen = set()
@@ -63,7 +63,7 @@ for i, (h, ps, a, d, s) in enumerate(rows):
         seen.add(wk)
         x = L + i * dx
         out.append(f'<line x1="{x}" x2="{x}" y1="{T-18}" y2="{H-B+18}" stroke="#d6d6d6" stroke-dasharray="2 4"/>')
-        out.append(f'<text x="{x+4}" y="{H-B+36}" class="tick">{dt.month}/{dt.day}</text>')
+        out.append(f'<text x="{x+4}" y="{H-B+44}" class="tick">{dt.month}/{dt.day}</text>')
 
 # 간선
 edges = []
@@ -93,10 +93,10 @@ for h, (ln, ps, a, d, s) in info.items():
     c = COLOR[ln]
     tip = html.escape(f'{d[:10]} {a}: {s}')
     if h in on_main:
-        r = 5 if len(ps) > 1 else 3.6
+        r = 6 if len(ps) > 1 else 4.2
         out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{c}" stroke="#fff" stroke-width="1.5"><title>{tip}</title></circle>')
     else:
-        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.4" fill="#fff" stroke="{c}" stroke-width="1.5" stroke-opacity="0.6"><title>{tip}</title></circle>')
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="#fff" stroke="{c}" stroke-width="1.5" stroke-opacity="0.6"><title>{tip}</title></circle>')
 
 # 이정표: 병합 커밋 제목으로 찾는다
 MILESTONES = [
@@ -110,15 +110,15 @@ for key, text, side in MILESTONES:
     for h, (ln, ps, a, d, s_) in info.items():
         if s_.startswith(key):
             x, y = pos[h]
-            yy = y - 12 if side < 0 else y + 24
+            yy = y - 14 if side < 0 else y + 30
             out.append(f'<text x="{x:.1f}" y="{yy}" text-anchor="middle" class="ms">{text}</text>')
             break
 
 nm = sum(1 for h in info if h in on_main)
 stats = collections.Counter(info[h][0] for h in info)
-legend_y = H - 14
+legend_y = H - 12
 out.append(f'<circle cx="{L}" cy="{legend_y-4}" r="4" fill="#3a3a3a"/><text x="{L+10}" y="{legend_y}" class="tick">main 에 병합된 커밋 {nm}</text>')
-out.append(f'<circle cx="{L+190}" cy="{legend_y-4}" r="3.4" fill="#fff" stroke="#3a3a3a" stroke-width="1.5" stroke-opacity="0.6"/><text x="{L+200}" y="{legend_y}" class="tick">시도 후 보류한 커밋 {len(info)-nm}</text>')
+out.append(f'<circle cx="{L+260}" cy="{legend_y-4}" r="4" fill="#fff" stroke="#3a3a3a" stroke-width="1.5" stroke-opacity="0.6"/><text x="{L+272}" y="{legend_y}" class="tick">시도 후 보류한 커밋 {len(info)-nm}</text>')
 out.append(f'<text x="{W-R}" y="{legend_y}" text-anchor="end" class="tick">커밋 {len(info)}개 · 브랜치 {sum(1 for _ in open(f"{S}/branches.txt"))}개 · 11/19 – 12/16</text>')
 
 font = f'{S}/font/package/dist/web/static/woff2'
@@ -127,10 +127,10 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{
 @font-face {{ font-family: P; src: url("file://{font}/Pretendard-Regular.woff2"); font-weight: 400; }}
 @font-face {{ font-family: P; src: url("file://{font}/Pretendard-SemiBold.woff2"); font-weight: 600; }}
 text {{ font-family: P, sans-serif; fill: #2b2b2b; }}
-.nm {{ font-size: 17px; font-weight: 600; }}
-.role {{ font-size: 13px; fill: #7a7a7a; }}
-.tick {{ font-size: 13px; fill: #7a7a7a; }}
-.ms {{ font-size: 13px; font-weight: 600; fill: #2b2b2b; paint-order: stroke; stroke: #fff; stroke-width: 4px; }}
+.nm {{ font-size: 24px; font-weight: 600; }}
+.role {{ font-size: 17px; fill: #7a7a7a; }}
+.tick {{ font-size: 18px; fill: #7a7a7a; }}
+.ms {{ font-size: 18px; font-weight: 600; fill: #2b2b2b; paint-order: stroke; stroke: #fff; stroke-width: 4px; }}
 </style>
 <rect width="{W}" height="{H}" fill="#fff"/>
 {chr(10).join(out)}
