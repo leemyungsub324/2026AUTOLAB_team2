@@ -22,6 +22,7 @@ setup(
             'scan_filter_node = perception.scan_filter_node:main',
             'lane_detector_node = perception.lane_detector_node:main',
             'lane_model_node = perception.lane_model_node:main',
+            'exposure_node = perception.exposure_node:main',
         ],
     },
 )

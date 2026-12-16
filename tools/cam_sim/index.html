@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>카메라 파라미터 시뮬레이터</title>
+<meta name="claude:search" content="소형 자율주행차의 카메라 차선 검출 파라미터를 바꿔 보는 시뮬레이터. 녹화된 실제 카메라 프레임에 노출 배율, HSV 범위, 최소 픽셀, 카메라 pitch와 높이, BEV 범위를 브라우저에서 바로 적용해 노란 테이프 검출과 waypoint, 조향각을 이전 값과 비교하고, 같은 값으로 위에서 내려다본 트랙을 도는 주행 시뮬레이션을 돌린다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 팀원이 값을 바꿔 보며 판단하는 실험 도구, 정확하고 조용하게
+   IDEA 트랙 바닥 그대로: 어두운 매트, 베이지 바닥, 노란 테이프
+   PICTURE 실제 카메라 프레임과 그 자리에서 다시 만든 BEV + 검출 겹침, 아래는 위에서 본 트랙을 도는 차
+   COLOUR 흰 바탕, 먹색 글자, 테이프 노랑(바꾼 값), 흰 점선(이전 값), 청록(새로 잡힌 픽셀), 빨강(차선 놓침)
+   TYPE Noto Sans KR 700 제목 + 400 본문
+   LAYOUT 위: 영상 둘 + 파라미터 패널, 아래 타임라인과 전체 통계. 시뮬: 트랙 그림 넓게, 옆에 조작. 900px 아래는 한 줄 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#e9eaec);--mute:light-dark(#5b6068,#a3a8b0);--line:light-dark(#dfe2e6,#2c3036);--panel:light-dark(#f4f5f7,#1b1e22);--tape:#e8b400;--cyan:#139fc0;--red:#d6336c;--green:#2f9e44}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+h3{font-size:15px;margin:14px 0 2px}
+p{margin:0 0 10px;max-width:72ch}
+.lead{font-size:17px}
+.mute{color:var(--mute);font-size:14px}
+.top{border-bottom:1px solid var(--line)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:6px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:start}
+.views{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:start}
+.view{position:relative;background:#000;border-radius:6px;overflow:hidden}
+.view canvas{display:block;width:100%;height:auto}
+.cap{font-size:13px;color:var(--mute);margin-top:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.go{background:var(--tape);color:#16181c;border-color:var(--tape);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--cyan);height:26px;margin:0}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 8px}
+.big div{border-top:3px solid var(--mute);padding-top:6px}
+.big div.b{border-color:var(--tape)}
+.big b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
+.tl{width:100%;height:54px;display:block;cursor:pointer;margin-top:12px}
+.fig{position:relative;min-height:420px;background:var(--panel);border-radius:8px;overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.status{font-size:20px;font-weight:700;margin:2px 0 6px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:6px}
+.ctl label span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctl label em{font-style:normal;color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.ok{color:var(--green);font-weight:700}.bad{color:var(--red);font-weight:700}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow-x:auto;font-size:13px;margin:6px 0 0}
+details{margin-top:16px}summary{cursor:pointer;font-weight:500}
+details ul{padding-left:20px;margin:8px 0}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;width:0;background:var(--cyan)}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.views{grid-template-columns:minmax(0,1fr)}.fig{min-height:340px}table{font-size:13px}th,td{padding:6px 4px}.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1>카메라 파라미터 시뮬레이터</h1>
+  <p class="lead" id="headline">녹화 영상을 불러오는 중입니다.</p>
+  <div class="key">
+    <span><i class="sw" style="background:var(--tape)"></i>바꾼 값으로 잡힌 테이프와 waypoint</span>
+    <span><i class="sw" style="background:#fff;border:1px solid var(--mute)"></i>이전 값(V 하한 80)의 waypoint</span>
+    <span><i class="sw" style="background:var(--red)"></i>선 0개</span>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>1. 실제 녹화 프레임에 값 바꿔 보기</h2>
+  <p class="mute">1210_1721, 1724 bag 의 원본 카메라 프레임(480×300)에서 BEV, 마스크, 선 묶기, waypoint, pure pursuit 를 브라우저가 다시 계산합니다. 같은 프레임에서 레포의 Python 코드와 같은 결과가 나오는 것을 확인했습니다.</p>
+  <div class="grid">
+    <div>
+      <div class="views">
+        <div><div class="view"><canvas id="cam" width="480" height="300" aria-label="카메라 원본 프레임과 BEV 범위"></canvas></div><div class="cap">카메라 원본(노출 배율 적용). 노란 점선 = BEV 가 덮는 땅의 테두리</div></div>
+        <div><div class="view"><canvas id="bev" aria-label="BEV 와 검출 결과"></canvas></div><div class="cap" id="bevcap">BEV, 위 = 앞</div></div>
+      </div>
+      <canvas class="tl" id="tl" aria-label="프레임별 선 개수 타임라인"></canvas>
+      <div class="cap">위 줄 이전 값, 아래 줄 바꾼 값. 초록 = 선 2개, 노랑 = 1개, 빨강 = 0개. 아래 줄은 "전체 프레임에 적용"을 누르면 채워집니다. 눌러서 그 시각으로 갑니다.</div>
+      <div class="row" style="margin-top:12px">
+        <select id="bag" aria-label="bag 선택"><option value="1721">1210_1721 (238장)</option><option value="1724">1210_1724 (340장)</option></select>
+        <button id="play">재생</button><button id="prev" aria-label="이전 프레임">◀</button><button id="next" aria-label="다음 프레임">▶</button>
+        <button id="jump">결과가 다른 장면으로</button>
+      </div>
+      <input type="range" id="seek" min="0" max="0" value="0" aria-label="프레임 위치">
+      <div class="prog"><i id="loadbar"></i></div>
+      <div class="mute" id="fmeta">-</div>
+      <div class="big">
+        <div><span class="mute">이전 값</span><b id="na">-</b><span class="mute" id="sa"></span></div>
+        <div class="b"><span class="mute">바꾼 값</span><b id="nb">-</b><span class="mute" id="sb"></span></div>
+      </div>
+      <div class="row"><button class="go" id="batch">전체 프레임에 적용</button><span class="mute" id="bstat">바꾼 값으로 이 bag 의 모든 프레임을 다시 돌려 선 0개 프레임 수를 셉니다.</span></div>
+      <div class="scroll"><table><thead><tr><th>이 bag 전체</th><th class="n">이전 값</th><th class="n">바꾼 값</th></tr></thead><tbody id="bagstats"><tr><td colspan="3" class="mute">아직 안 돌렸습니다.</td></tr></tbody></table></div>
+    </div>
+    <div class="panel ctl" id="params">
+      <div class="seg"><button id="pOld">이전 값 (V 80)</button><button id="pNew">SH_hsvlow (V 50)</button></div>
+      <h3>노출</h3>
+      <label for="exposure"><span>밝기 배율 <em>(노출 시간 × 게인 흉내)</em></span><span id="exposure_v"></span></label><input type="range" id="exposure" min="0.4" max="2.5" step="0.05">
+      <h3>노란색 HSV (lane_mask)</h3>
+      <div class="two">
+        <div><label for="h0"><span>H 하한</span><span id="h0_v"></span></label><input type="range" id="h0" min="0" max="179" step="1"></div>
+        <div><label for="h1"><span>H 상한</span><span id="h1_v"></span></label><input type="range" id="h1" min="0" max="179" step="1"></div>
+        <div><label for="s0"><span>S 하한</span><span id="s0_v"></span></label><input type="range" id="s0" min="0" max="255" step="1"></div>
+        <div><label for="v0"><span>V 하한</span><span id="v0_v"></span></label><input type="range" id="v0" min="0" max="255" step="1"></div>
+      </div>
+      <label for="minpx"><span>min_pixels</span><span id="minpx_v"></span></label><input type="range" id="minpx" min="20" max="1000" step="10">
+      <h3>카메라 장착</h3>
+      <label for="pitch"><span>pitch (아래 +)</span><span id="pitch_v"></span></label><input type="range" id="pitch" min="0" max="25" step="0.05">
+      <label for="height"><span>높이</span><span id="height_v"></span></label><input type="range" id="height" min="0.10" max="0.40" step="0.001">
+      <label for="camx"><span>후륜축 → 렌즈 거리</span><span id="camx_v"></span></label><input type="range" id="camx" min="0.0" max="0.45" step="0.005">
+      <h3>BEV 범위와 주행</h3>
+      <div class="two">
+        <div><label for="xmax"><span>앞 끝</span><span id="xmax_v"></span></label><input type="range" id="xmax" min="2.0" max="6.0" step="0.1"></div>
+        <div><label for="ymax"><span>좌우 폭 ±</span><span id="ymax_v"></span></label><input type="range" id="ymax" min="0.8" max="3.0" step="0.1"></div>
+        <div><label for="lanew"><span>lane_width</span><span id="lanew_v"></span></label><input type="range" id="lanew" min="0.8" max="1.8" step="0.01"></div>
+        <div><label for="look"><span>lookahead</span><span id="look_v"></span></label><input type="range" id="look" min="0.8" max="2.2" step="0.05"></div>
+      </div>
+      <p class="mute" style="margin-top:8px">BEV 범위를 바꾸면 모델(models/unet_v1) 입력도 달라져 다시 학습해야 합니다. 노출 배율은 저장된 8bit 영상에 곱하는 근사라서, 이미 255 로 포화된 곳은 어둡게 해도 살아나지 않습니다.</p>
+      <div class="row" style="margin:8px 0 0"><button id="copy">yaml 복사</button><span class="mute" id="copied"></span></div>
+      <pre id="yaml"></pre>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>2. 같은 값으로 주행 시뮬레이션 (근사)</h2>
+  <p class="mute">위에서 고른 V 범위, 노출 배율, pitch·높이(→ 가장 가까이 보이는 거리), BEV 범위, min_pixels, lane_width, lookahead 를 그대로 씁니다. 테이프가 V 범위를 통과하는 비율은 1724 bag 에서 잰 테이프 밝기 분포로 계산하고, 트랙 모양은 가정입니다.</p>
+  <div class="grid">
+    <div><div class="fig"><canvas id="sim" aria-label="트랙 위를 도는 차"></canvas></div>
+      <div class="cap">회색 = 어두운 매트, 베이지 = 밝은 바닥. 진한 노랑 = V 범위를 통과하는 테이프. 부채꼴 = 카메라가 보는 땅, 흰 점선 = 추정 중심선. 궤적 빨강 = 선 0개.</div></div>
+    <div class="panel ctl">
+      <div class="status" id="sstat">준비</div>
+      <div class="mute" id="smeta">-</div>
+      <div class="mute" id="spass">-</div>
+      <div class="row" style="margin-top:10px"><button class="go" id="srun">주행 시작</button><button id="sreset">처음으로</button>
+        <select id="sx" aria-label="재생 속도"><option value="1">1배속</option><option value="2" selected>2배속</option><option value="4">4배속</option></select></div>
+      <div class="seg"><button id="fa">A 조향 방향 항</button><button id="fb">B 법선 방향 옮김</button></div>
+      <label for="spd"><span>속도</span><span id="spd_v"></span></label><input type="range" id="spd" min="0.5" max="2.5" step="0.1">
+      <label for="cr"><span>코너 반지름 (중심선)</span><span id="cr_v"></span></label><input type="range" id="cr" min="0.15" max="1.5" step="0.05">
+      <label for="tw"><span>BEV 에서 테이프 폭</span><span id="tw_v"></span></label><input type="range" id="tw" min="0.01" max="0.05" step="0.005">
+      <div class="mute" style="margin-top:4px">좁을수록 선 하나의 픽셀이 적어 min_pixels 를 못 넘기 쉽습니다. 기본 2 cm 는 실차처럼 코너 뒤에서 선을 놓치게 맞춘 값이고, 5 cm 면 대부분 조합이 완주합니다.</div>
+      <div class="seg" style="margin-top:10px" id="floors"></div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:18px"><button class="go" id="all">이전 값과 바꾼 값 × 조향 수정 4개 돌리기</button></div>
+  <div class="scroll"><table><thead><tr><th>조합</th><th>결과</th><th class="n">간 거리</th><th class="n">선 0개 시간</th><th class="n">최대 치우침</th><th class="n">코너 조향 중앙</th></tr></thead><tbody id="tab"></tbody></table></div>
+  <details><summary>시뮬레이션이 가정한 것과 못 하는 것</summary>
+    <ul>
+      <li>차는 후륜축 기준 자전거 모델입니다. 조향 서보 지연 0.08 s, 횡가속도 2.5 m/s² 를 넘으면 덜 돕니다.</li>
+      <li>카메라 수평 시야는 ost.yaml 의 K 로 계산한 85°, 가장 가까이 보이는 거리는 pitch, 높이, 렌즈 위치와 영상 아래 끝 각도로 계산합니다. 20 Hz 로 검출합니다.</li>
+      <li>테이프 픽셀이 통과하는지는 바닥 종류별 V 분포(1724 bag 에서 잼)와 노출 배율로 정하고, H 와 S 범위, 그림자, 반사, 모션 블러는 반영하지 않습니다. H·S 효과는 1번 실제 프레임에서 보세요.</li>
+      <li>모드 전환(WALL, GAP), LiDAR, 모델 경로는 없고 LANE 만 돕니다.</li>
+      <li>A 는 pure pursuit 각에 0.15 × (waypoint 첫 점에서 끝 점 방향)을 더하고, B 는 한 선만 보일 때 그 선의 법선 방향으로 차선 폭 절반을 옮깁니다. 둘 다 아직 레포에 없는 후보입니다.</li>
+    </ul>
+  </details>
+</div></section>
+
+<script src="sim.js"></script>
+<script src="cam.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NC = n => n === 2 ? '#2f9e44' : n === 1 ? '#e8b400' : n === 0 ? '#d6336c' : 'rgba(128,128,128,.25)';
+const S = window.LaneSim, C = window.CamSim, D2R = Math.PI / 180;
+const VHIST = {"dark":[0,0,0,0,0,0,0,44,326,382,364,343,382,375,430,460,428,427,452,462,464,435,406,367,331,276,233,197,173,175,193,217,255,247,160,102,91,81,58,56,49,43,39,34,32,27,24,26,25,25,20,21,22,22,20,20,18,17,23,29,30,22,14,6],"bright":[0,0,0,0,0,0,0,0,1,3,25,48,22,20,50,83,105,99,71,37,30,38,65,125,187,194,155,151,155,165,156,147,143,178,170,222,289,278,296,304,272,266,278,305,331,351,379,385,345,316,308,322,315,289,211,144,107,101,132,198,290,256,76,10]};
+const REPO = { exposure: 1, hsvLow: [20, 80, 50], hsvHigh: [35, 255, 255], minPixels: 200, pitch: 6.45, height: 0.221, camX: 0.231, bevX: [0.2, 4.0], bevY: [-1.5, 1.5], res: 0.01, laneW: 1.17, lookahead: 1.4 };
+const base = Object.assign({}, S.DEFAULTS, REPO, { hsvLow: [20, 80, 80] });
+const cur = Object.assign({}, S.DEFAULTS, JSON.parse(JSON.stringify(REPO)));
+try { Object.assign(cur, JSON.parse(localStorage.getItem('campar') || '{}')); } catch (e) {}
+
+/* ---------- 파라미터 UI ---------- */
+const P = [
+  ['exposure', () => cur.exposure, v => cur.exposure = v, v => '× ' + v.toFixed(2)],
+  ['h0', () => cur.hsvLow[0], v => cur.hsvLow[0] = v, v => v], ['h1', () => cur.hsvHigh[0], v => cur.hsvHigh[0] = v, v => v],
+  ['s0', () => cur.hsvLow[1], v => cur.hsvLow[1] = v, v => v], ['v0', () => cur.hsvLow[2], v => cur.hsvLow[2] = v, v => v],
+  ['minpx', () => cur.minPixels, v => cur.minPixels = v, v => v + ' px'],
+  ['pitch', () => cur.pitch, v => cur.pitch = v, v => v.toFixed(2) + '°'], ['height', () => cur.height, v => cur.height = v, v => (v * 100).toFixed(1) + ' cm'],
+  ['camx', () => cur.camX, v => cur.camX = v, v => (v * 100).toFixed(1) + ' cm'],
+  ['xmax', () => cur.bevX[1], v => cur.bevX = [0.2, v], v => v.toFixed(1) + ' m'], ['ymax', () => cur.bevY[1], v => cur.bevY = [-v, v], v => v.toFixed(1) + ' m'],
+  ['lanew', () => cur.laneW, v => cur.laneW = v, v => v.toFixed(2) + ' m'], ['look', () => cur.lookahead, v => cur.lookahead = v, v => v.toFixed(2) + ' m'],
+];
+function syncParams() {
+  for (const [id, g, , f] of P) { $(id).value = g(); $(id + '_v').textContent = f(g()); }
+  $('yaml').textContent = `lane_detector:\n  ros__parameters:\n    cam_height_m: ${cur.height.toFixed(3)}\n    cam_pitch_deg: ${cur.pitch.toFixed(2)}\n    cam_x_m: ${cur.camX.toFixed(3)}\n    bev_x_range_m: [${cur.bevX[0]}, ${cur.bevX[1].toFixed(1)}]\n    bev_y_range_m: [${cur.bevY[0].toFixed(1)}, ${cur.bevY[1].toFixed(1)}]\n    hsv_low: [${cur.hsvLow.join(', ')}]\n    hsv_high: [${cur.hsvHigh.join(', ')}]\n    min_pixels: ${cur.minPixels}\n    lane_width_m: ${cur.laneW.toFixed(2)}\nlane_follow:\n  ros__parameters:\n    lookahead_m: ${cur.lookahead.toFixed(2)}\n# 노출 배율 ${cur.exposure.toFixed(2)} 은 카메라 드라이버 exposure_time(지금 5000 us)에 곱해 보는 참고값`;
+  try { localStorage.setItem('campar', JSON.stringify(cur)); } catch (e) {}
+}
+let pend = 0;
+function changed() { syncParams(); newRes = []; cancelAnimationFrame(pend); pend = requestAnimationFrame(() => { show(); resetSim(); drawTL(); $('bagstats').innerHTML = '<tr><td colspan="3" class="mute">값이 바뀌었습니다. 전체 프레임에 적용을 다시 누르세요.</td></tr>'; }); }
+for (const [id, , s] of P) $(id).addEventListener('input', e => { s(+e.target.value); if (cur.hsvLow[0] > cur.hsvHigh[0]) cur.hsvHigh[0] = cur.hsvLow[0]; changed(); });
+$('pOld').onclick = () => { Object.assign(cur, JSON.parse(JSON.stringify(REPO)), { hsvLow: [20, 80, 80] }); changed(); };
+$('pNew').onclick = () => { Object.assign(cur, JSON.parse(JSON.stringify(REPO))); changed(); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('yaml').textContent); $('copied').textContent = '복사했습니다'; } catch (e) { $('copied').textContent = '복사가 막혀 있습니다. 아래 글을 직접 선택하세요'; } };
+
+/* ---------- 프레임 ---------- */
+const cache = {}, work = document.createElement('canvas'); work.width = 480; work.height = 300;
+const wctx = work.getContext('2d', { willReadFrequently: true });
+let F = [], IM = [], fi = 0, timer = null, baseRes = [], newRes = [], bag = '1721';
+const mapCache = { b: {}, n: {} };
+async function loadBag(name) {
+  bag = name; $('headline').textContent = `1210_${name} 프레임을 받는 중입니다.`;
+  if (!cache[name]) {
+    const res = await fetch(`cam_${name}.json`); if (!res.ok) { $('headline').textContent = '프레임 파일을 받지 못했습니다.'; return; }
+    const total = +res.headers.get('Content-Length') || (name === '1721' ? 9.5e6 : 19.7e6), rd = res.body.getReader(), chunks = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; $('loadbar').style.width = Math.min(100, got / total * 100) + '%'; $('fmeta').textContent = `받는 중 ${(got / 1e6).toFixed(1)} MB`; }
+    const recs = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+    const ims = await Promise.all(recs.map(r => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'data:image/jpeg;base64,' + r.img; })));
+    recs.forEach(r => delete r.img); cache[name] = { F: recs, IM: ims, base: [] };
+  }
+  $('loadbar').style.width = '100%';
+  ({ F, IM } = cache[name]); baseRes = cache[name].base; newRes = []; fi = Math.min(fi, F.length - 1); $('seek').max = F.length - 1;
+  if (!baseRes.length) await runAll(base, baseRes, mapCache.b, '이전 값으로 계산 중');
+  const z = baseRes.filter(r => r.n === 0).length;
+  $('headline').textContent = `1210_${name}: 이전 값(V 80)으로는 ${F.length}장 중 ${z}장에서 선을 하나도 못 잡습니다. 오른쪽 값을 바꾸고 "전체 프레임에 적용"으로 몇 장이 살아나는지 보세요.`;
+  show(); drawTL();
+}
+function pixels(i) { wctx.drawImage(IM[i], 0, 0); return wctx.getImageData(0, 0, 480, 300).data; }
+async function runAll(p, out, mc, label) {
+  out.length = 0;
+  for (let i = 0; i < F.length; i++) {
+    if (!IM[i]) { out.push({ n: -1 }); continue; }
+    const r = C.process(pixels(i), p, mc); out.push({ n: r.wp.n, steer: r.steer });
+    if (i % 12 === 0) { $('bstat').textContent = `${label} ${i + 1}/${F.length}`; $('loadbar').style.width = (i / F.length * 100) + '%'; await new Promise(r => setTimeout(r)); }
+  }
+  $('loadbar').style.width = '100%'; $('bstat').textContent = '';
+}
+function drawWp(ctx, wp, M, p, col, dash) {
+  if (!wp.n) return; const sc = ctx.canvas.width / M.W, X = (x, y) => [(p.bevY[1] - y) / p.res * sc, (p.bevX[1] - x) / p.res * sc];
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.setLineDash(dash ? [5, 4] : []); ctx.beginPath();
+  wp.xs.forEach((x, i) => { const [a, b] = X(x, wp.ys[i]); i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.stroke(); ctx.setLineDash([]);
+  wp.xs.forEach((x, i) => { const [a, b] = X(x, wp.ys[i]); ctx.beginPath(); ctx.arc(a, b, 3.2, 0, 7); ctx.fill(); });
+}
+function show() {
+  if (!F.length || !IM[fi]) return;
+  const px = pixels(fi), rb = C.process(px, base, mapCache.b), rn = C.process(px, cur, mapCache.n);
+  const cv = $('cam').getContext('2d'), id = cv.createImageData(480, 300);
+  for (let i = 0; i < px.length; i += 4) { id.data[i] = px[i] * cur.exposure; id.data[i + 1] = px[i + 1] * cur.exposure; id.data[i + 2] = px[i + 2] * cur.exposure; id.data[i + 3] = 255; }
+  cv.putImageData(id, 0, 0);
+  const M = rn.M; cv.fillStyle = '#e8b400';
+  for (let r = 0; r < M.H; r += 3) for (let c = 0; c < M.W; c += 3) { const k = r * M.W + c; if (M.map[2 * k] < 0) continue;
+    const nb = [[r - 3, c], [r + 3, c], [r, c - 3], [r, c + 3]].some(([rr, cc]) => rr < 0 || cc < 0 || rr >= M.H || cc >= M.W || M.map[2 * (rr * M.W + cc)] < 0);
+    if (nb) cv.fillRect(M.map[2 * k] - 1, M.map[2 * k + 1] - 1, 2, 2); }
+  const bc = $('bev'); if (bc.width !== M.W || bc.height !== M.H) { bc.width = M.W; bc.height = M.H; }
+  const bx = bc.getContext('2d'), bd = bx.createImageData(M.W, M.H), sameGrid = rb.M.key === rn.M.key;
+  for (let i = 0; i < M.W * M.H; i++) {
+    let r = rn.bev[3 * i] * 0.55, g = rn.bev[3 * i + 1] * 0.55, b = rn.bev[3 * i + 2] * 0.55;
+    if (rn.mk[i]) { if (sameGrid && !rb.mk[i]) { r = 19; g = 159; b = 192; } else { r = 232; g = 180; b = 0; } }
+    bd.data[4 * i] = r; bd.data[4 * i + 1] = g; bd.data[4 * i + 2] = b; bd.data[4 * i + 3] = 255;
+  }
+  bx.putImageData(bd, 0, 0);
+  if (sameGrid) drawWp(bx, rb.wp, rb.M, base, '#ffffff', true);
+  drawWp(bx, rn.wp, rn.M, cur, '#e8b400', false);
+  bx.fillStyle = '#fff'; bx.beginPath(); const cx0 = cur.bevY[1] / cur.res; bx.moveTo(cx0, M.H); bx.lineTo(cx0 - 6, M.H - 9); bx.lineTo(cx0 + 6, M.H - 9); bx.fill();
+  $('bevcap').textContent = `BEV ${M.W}×${M.H}, 위 = 앞 ${cur.bevX[1].toFixed(1)} m, 좌우 ±${cur.bevY[1].toFixed(1)} m. 청록 = 이전 값엔 없던 픽셀`;
+  $('seek').value = fi; $('fmeta').textContent = `${F[fi].t.toFixed(2)} s · 프레임 ${fi + 1}/${F.length} · 녹화 모드 ${F[fi].mode}`;
+  for (const [k, r] of [['a', rb], ['b', rn]]) { $('n' + k).textContent = `선 ${r.wp.n}개`; $('n' + k).style.color = r.wp.n ? '' : 'var(--red)';
+    $('s' + k).textContent = r.wp.n ? `조향 ${r.steer.toFixed(1)}° · 테이프 ${r.tapePx} px` : `테이프 ${r.tapePx} px`; }
+  drawTL();
+}
+function drawTL() {
+  const c = $('tl'), W = c.clientWidth, H = c.clientHeight, d = devicePixelRatio || 1; c.width = W * d; c.height = H * d;
+  const x = c.getContext('2d'); x.scale(d, d); if (!F.length) return; const bw = W / F.length;
+  F.forEach((f, i) => { x.fillStyle = NC(baseRes[i] ? baseRes[i].n : null); x.fillRect(i * bw, 4, Math.ceil(bw), 20); x.fillStyle = NC(newRes[i] ? newRes[i].n : null); x.fillRect(i * bw, 28, Math.ceil(bw), 20); });
+  x.fillStyle = css('--ink'); x.fillRect(fi * bw + bw / 2 - 1, 0, 2, H);
+}
+$('batch').onclick = async () => {
+  $('batch').disabled = true; await runAll(cur, newRes, mapCache.n, '바꾼 값으로 계산 중'); $('batch').disabled = false;
+  const z = a => a.filter(r => r.n === 0).length, two = a => a.filter(r => r.n === 2).length;
+  const onlyN = F.filter((_, i) => baseRes[i].n === 0 && newRes[i].n > 0).length, onlyB = F.filter((_, i) => baseRes[i].n > 0 && newRes[i].n === 0).length;
+  const rows = [['선 0개 프레임', z(baseRes), z(newRes)], ['선 2개 프레임', two(baseRes), two(newRes)], ['이쪽만 선을 잡은 프레임', onlyB, onlyN]];
+  $('bagstats').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('');
+  $('bstat').textContent = `${F.length}장 중 선 0개가 ${z(baseRes)}장에서 ${z(newRes)}장이 됐습니다.`; drawTL();
+};
+$('tl').addEventListener('click', e => { const r = e.target.getBoundingClientRect(); fi = Math.min(F.length - 1, Math.floor((e.clientX - r.left) / r.width * F.length)); show(); });
+$('seek').addEventListener('input', e => { fi = +e.target.value; show(); });
+$('prev').onclick = () => { fi = Math.max(0, fi - 1); show(); };
+$('next').onclick = () => { fi = Math.min(F.length - 1, fi + 1); show(); };
+$('jump').onclick = () => { if (!newRes.length) { $('bstat').textContent = '먼저 전체 프레임에 적용을 누르세요.'; return; }
+  for (let k = 1; k <= F.length; k++) { const j = (fi + k) % F.length; if ((baseRes[j].n > 0) !== (newRes[j].n > 0)) { fi = j; show(); return; } } $('bstat').textContent = '두 값의 결과가 다른 프레임이 없습니다.'; };
+$('play').onclick = () => { if (timer) { clearInterval(timer); timer = null; $('play').textContent = '재생'; return; }
+  $('play').textContent = '멈춤'; timer = setInterval(() => { fi = (fi + 1) % F.length; show(); }, 120); };
+$('bag').onchange = e => loadBag(e.target.value);
+new ResizeObserver(() => drawTL()).observe($('tl'));
+
+/* ---------- 주행 시뮬레이션 ---------- */
+const so = { fixA: false, fixB: false, speed: 1.5, cornerR: 0.5, tapeW: 0.02, dark: [true, false, true, false] };
+function nearX(p) { const a = p.pitch * D2R + Math.atan((C.K.h - 1 - C.K.cy) / C.K.fy); return a > 0 ? p.camX + p.height / Math.tan(a) : 99; }
+function simOpts(p, extra) {
+  return Object.assign({}, so, { vLow: p.hsvLow[2], vHigh: p.hsvHigh[2], exposure: p.exposure, vhist: VHIST, minPixels: p.minPixels, bevX: p.bevX, bevY: p.bevY,
+    camX: p.camX, nearX: Math.max(p.bevX[0], nearX(p)), laneW: p.laneW, lookahead: p.lookahead }, extra || {});
+}
+let st = null, running = false, raf = 0;
+const ss = [['spd', 'speed', v => v.toFixed(1) + ' m/s'], ['cr', 'cornerR', v => v.toFixed(2) + ' m'], ['tw', 'tapeW', v => (v * 100).toFixed(1) + ' cm']];
+function syncSim() {
+  $('fa').classList.toggle('on', so.fixA); $('fb').classList.toggle('on', so.fixB);
+  for (const [id, k, f] of ss) { $(id).value = so[k]; $(id + '_v').textContent = f(so[k]); }
+  $('floors').innerHTML = so.dark.map((d, i) => `<button data-f="${i}" aria-pressed="${d}">직선 ${i + 1}: ${d ? '어두운 매트' : '밝은 바닥'}</button>`).join('');
+}
+function resetSim() { cancelAnimationFrame(raf); running = false; $('srun').textContent = '주행 시작'; st = S.create(simOpts(cur)); drawSim();
+  const o = st.p; $('spass').textContent = `테이프 통과율: 어두운 매트 ${(S.passFrac(o, true) * 100).toFixed(0)} %, 밝은 바닥 ${(S.passFrac(o, false) * 100).toFixed(0)} % · 가장 가까이 보이는 거리 ${o.nearX.toFixed(2)} m`;
+  runTable(); }
+function drawSim() {
+  const cv = $('sim'), W = cv.clientWidth, H = cv.clientHeight, d = devicePixelRatio || 1; if (!W) return; cv.width = W * d; cv.height = H * d;
+  const x = cv.getContext('2d'); x.scale(d, d); const T = st.track, p = st.p;
+  let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9; for (const t of T.tape) { mnx = Math.min(mnx, t.x); mxx = Math.max(mxx, t.x); mny = Math.min(mny, t.y); mxy = Math.max(mxy, t.y); }
+  const sc = Math.min((W - 30) / (mxx - mnx), (H - 30) / (mxy - mny)), ox = (W - (mxx - mnx) * sc) / 2 - mnx * sc, oy = (H + (mxy - mny) * sc) / 2 + mny * sc;
+  const Pp = (gx, gy) => [ox + gx * sc, oy - gy * sc];
+  x.lineCap = 'round'; x.lineWidth = p.laneW * sc + 14;
+  for (let k = 0; k < T.pts.length - 1; k++) { const a = T.pts[k], b = T.pts[k + 1]; x.strokeStyle = p.dark[a.seg] ? '#2d3035' : '#e4d6b8'; x.beginPath(); x.moveTo(...Pp(a.x, a.y)); x.lineTo(...Pp(b.x, b.y)); x.stroke(); }
+  const pd = S.passFrac(p, true), pb = S.passFrac(p, false);
+  for (const t of T.tape) { const ok = t.u < (t.dark ? pd : pb); x.fillStyle = ok ? '#e8b400' : 'rgba(232,180,0,.25)'; const [a, b] = Pp(t.x, t.y); x.fillRect(a - 1.2, b - 1.2, 2.4, 2.4); }
+  x.lineWidth = 2.5; for (let k = 1; k < st.trail.length; k++) { const a = st.trail[k - 1], b = st.trail[k]; x.strokeStyle = b.lost ? '#d6336c' : '#139fc0'; x.beginPath(); x.moveTo(...Pp(a.x, a.y)); x.lineTo(...Pp(b.x, b.y)); x.stroke(); }
+  const c = st.car, ch = Math.cos(c.h), sh = Math.sin(c.h), G = (lx, ly) => Pp(c.x + ch * lx - sh * ly, c.y + sh * lx + ch * ly);
+  const fov = p.fovDeg / 2 * D2R; x.fillStyle = 'rgba(19,159,192,.14)'; x.beginPath();
+  for (let a = -fov; a <= fov + 1e-6; a += fov / 12) { const r1 = Math.min((p.bevX[1] - p.camX) / Math.cos(a), Math.abs(p.bevY[1] / Math.sin(a || 1e-6))); x.lineTo(...G(p.camX + r1 * Math.cos(a), r1 * Math.sin(a))); }
+  for (let a = fov; a >= -fov - 1e-6; a -= fov / 12) { const r0 = (p.nearX - p.camX) / Math.cos(a); x.lineTo(...G(p.camX + r0 * Math.cos(a), r0 * Math.sin(a))); }
+  x.closePath(); x.fill();
+  if (st.per) {
+    for (const q of st.per.seen) { x.fillStyle = q.ok ? '#139fc0' : 'rgba(214,51,108,.6)'; const [a, b] = G(q.x, q.y); x.fillRect(a - 1.5, b - 1.5, 3, 3); }
+    if (st.per.n) { x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.setLineDash([4, 4]); x.beginPath(); st.per.center.forEach((q, i) => i ? x.lineTo(...G(q.x, q.y)) : x.moveTo(...G(q.x, q.y))); x.stroke(); x.setLineDash([]);
+      st.per.xs.forEach((q, i) => { const tg = st.ctl && i === st.ctl.target; x.fillStyle = tg ? '#d6336c' : '#fff'; x.beginPath(); x.arc(...G(q, st.per.ys[i]), tg ? 4.5 : 3, 0, 7); x.fill(); }); }
+  }
+  x.fillStyle = css('--ink'); x.strokeStyle = css('--bg'); x.lineWidth = 1.5; x.beginPath();
+  [[-0.08, 0.14], [0.45, 0.14], [0.52, 0], [0.45, -0.14], [-0.08, -0.14]].forEach(([a, b], i) => i ? x.lineTo(...G(a, b)) : x.moveTo(...G(a, b))); x.closePath(); x.fill(); x.stroke();
+  const lab = { run: running ? '주행 중' : '준비', stop: 'STOP', out: '차선 이탈', done: '완주' }[st.status];
+  $('sstat').textContent = lab + (st.reason ? ` · ${st.reason}` : ''); $('sstat').style.color = st.status === 'done' ? 'var(--green)' : st.status === 'run' ? '' : 'var(--red)';
+  $('smeta').textContent = `${st.t.toFixed(1)} s · ${st.dist.toFixed(1)} / ${st.track.length.toFixed(1)} m · 선 ${st.per ? st.per.n : '-'}개 · 조향 ${(st.car.cmd / D2R).toFixed(1)}° · 선 0개 누적 ${st.lostTotal.toFixed(1)} s`;
+}
+function loop() { const n = Math.round(1.67 * +$('sx').value); for (let i = 0; i < n; i++) S.step(st, 0.01); drawSim();
+  if (st.status === 'run' && running) raf = requestAnimationFrame(loop); else { running = false; $('srun').textContent = '주행 시작'; drawSim(); } }
+$('srun').onclick = () => { if (running) { running = false; cancelAnimationFrame(raf); $('srun').textContent = '이어서'; drawSim(); return; } if (st.status !== 'run') st = S.create(simOpts(cur)); running = true; $('srun').textContent = '멈춤'; raf = requestAnimationFrame(loop); };
+$('sreset').onclick = resetSim;
+$('fa').onclick = () => { so.fixA = !so.fixA; syncSim(); resetSim(); };
+$('fb').onclick = () => { so.fixB = !so.fixB; syncSim(); resetSim(); };
+$('floors').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; so.dark[+b.dataset.f] = !so.dark[+b.dataset.f]; syncSim(); resetSim(); };
+for (const [id, k, f] of ss) $(id).addEventListener('input', e => { so[k] = +e.target.value; $(id + '_v').textContent = f(so[k]); resetSim(); });
+function runTable() {
+  const out = [], names = [['', false, false], ['A', true, false], ['B', false, true], ['A+B', true, true]];
+  for (const [pl, pp] of [['이전 값', base], ['바꾼 값', cur]]) for (const [nm, a, b] of names) {
+    const r = S.runToEnd(simOpts(pp, { fixA: a, fixB: b }), 60);
+    out.push(`<tr><td>${pl}${nm ? ' + ' + nm : ''}</td><td class="${r.status === 'done' ? 'ok' : 'bad'}">${r.reason || '시간 초과'}</td><td class="n">${r.dist.toFixed(1)} m</td><td class="n">${r.lost.toFixed(1)} s</td><td class="n">${(r.maxOff * 100).toFixed(0)} cm</td><td class="n">${isNaN(r.cornerSteer) ? '-' : r.cornerSteer.toFixed(1) + '°'}</td></tr>`);
+  }
+  $('tab').innerHTML = out.join('');
+}
+$('all').onclick = runTable;
+new ResizeObserver(() => st && drawSim()).observe($('sim'));
+
+syncParams(); syncSim(); resetSim(); loadBag('1721');
+}
+</script>
+</body>
+</html>
