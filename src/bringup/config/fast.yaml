@@ -65,6 +65,7 @@ dwa_planner:
     # 고속에서 조향이 튀지 않게. 위 근거 참고. 12/10: 0.8 → 1.5. 1513 덕트에서 조향이 스캔마다 ±5° 흔들려
     # ttc_cap 과 조향각 표에 걸렸다. 다시 넣으면 요청 속도 평균 +0.1 m/s. 코너에서 늦게 꺾으면 1.2 로 내린다
     w_smooth: 1.5
+    w_clear: 3.0              # 12/16: 1.0 → 3.0. 벽·박스에서 떨어진 길 선호. 실측 덕트 시뮬 ccw 박스 2개 100번: 완주 같거나 높고 덕트 −0.45 s
     max_range: 4.5            # 12/10: 3.0 → 4.5. 4 m/s 에서 설 거리 4.0 m + 여유 (test_config 가 본다)
     # 12/8 (DH_1208_DWA_fast): 속도에 따른 조향 한계와 속도 계획 (core/dwa.py plan_speed). 계획 속도는
     # /path_dwa 의 clearance 로 바꿔 보내고 wall_follow 의 speed_from_front 가 그 속도를 낸다 (speed_to_clearance).
