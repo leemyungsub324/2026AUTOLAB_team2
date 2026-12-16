@@ -232,7 +232,7 @@ grep -h "STOP\|RECOVER\|자율주행" $(ls -td ~/.ros/log/*/ | head -1)launch.lo
 </details>
 
 <details>
-<summary>odom 보정 시험 (ERPM 게인, 약 9 % 과대 문제)</summary>
+<summary>odom 보정 시험 (ERPM 게인, 12/15 줄자 6회로 4200 확정)</summary>
 
 ```bash
 ./tools/odom_check/speed_steps.sh 0   # /drive 로 0.3 → 0.8 m/s 계단을 3초씩 (RB 한 번 = 자율 ON 일 때만 움직임. 끝나면 RB 로 끈다)

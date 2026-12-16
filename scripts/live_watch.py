@@ -272,7 +272,7 @@ class Watch(Node):
             if self.auto_since:
                 el = now - self.auto_since
                 L.append(f'자율 구간  {self.dist_auto:6.1f} m / {el:5.1f} s = 평균 {self.dist_auto / max(el, 1e-3):4.2f} m/s'
-                         f'   {DIM}(odom 은 약 9 % 크게 나온다){RESET}')
+                         f'   {DIM}(odom 게인 4200, 줄자와 ±1 % 안){RESET}')
             L.append(f'총 거리    {self.dist_total:6.1f} m')
 
         # 조향

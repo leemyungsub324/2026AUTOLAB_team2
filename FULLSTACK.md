@@ -243,7 +243,7 @@ python3 scripts/live_watch.py      # 자율 ON/OFF, /mode, 장애물, 평균속�
 | 자율주행 | `/autonomy` | true 가 된 뒤 지난 시간 |
 | /mode | `/mode`, `/rosout` | 모드 유지 시간, mode_manager 의 마지막 경고 (`STOP: aeb` 등) |
 | 장애물, 최근접, 유효 빔 | `/scan_filtered` | mode_manager 와 같은 `front_distance`, `valid_ratio` (폭 ±0.2 m 통로, 정면 60°) |
-| 속도, 자율 구간 평균 | `/odom` | 최근 5초 평균, 자율 ON 뒤 거리 ÷ 시간 (odom 은 약 9 % 크게 나온다) |
+| 속도, 자율 구간 평균 | `/odom` | 최근 5초 평균, 자율 ON 뒤 거리 ÷ 시간 (odom 게인 4200, 줄자와 ±1 % 안) |
 | 조향 | `/drive`, `/ackermann_cmd`, `/sensors/imu` | 명령, mux 출력, IMU 회전 속도로 역산한 실제 조향 |
 | 배터리 | `/sensors/core` | 전압 ÷ 셀 수(3S), 모터·입력 전류 |
 | CPU, RAM | `/proc/stat`, `/proc/meminfo` | 토픽이 아니라 Jetson 자체 |
