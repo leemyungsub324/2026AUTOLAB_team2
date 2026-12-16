@@ -99,6 +99,7 @@ class ManagerParams:
     odom_timeout_s: float
     max_speed: float             # m/s, 어떤 제어기든 이 값을 넘지 못한다
     lane_max_speed: float        # m/s, /mode 가 LANE 일 때의 상한. WALL 에서 넘어오면 램프 없이 바로 이 값으로 줄인다
+    lane_max_lat_accel: float
     min_speed: float             # m/s, 0이 아닌 명령의 하한. 모터가 이보다 느리게는 고르게 못 돈다
     max_accel: float             # m/s², 속도 명령이 올라가는 빠르기의 상한 (모터 a_max 근거)
     max_decel: float             # m/s², 속도 명령이 내려가는 빠르기의 상한. 정지는 제한 없이 바로 0
@@ -308,6 +309,8 @@ class ModeManager:
         top = self.p.max_speed
         if self.fsm.mode == Mode.LANE:
             top = min(top, self.p.lane_max_speed)
+            speed = min(speed, lane_curve_speed_cap(
+                steer, self.p.wheelbase, self.p.lane_max_lat_accel))
         self._last_speed = min(limit_speed(
             self._ramp_start(now), float(np.clip(speed, 0.0, top)),
             self.p.min_speed, self.p.max_accel, self.p.max_decel, dt), top)
@@ -411,6 +414,17 @@ def limit_rate(previous, target, max_rate, dt):
     max_delta = max_rate * dt
     return float(np.clip(target, previous - max_delta, previous + max_delta))
 
+def lane_curve_speed_cap(steer, wheelbase, max_lat_accel):
+    """Kinematic lateral acceleration cap for LANE."""
+    if max_lat_accel <= 0.0:
+        return np.inf
+
+    curvature = abs(np.tan(steer)) / wheelbase
+
+    if curvature < 1e-9:
+        return np.inf
+
+    return float(np.sqrt(max_lat_accel / curvature))
 
 def limit_speed(previous, target, min_speed, max_accel, max_decel, dt):
     """속도 명령을 모터가 따라올 수 있는 변화율 안으로 제한한다.

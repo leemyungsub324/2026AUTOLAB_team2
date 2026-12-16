@@ -49,6 +49,7 @@ dwa_planner:
 mode_manager:
   ros__parameters:
     max_speed: 5.0            # fast 4.0 × 1.25
+    lane_max_lat_accel: 0.0
     max_accel: 4.0            # 모터 튜닝 뒤 값. 1208 bag 실제 가속 최대 4.3 (미끄러짐 포함)
     ttc_cap_s: 1.4            # 위 1)
     ttc_engage_s: 0.8         # 위 2)
