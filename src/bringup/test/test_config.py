@@ -244,6 +244,14 @@ def test_course_files_only_set_course_inputs(course):
     assert legs[-2] == 0  # 마지막 구간 끝은 덕트 끝이라 꺾지 않는다
 
 
+def test_ccw_memory_only_for_the_exit():
+    # 12/16 밤: course:=ccw 에서도 DWA(라이다 구간)는 코스 기억을 쓰지 않는다. 기억은 /course_remaining(출구)만,
+    # 카메라는 follow_side 를 그대로. 다른 경우(safe 기본, cw)는 예전처럼 DWA 도 기억을 쓴다
+    assert value_in('safe.yaml', 'dwa_planner', 'steer_by_memory') is True
+    ccw = load('course_ccw.yaml')['dwa_planner']['ros__parameters']
+    assert ccw['use_memory'] is True and ccw['steer_by_memory'] is False
+
+
 @pytest.mark.parametrize('course, side', [('course_cw.yaml', 'left'), ('course_ccw.yaml', 'right')])
 def test_course_files_follow_the_outer_lane_line(course, side):
     # stack.launch.py 가 코스 파일을 lane_detector 에도 넘긴다. 카메라 구간 코너는 모두 바퀴 방향으로 꺾으니

@@ -44,7 +44,7 @@
 | `/path_wall`, `/path_gap` | msgs/LocalPath | wall_planner, gap_planner (local_planner) → wall_follow, gap_follow (control) | 기본 |
 | `/path_dwa` | msgs/LocalPath | dwa_planner (local_planner) → wall_follow, gap_follow. `planner:=dwa` 일 때만. 두 추종 노드가 `/path_wall`, `/path_gap` 대신 이것을 구독한다 (launch remap) | 기본 |
 | `/dwa_state` | std_msgs/String | dwa_planner → 디버깅. 고른 조향, 막히지 않은 길이, 코스 기억 위치(s, d, psi, 다음 꼭짓점 k), goal, 계획 속도 `v_plan`(걸러진 값), `raw`(거르기 전), `by`(정한 항목: curve/tail/stop/clear/corner) | 기본 |
-| `/course_remaining` | std_msgs/Float32 | dwa_planner → mode_manager (덕트 출구 판정). `planner:=dwa course:=cw\|ccw` 일 때만 값이 있다 | 기본. 스캔마다. 코스 기억이 아는 **덕트 끝까지 남은 거리 (m)**. 끝을 지났으면 0 이하. 코스 기억이 꺼져 있거나 아직 시작 전(덕트 안에서 출발)이면 NaN |
+| `/course_remaining` | std_msgs/Float32 | dwa_planner → mode_manager (덕트 출구 판정). `planner:=dwa course:=cw\|ccw` 일 때만 값이 있다 | 기본. 스캔마다. 코스 기억이 아는 **덕트 끝까지 남은 거리 (m)**. 끝을 지났으면 0 이하. 코스 기억이 꺼져 있거나 아직 시작 전(덕트 안에서 출발)이면 NaN. `steer_by_memory: false`(course_ccw.yaml) 면 기억은 이 값만 내고 DWA goal·코너 속도에는 안 쓴다 |
 | `/sensors/imu` | vesc_msgs/VescImuStamped | vesc_driver → dwa_planner (코스 기억, `yaw_source: imu`) | best-effort 로 구독. `imu.angular_velocity.z` 는 **deg/s**, 왼쪽 + (1201_2022 bag: odom 회전 속도의 57.2 배) |
 | `/flir_camera/image_raw` | sensor_msgs/Image | spinnaker_camera_driver → lane_detector | RELIABLE |
 | `/lane_bev` | sensor_msgs/Image (bgr8) | lane_detector → lane_model, rviz | RELIABLE |

@@ -59,6 +59,7 @@ class CourseInputParams:
     """dwa_planner 노드가 코스 기억에 넣는 입력. 값은 safe.yaml 의 dwa_planner."""
 
     use_memory: bool         # false 면 DWA 만 (goal 없음)
+    steer_by_memory: bool    # false 면 코스 기억은 위치만 따라가 /course_remaining(출구)만 내고, DWA goal·코너 속도에는 안 쓴다
     legs: list               # 덕트 입구부터 [길이 m, 끝에서 꺾는 각 deg(왼쪽 +), 통로 폭 m] 를 이어 붙인 평평한 목록
     reset_on_start: bool     # true 면 첫 스캔에서 reset (덕트 입구에 차를 두고 시작할 때)
     yaw_source: str          # imu: /sensors/imu 자이로 (권장) | odom: /odom 의 angular.z (서보 명령으로 계산한 값)

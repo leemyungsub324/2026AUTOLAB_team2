@@ -221,6 +221,7 @@ dwa_planner:
     lateral_width_tol: 0.25
     # 코스 기억 입력
     use_memory: false         # course:=ccw|cw 가 true 로 덮어쓴다
+    steer_by_memory: true     # false: 코스 기억은 출구 거리(/course_remaining)만 내고 DWA 조향·속도에는 안 쓴다
     legs: [0.0, 0.0, 0.0]     # course_*.yaml 이 덮어쓴다
     reset_on_start: false     # 덕트 입구에 차를 두고 시작하면 true (보통은 LANE → WALL 에서 맞춘다)
     # 12/15: LANE 에서 이만큼 달린 뒤의 LANE → WALL 만 덕트 입구로 본다 (시작 직후 첫 번은 늘). 출구 직후 차선을 잠깐 잃고

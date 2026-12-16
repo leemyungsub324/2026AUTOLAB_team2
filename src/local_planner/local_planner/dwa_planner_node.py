@@ -105,9 +105,11 @@ class DwaPlannerNode(Node):
                 if self.mem.k != k:
                     self.get_logger().info(f'코스 기억: 꼭짓점 {k} 지남 (s={self.mem.s:.2f} m)')
             self.ds = self.dyaw = 0.0
-            goal = C.course_goal(self.mem, self.course, self.cp)
+            if self.ip.steer_by_memory:
+                goal = C.course_goal(self.mem, self.course, self.cp)
         r = select(ranges, angles, self.p, self.prev_steer, self.speed, goal=goal)
-        corner = C.course_corner_ahead(self.mem, self.course, self.cp) if self.course is not None else None
+        corner = (C.course_corner_ahead(self.mem, self.course, self.cp)
+                  if self.course is not None and self.ip.steer_by_memory else None)
         terms = plan_terms(r, self.p, corner, self.speed or 0.0)   # 고속(fast)만. safe 는 빈 dict → inf
         raw = min(terms.values()) if terms else float('inf')
         now = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
