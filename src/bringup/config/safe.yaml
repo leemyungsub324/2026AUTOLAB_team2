@@ -223,6 +223,9 @@ dwa_planner:
     use_memory: false         # course:=ccw|cw 가 true 로 덮어쓴다
     legs: [0.0, 0.0, 0.0]     # course_*.yaml 이 덮어쓴다
     reset_on_start: false     # 덕트 입구에 차를 두고 시작하면 true (보통은 LANE → WALL 에서 맞춘다)
+    # 12/15: LANE 에서 이만큼 달린 뒤의 LANE → WALL 만 덕트 입구로 본다 (시작 직후 첫 번은 늘). 출구 직후 차선을 잠깐 잃고
+    #   WALL 로 돌아온 것까지 입구로 맞춰 카메라 구간을 덕트로 알았다 (그때 LANE 0.2~1.1 m, 진짜 입구 7.2~9.8 m)
+    reset_min_lane_m: 3.0
     yaw_source: imu           # imu (VESC IMU 자이로) | odom
     gyro_scale: 0.0174533     # VESC IMU z 는 deg/s (1201_2022 bag: odom 회전 속도의 57.2 배)
     gyro_bias: 0.0            # 정지 중에 저절로 다시 잰다

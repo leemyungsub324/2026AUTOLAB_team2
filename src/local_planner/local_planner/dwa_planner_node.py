@@ -7,7 +7,8 @@ stack.launch.py planner:=dwa 로 띄우면 wall_follow, gap_follow 가 /path_wal
 - 이동 거리: /odom 의 linear.x 를 적분
 - 회전: yaw_source=imu 면 /sensors/imu (VESC IMU, z 축 deg/s, 정지 중 바이어스를 다시 잰다).
         odom 이면 /odom 의 angular.z (서보 명령으로 계산한 값이라 덜 정확하다)
-- 덕트 입구: /mode 가 LANE 에서 WALL 또는 GAP 으로 바뀌는 순간 처음부터 다시 맞춘다
+- 덕트 입구: /mode 가 LANE 에서 WALL 또는 GAP 으로 바뀌는 순간 처음부터 다시 맞춘다.
+  단 LANE 에서 reset_min_lane_m 이상 달렸을 때만 (시작 직후 첫 번은 늘). core/course.py reset_allowed
 상태는 /dwa_state (std_msgs/String) 로 낸다: ros2 topic echo /dwa_state
 덕트 끝까지 남은 거리는 /course_remaining (std_msgs/Float32) 으로 낸다. mode_manager 가 출구에서 LANE 으로 빨리 넘어가는 데 쓴다.
 """
@@ -36,6 +37,7 @@ class DwaPlannerNode(Node):
         self.course = C.course_from_legs(legs) if self.ip.use_memory and legs else None
         self.mem, self.mode, self.reset = C.CourseState(), '', bool(self.ip.reset_on_start)
         self.speed, self.ds, self.dyaw, self.prev_steer = None, 0.0, 0.0, 0.0
+        self.odo, self.lane_odo, self.started = 0.0, 0.0, False   # 달린 거리 합, LANE 들어올 때의 값, 맞춘 적 있나
         self.bias, self.t_odom, self.t_imu = float(self.ip.gyro_bias), None, None
         self.pub = self.create_publisher(LocalPath, '/path_dwa', 10)
         self.pub_state = self.create_publisher(String, '/dwa_state', 10)
@@ -58,6 +60,7 @@ class DwaPlannerNode(Node):
         v = msg.twist.twist.linear.x
         if self.t_odom is not None:
             self.ds += v * (t - self.t_odom)
+            self.odo += abs(v) * (t - self.t_odom)
             if self.ip.yaw_source == 'odom':
                 self.dyaw += msg.twist.twist.angular.z * (t - self.t_odom)
         self.speed, self.t_odom = v, t
@@ -72,8 +75,14 @@ class DwaPlannerNode(Node):
         self.t_imu = t
 
     def on_mode(self, msg):
+        if self.mode != 'LANE' and msg.data == 'LANE':
+            self.lane_odo = self.odo
         if self.mode == 'LANE' and msg.data in ('WALL', 'GAP'):  # 카메라 구간 → 덕트 입구
-            self.reset = True
+            lane_dist = self.odo - self.lane_odo
+            if C.reset_allowed(self.started, lane_dist, self.ip):
+                self.reset = True
+            else:
+                self.get_logger().info(f'코스 기억: LANE {lane_dist:.1f} m 뒤 {msg.data} — 덕트 입구가 아니라고 보고 유지')
         self.mode = msg.data
 
     def on_scan(self, msg):
@@ -87,7 +96,7 @@ class DwaPlannerNode(Node):
             if self.reset:
                 self.mem = C.course_reset(self.course, *((wall[0], wall[2]) if wall else (0.0, 0.0)),
                                           scale=self.mem.scale)
-                self.reset = False
+                self.reset, self.started = False, True
                 self.get_logger().info('코스 기억: 덕트 입구에서 다시 맞춤')
             elif self.mem.active:
                 k = self.mem.k

@@ -294,11 +294,19 @@ def test_plan_rise_is_the_car_acceleration(profile):
 
 
 @pytest.mark.parametrize('profile', ['fast.yaml', 'super_fast.yaml'])
-@pytest.mark.parametrize('key', ['n_obstacle', 'n_clear', 'n_lane', 'n_walls', 'n_lane_lost', 'n_lane_zone'])
+@pytest.mark.parametrize('key', ['n_obstacle', 'n_clear', 'n_lane', 'n_walls', 'n_lane_zone'])
 def test_fast_mode_switch_within_015_s(key, profile):
     # fast 는 3 m/s 까지 달린다. 0.15초면 0.45 m. 폭 1.2 m 차선에서 그보다 늦게 모드를 바꾸면 늦다 (12/8).
     scan_period = 1.0 / scan_hz()
     assert value_in(profile, 'mode_manager', key) * scan_period <= 0.15 + 1e-9  # 3 × 0.05 의 부동소수 오차
+
+
+@pytest.mark.parametrize('profile', ['fast.yaml', 'super_fast.yaml'])
+def test_fast_lane_lost_waits_through_short_flicker(profile):
+    # 12/15: n_lane_lost 는 0.15초 규칙에서 뺀다. 덕트 출구 직후 차선이 0.15초 깜빡여도 WALL 로 돌아가 카메라 구간을 망쳤다
+    # (1215_2211, 2303). 차선 구간에서 0.3초(LANE 2.0 m/s 로 0.6 m)까지는 lane_follow 가 마지막 경로로 간다.
+    scan_period = 1.0 / scan_hz()
+    assert 0.15 < value_in(profile, 'mode_manager', 'n_lane_lost') * scan_period <= 0.3 + 1e-9
 
 
 def test_super_fast_is_layered_on_fast():
@@ -317,3 +325,9 @@ def test_dwa_can_see_far_enough_to_stop_from_top_speed(profile):
     a, t = v('brake_decel'), v('latency')
     top = v('follow_max_speed')
     assert v('max_range') - v('stop_margin') >= top * t + top ** 2 / (2 * a)
+
+
+def test_course_reset_needs_a_real_lane_run():
+    # 1215_2211·2303: 출구 직후 LANE 0.2~1.1 m 만에 WALL 로 돌아온 것까지 덕트 입구로 맞췄다. 진짜 입구는 LANE 7.2~9.8 m 뒤
+    reset = value_in('safe.yaml', 'dwa_planner', 'reset_min_lane_m')
+    assert 1.1 < reset < 7.2

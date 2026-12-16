@@ -141,4 +141,6 @@ mode_manager:
     n_clear: 3                # GAP → WALL (장애물을 다 지남)
     n_lane: 3                 # WALL → LANE (차선 보임 + 옆 벽 없음). 12/3: 깜빡이는 차선에서 5장 연속을 못 채워 늦었다
     n_walls: 3                # LANE → WALL (양쪽 벽)
-    n_lane_lost: 3            # LANE → WALL (차선 잃음 + 앞쪽 덕트 입구)
+    # 12/15: 3 → 6 (20 Hz 로 0.3초). 덕트 출구 직후 고전 차선이 3장(0.15초) 깜빡여도 WALL 로 돌아갔다 (1215_2211 22.3 s,
+    #   2303 40.3 s). lane_follow lost_hold_s(3.0) 보다 훨씬 짧다
+    n_lane_lost: 6            # LANE → WALL (차선 잃음 + 앞쪽 덕트 입구)

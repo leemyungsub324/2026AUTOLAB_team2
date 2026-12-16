@@ -66,6 +66,7 @@ class CourseInputParams:
     gyro_bias: float         # 자이로 z 시작 바이어스 (자이로 단위). 정지 중에 저절로 다시 잰다
     bias_alpha: float        # 정지 중 바이어스를 고치는 비율 (샘플당)
     still_speed: float       # m/s, odom 속도가 이보다 작으면 정지로 본다
+    reset_min_lane_m: float  # m, LANE 에서 이만큼 달린 뒤의 LANE → WALL/GAP 만 덕트 입구로 보고 reset (reset_allowed)
 
 
 @dataclass(frozen=True)
@@ -127,6 +128,19 @@ def course_state_from_pose(course, x, y, yaw):
     psi = float((yaw - np.arctan2(tan[1], tan[0]) + np.pi) % (2 * np.pi) - np.pi)
     s = float(course.s_at[i] + t[i] * lens[i])
     return CourseState(s <= course.length, s, d, psi, i + 1)
+
+
+def reset_allowed(started, lane_dist, p):
+    """LANE → WALL/GAP 를 덕트 입구로 보고 코스 기억을 다시 맞출지.
+
+    started: 이 노드가 코스 기억을 한 번이라도 맞췄는가. 처음(시작 직후)은 카메라 구간 어디서 출발했든 맞춘다.
+    lane_dist: 마지막으로 LANE 에 들어온 뒤 달린 거리 (m, odom).
+    12/15: 덕트 출구에서 LANE 에 들어가자마자 차선을 잠깐 잃거나 양쪽 벽이 보여 WALL 로 돌아오면, 그것도 덕트 입구로 보고
+    맞췄다. 그러면 카메라 구간을 덕트로 알고 출구 판정(exit_zone)이 꺼져 LANE 을 못 잡거나 엉뚱한 goal 로 헤맸다
+    (1215_2211 22.3 s, 2303 40.3·74.4 s). LANE 에서 달린 거리: 이런 경우 0.2~1.1 m, 카메라 구간을 다 지난 진짜 입구 7.2~9.8 m
+    (1210_1916·1920·1926, 1215_2303 29.4 s). 시작 직후 첫 입구는 출발 위치에 따라 0.7~5.9 m 였다.
+    """
+    return (not started) or lane_dist >= p.reset_min_lane_m
 
 
 def course_reset(course, d=0.0, psi=0.0, scale=1.0):
