@@ -5,7 +5,7 @@
 | 폴더 | 무엇 |
 | --- | --- |
 | [presentation/](presentation/) | 발표 자료 (PDF, PPTX) |
-| [cad/](cad/) | 마운트·브래킷 3D 모델 (STL) |
+| [cad/](cad/README.md) | 미들섀시, 카메라 마운트, WiFi 안테나 마운트 3D 모델 (STL). 조립과 출력 방법은 그 안의 README |
 
 | 파일 | 내용 |
 | --- | --- |
