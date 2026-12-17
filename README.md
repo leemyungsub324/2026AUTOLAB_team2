@@ -2,6 +2,8 @@
 
 한양대학교 미래자동차공학과 2026 자동차공학실험 2조. RoboRacer 자율주행.
 
+<p align="center"><img src="resources/photos/final_car_front_2026-12-17.jpg" alt="2조 최종 차량" width="480"></p>
+
 폐루프 트랙을 맵 없이 센서에 바로 반응해서 달린다. 카메라 구간은 노란 테이프 차선의 waypoint 를 따라가고(고전 검출 + 학습 모델), LiDAR(덕트) 구간은 wall/gap 또는 DWA 로 계획한다. 모드 전환과 AEB 는 `mode_manager` 한 곳에서 한다. **최종 시연은 12/17** 이다. 전략과 일정은 [미션 계획서](docs/mission_plan.md).
 
 ## 지금 상태 (12/3)
@@ -180,7 +182,7 @@ rosbag 원본은 커밋하지 않는다. 녹화는 `./scripts/record_bag.sh <cam
 
 ## 자료
 
-발표 자료, 3D 모델 같은 코드 밖의 결과물은 [resources/](resources/README.md) 에 있다. 최종 발표: [team2_final_presentation_2026-12-17.pdf](resources/presentation/team2_final_presentation_2026-12-17.pdf).
+발표 자료, 차량 사진, 3D 모델 같은 코드 밖의 결과물은 [resources/](resources/README.md) 에 있다. 3D 출력 부품과 조립 방법은 [resources/cad/](resources/cad/README.md). 최종 발표: [team2_final_presentation_2026-12-17.pdf](resources/presentation/team2_final_presentation_2026-12-17.pdf).
 
 ## 라이선스
 
