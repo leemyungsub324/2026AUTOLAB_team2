@@ -177,3 +177,20 @@ python3 -m pytest                                                    # 전체 �
 ## 데이터
 
 rosbag 원본은 커밋하지 않는다. 녹화는 `./scripts/record_bag.sh <camera|lidar|motor|all|noimage> <이름>` 으로 `bags/` 에 하고, 팀 공유 드라이브에 올린다. 모델(`models/`)도 커밋하지 않고 공유 드라이브로 주고받는다. 테스트용 샘플은 [data/samples](data/samples/README.md).
+
+## 자료
+
+발표 자료, 3D 모델 같은 코드 밖의 결과물은 [resources/](resources/README.md) 에 있다. 최종 발표: [team2_final_presentation_2026-12-17.pdf](resources/presentation/team2_final_presentation_2026-12-17.pdf).
+
+## 라이선스
+
+[MIT License](LICENSE). Copyright (c) 2026 2026AUTOLAB Team 2.
+
+| 이름 | 담당 | 이메일 |
+| --- | --- | --- |
+| 이명섭 | 아키텍처, 통합, HW 설계, mode_manager | leemyungsub@hanyang.ac.kr |
+| 문승현 | 카메라, 차선 인지 | ae2024008622@hanyang.ac.kr |
+| 안동현 | LiDAR, DWA 경로 계획 | andh0620@hanyang.ac.kr |
+| 임상원 | 구동계, VESC, PID | kuk0513@hanyang.ac.kr |
+
+`src/external` 의 외부 드라이버와 `training/week13/label_geometry/` 는 각자의 원래 라이선스를 따른다.

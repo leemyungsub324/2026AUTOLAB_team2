@@ -12,6 +12,8 @@
 | [MS_STACK.md](../MS_STACK.md) | 주행 당일 복사해서 쓰는 명령 모음 (git 받기, 실행, 상태 화면, 녹화, 분석) |
 | [AGENTS.md](../AGENTS.md) | 코드·문서 규칙 (core 순수 함수, 숫자는 yaml, 토픽 약속, 토글). AI 도구(Codex, Claude Code)가 읽는 안내 |
 | [CLAUDE.md](../CLAUDE.md) | Claude Code 전용. AGENTS.md 를 불러오고 `/check` 같은 Claude 기능만 적는다 |
+| [resources/](../resources/README.md) | 발표 자료(PDF), 3D 모델(STL) 같은 코드 밖의 결과물 |
+| [LICENSE](../LICENSE) | MIT 라이선스, 팀원 4명 |
 | 패키지·도구 README | 그 폴더의 코드를 고칠 때. `src/*/README.md`, `tools/*/README.md`, `training/README.md`, `data/samples/README.md` |
 
 ## docs/ (지금 지키는 것)
