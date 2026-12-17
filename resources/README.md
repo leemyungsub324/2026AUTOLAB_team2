@@ -6,12 +6,14 @@
 | --- | --- |
 | [presentation/](presentation/) | 발표 자료 (PDF, PPTX) |
 | [cad/](cad/README.md) | 미들섀시, 카메라 마운트, WiFi 안테나 마운트 3D 모델 (STL). 조립과 출력 방법은 그 안의 README |
+| [photos/](photos/) | 차량 사진 |
 
 | 파일 | 내용 |
 | --- | --- |
 | [presentation/team2_final_presentation_2026-12-17.pdf](presentation/team2_final_presentation_2026-12-17.pdf) | 12/17 최종 발표 (데굴데굴, 45쪽). 구글 슬라이드에서 만든 최종본 |
 | [presentation/team2_presentation_draft_2026-12-16.pptx](presentation/team2_presentation_draft_2026-12-16.pptx) | 12/16 로컬 초안 (F1TENTH 템플릿, 20장). 최종본은 위 PDF |
 | [presentation/figures/](presentation/figures/) | 발표에 쓴 그림: 섀시·크래들·마운트 STL 렌더, git 브랜치 분기도(`branch_graph.py` 로 그림) |
+| [photos/final_car_front_2026-12-17.jpg](photos/final_car_front_2026-12-17.jpg), [final_car_top_2026-12-17.jpg](photos/final_car_top_2026-12-17.jpg) | 최종 차량. 앞에서, 위에서 (날짜는 최종 발표일) |
 
 <details><summary>파일 넣는 규칙 (이름, 크기, 새 폴더)</summary>
 
