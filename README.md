@@ -1,5 +1,7 @@
 # 2026AUTOLAB_team2
 
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/leemyungsub324/2026autolab_team2?utm_source=readme&utm_medium=badge)
+
 한양대학교 미래자동차공학과 2026 자동차공학실험 2조. RoboRacer 자율주행.
 
 <p align="center"><img src="resources/photos/final_car_front_2026-12-17.jpg" alt="2조 최종 차량" width="480"></p>
