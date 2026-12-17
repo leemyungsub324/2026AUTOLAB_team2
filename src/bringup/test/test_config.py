@@ -8,7 +8,7 @@ import pathlib
 import pytest
 import yaml
 
-from control.core.lane_ctrl import LaneCtrlParams
+from control.core.lane_ctrl import LaneCtrlParams, TurnHoldParams
 from control.core.tracking import TrackParams
 from local_planner.core.course import CourseInputParams, CourseParams
 from local_planner.core.dwa import DwaParams
@@ -29,7 +29,7 @@ NODE_PARAMS = {
     'dwa_planner': (DwaParams, CourseParams, CourseInputParams),  # 한 노드가 세 dataclass 를 읽는다
     'wall_follow': TrackParams,
     'gap_follow': TrackParams,
-    'lane_follow': LaneCtrlParams,
+    'lane_follow': (LaneCtrlParams, TurnHoldParams),  # 차선 추종 + 코너 조향 붙잡기 (turn_hold)
     'mode_manager': ManagerParams,
 }
 
@@ -251,7 +251,17 @@ def test_course_files_follow_the_outer_lane_line(course, side):
     params = load(course)['lane_detector']['ros__parameters']
     assert set(params) <= field_names(LaneParams)
     assert params['follow_side'] == side
-    assert set(load(course)) == {'dwa_planner', 'lane_detector'}
+    assert set(load(course)) == {'dwa_planner', 'lane_detector', 'lane_follow'}
+
+
+@pytest.mark.parametrize('course, side', [('course_cw.yaml', 'right'), ('course_ccw.yaml', 'left')])
+def test_course_files_hold_turns_toward_the_inner_side(course, side):
+    # stack.launch.py 가 코스 파일을 lane_follow 에도 넘긴다. 코너는 바깥 선(follow_side)의 반대쪽으로 꺾는다
+    params = load(course)['lane_follow']['ros__parameters']
+    assert set(params) <= field_names(TurnHoldParams)
+    assert params['turn_side'] == side
+    assert load(course)['lane_detector']['ros__parameters']['follow_side'] != side
+    assert load('safe.yaml')['lane_follow']['ros__parameters']['turn_side'] == 'none'  # course:=none 이면 꺼짐
 
 
 def test_follow_side_defaults_to_center():
