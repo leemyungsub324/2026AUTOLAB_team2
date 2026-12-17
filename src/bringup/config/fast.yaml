@@ -90,6 +90,16 @@ dwa_planner:
     tail_gentlest: true
     tail_credit: true
     tail_credit_clear: 0.25
+    # 12/17 (MS_1217): 박스 앞 과감속. 1216 bag 6개 덕트 스캔에서 계획 속도가 4~6 % 스캔에서 한 장만 급락(80 % 가 clear)했고,
+    #   내릴 때 바로·올릴 때 plan_rise 라 그 급락이 남아 계획 속도가 앞뒤 중앙값의 85 % 아래인 시간이 33~39 % 였다.
+    #   또 clear 는 박스가 1 m 앞이어도 박스 옆 원호의 최소 여유(0.00~0.06 m)로 지금 0.6~1.5 m/s 로 줄였다 (1216_2307 20.35 s).
+    #   clear_credit: 좁은 곳에 닿을 때 그 속도면 된다 (core/dwa.py clear_speed). plan_despike_n: 편의 항은 3장 중앙값 (despike_plan).
+    #   stop(설 거리)·mode_manager ttc_cap·AEB 는 그대로다.
+    #   1216 bag 6개 덕트 스캔 리플레이 계획 속도 평균: WALL 1.92 → 2.19, GAP 1.55 → 1.82 m/s. 1 m/s 아래 스캔 14 → 5 %, 26 → 13 %.
+    #   실차 감속 p90 3.5 m/s² (1216 odom) 라 brake_decel 3.0 으로 줄일 거리를 계산해도 된다.
+    #   박스 옆을 너무 빠르게 스치면 clear_credit 부터 false 로 되돌린다
+    clear_credit: true
+    plan_despike_n: 3
     follow_min_speed: 0.6     # = wall_follow (아래 test_config 가 본다). 12/11: 1.0 → 0.6
     follow_max_speed: 4.0     # 12/11: 4.0 → 3.0, 12/12: 다시 4.0 (위 wall_follow)
     follow_slow_dist: 0.5

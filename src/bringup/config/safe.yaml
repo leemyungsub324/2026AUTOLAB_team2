@@ -185,6 +185,8 @@ dwa_planner:
     tail_credit: true         # 12/10 규칙 (2단 곡률은 1단 길이 안에서 줄이면 된다)
     tail_credit_clear: 0.0    # 12/12: m, 1단 여유가 이 이상일 때만 tail_credit (0 = 늘)
     tail_gentlest: false      # 12/12: 2단 곡률 속도를 가장 완만한 안전한 2단으로 (core/dwa.py plan_terms)
+    clear_credit: false       # 12/17: 좁은 틈 속도를 그 점에 닿을 때까지 맞춘다 (core/dwa.py clear_speed). safe 는 clear 항이 꺼져 있다
+    plan_despike_n: 1         # 12/17: 편의 항 한 장짜리 급락 거르기 (core/dwa.py despike_plan). 1 = 끔
     follow_min_speed: 0.75    # = wall_follow min_speed, max_speed, slow_dist, fast_dist (test_config 가 본다)
     follow_max_speed: 2.5     # 12/10 밤: = wall_follow max_speed (상한 2.5)
     follow_slow_dist: 0.8

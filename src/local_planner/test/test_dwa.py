@@ -12,7 +12,7 @@ import yaml
 
 from dataclasses import replace
 
-from local_planner.core.dwa import (DwaParams, arc, plan_dwa, plan_speed, plan_terms, scan_points, select, smooth_plan,
+from local_planner.core.dwa import (DwaParams, arc, clear_speed, despike_plan, plan_dwa, plan_speed, plan_terms, scan_points, select, smooth_plan,
                                     speed_limited, speed_to_clearance, steer_candidates, steer_to_kappa, stop_speed)
 from perception.core.synth import beam_angles, box, corridor, raycast, to_car_frame
 
@@ -252,3 +252,96 @@ class TestPlanTerms:
             v = smooth_plan(raw, v, 0.05, FAST)
             out.append(v)
         assert max(out) <= 1.0 + FAST.plan_rise * 0.05 + 1e-9
+
+
+BOX = np.load(SAMPLES / '1216_2307' / 'box_approach.npz')
+
+
+def box_frame(i, p):
+    """1216_2307 20.25~21.10 s 박스 접근 i 번째 스캔을 녹화 때의 이전 조향·속도·goal 로 다시 고른다."""
+    g = None if np.isnan(BOX['goal_x'][i]) else (float(BOX['goal_x'][i]), float(BOX['goal_y'][i]))
+    v = float(BOX['speed'][i])
+    r = select(BOX['ranges'][i].astype(float), BOX['angles'].astype(float), p, float(BOX['prev_steer'][i]), v, goal=g)
+    return r, v, float(BOX['corner'][i])
+
+
+class TestClearCredit:
+    """12/17: 좁은 틈(clear) 속도를 그 점에 닿을 때까지 맞춘다 (clear_speed). 1216 bag 박스 앞 과감속."""
+
+    def test_narrow_point_beside_the_car_is_the_old_rule(self):
+        old = np.interp(0.06, [FAST.clear_slow, FAST.clear_fast], [FAST.follow_min_speed, FAST.follow_max_speed])
+        assert clear_speed(np.array([0.0, 0.3]), np.array([0.06, 0.2]), 1.5, FAST) == pytest.approx(old)
+
+    def test_can_brake_to_the_narrow_point_speed(self):
+        s, c, v = np.array([0.0, 0.5, 1.0]), np.array([0.3, 0.3, 0.03]), 1.5
+        out = clear_speed(s, c, v, FAST)
+        room = 1.0 - v * FAST.latency
+        assert out == pytest.approx(np.sqrt(FAST.follow_min_speed ** 2 + 2 * FAST.brake_decel * room))
+        assert out * out - 2 * FAST.brake_decel * room <= FAST.follow_min_speed ** 2 + 1e-9
+
+    def test_box_one_metre_ahead_is_not_slowed_now(self):
+        # 20.35 s: 박스가 정면 약 1 m, 박스 옆을 지날 원호의 최소 여유 0.01 m (0.87 m 앞). 예전 규칙은 바로 0.6 m/s
+        old = replace(FAST, clear_credit=False)
+        r, v, corner = box_frame(2, FAST)
+        assert r.stem_clear < FAST.clear_slow and r.stem_s[int(np.argmin(r.stem_c))] > 0.8
+        assert plan_terms(r, old, corner, v)['clear'] == pytest.approx(FAST.follow_min_speed)
+        assert plan_terms(r, FAST, corner, v)['clear'] > 1.4
+
+    def test_beside_the_box_is_as_slow_as_before(self):
+        # 20.90 s 이후: 좁은 곳이 지연 거리 안(차 옆)이라 줄일 거리가 없다 → 예전과 같다
+        old = replace(FAST, clear_credit=False)
+        for i in range(13, len(BOX['t'])):
+            r, v, corner = box_frame(i, FAST)
+            assert plan_terms(r, FAST, corner, v)['clear'] == pytest.approx(plan_terms(r, old, corner, v)['clear'])
+
+    def test_never_faster_than_the_old_rule_allows_at_the_box(self):
+        # 새 규칙은 예전보다 느려지지 않고, stop(설 거리) 항은 건드리지 않는다
+        old = replace(FAST, clear_credit=False)
+        for i in range(len(BOX['t'])):
+            r, v, corner = box_frame(i, FAST)
+            new_t, old_t = plan_terms(r, FAST, corner, v), plan_terms(r, old, corner, v)
+            assert new_t['clear'] >= old_t['clear'] - 1e-9
+            assert new_t['stop'] == old_t['stop']
+
+
+class TestDespike:
+    """12/17: 편의 항의 한 장짜리 급락을 거른다 (despike_plan)."""
+
+    def run(self, seq, p=FAST):
+        h, out = [], []
+        for terms in seq:
+            v, h = despike_plan(terms, h, p)
+            out.append(v)
+        return out
+
+    def test_one_frame_dip_is_ignored(self):
+        seq = [{'clear': 2.0, 'stop': 3.0}, {'clear': 2.0, 'stop': 3.0}, {'clear': 0.6, 'stop': 3.0}, {'clear': 2.0, 'stop': 3.0}]
+        assert self.run(seq)[2] == pytest.approx(2.0)
+
+    def test_two_frames_low_pass_with_one_frame_delay(self):
+        seq = [{'clear': 2.0, 'stop': 3.0}] * 2 + [{'clear': 0.6, 'stop': 3.0}] * 2
+        assert self.run(seq)[2:] == pytest.approx([2.0, 0.6])
+
+    def test_stop_is_never_filtered(self):
+        seq = [{'curve': 2.0, 'stop': 3.0}] * 2 + [{'curve': 2.0, 'stop': 0.3}]
+        assert self.run(seq)[-1] == pytest.approx(0.3)
+
+    def test_off_and_safe(self):
+        assert despike_plan({}, [1.0], FAST) == (float('inf'), [])
+        seq = [{'clear': 2.0}] * 2 + [{'clear': 0.6}]
+        assert self.run(seq, replace(FAST, plan_despike_n=1))[-1] == pytest.approx(0.6)
+
+    def test_box_approach_has_fewer_dips(self):
+        # 1216_2307 박스 접근 18장: 예전 규칙(clear 지금 맞춤, 거르기 없음)과 계획 속도(smooth_plan 뒤) 평균을 비교한다
+        def plan(p):
+            vs, v_prev, h = [], None, []
+            for i in range(len(BOX['t'])):
+                r, v, corner = box_frame(i, p)
+                clean, h = despike_plan(plan_terms(r, p, corner, v), h, p)
+                v_prev = smooth_plan(clean, v_prev, 0.05, p)
+                vs.append(v_prev)
+            return np.array(vs)
+        old = plan(replace(FAST, clear_credit=False, plan_despike_n=1))
+        new = plan(FAST)
+        assert np.min(old) == pytest.approx(FAST.follow_min_speed)
+        assert np.min(new) > 1.0 and new.mean() > old.mean() + 0.3

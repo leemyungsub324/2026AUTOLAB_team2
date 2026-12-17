@@ -20,7 +20,7 @@ from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Float32, String
 
 from local_planner.core import course as C
-from local_planner.core.dwa import DwaParams, plan_terms, select, smooth_plan, speed_to_clearance
+from local_planner.core.dwa import DwaParams, despike_plan, plan_terms, select, smooth_plan, speed_to_clearance
 from local_planner.ros_utils import make_path
 from msgs.msg import LocalPath
 from perception.ros_utils import load_params, scan_to_numpy, spin_node
@@ -47,6 +47,7 @@ class DwaPlannerNode(Node):
         self.create_subscription(LaserScan, '/scan_filtered', self.on_scan, latest_scan)
         self.n_scan = 0
         self.v_prev, self.t_prev = None, None   # smooth_plan
+        self.plan_hist = []                     # despike_plan
         self.create_subscription(Odometry, '/odom', self.on_odom, qos_profile_sensor_data)
         self.create_subscription(String, '/mode', self.on_mode, 10)
         if self.course is not None and self.ip.yaw_source == 'imu':
@@ -110,8 +111,9 @@ class DwaPlannerNode(Node):
         corner = C.course_corner_ahead(self.mem, self.course, self.cp) if self.course is not None else None
         terms = plan_terms(r, self.p, corner, self.speed or 0.0)   # 고속(fast)만. safe 는 빈 dict → inf
         raw = min(terms.values()) if terms else float('inf')
+        clean, self.plan_hist = despike_plan(terms, self.plan_hist if r.valid else [], self.p)
         now = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-        v_plan = smooth_plan(raw, self.v_prev, 0.0 if self.t_prev is None else now - self.t_prev, self.p)
+        v_plan = smooth_plan(clean, self.v_prev, 0.0 if self.t_prev is None else now - self.t_prev, self.p)
         self.v_prev, self.t_prev = (v_plan if r.valid else None), now
         bind = min(terms, key=terms.get) if terms else '-'
         if r.valid:

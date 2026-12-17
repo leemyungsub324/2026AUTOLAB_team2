@@ -17,7 +17,7 @@ python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스
 가짜 스캔이 필요하면 `perception/core/synth.py` 로 만든다.
 
 <details>
-<summary>실차 스캔 (12/1, 12/3, 12/8, 12/10)</summary>
+<summary>실차 스캔 (12/1, 12/3, 12/8, 12/10, 12/16)</summary>
 
 12/1 것은 bag 뷰어 내보내기(10 Hz, mm 단위)에서 한 장씩 뽑았다. 형식은 같다.
 
@@ -35,6 +35,7 @@ python3 scripts/extract_samples.py bags/lap1 --every 20 --max 30   # bag → 스
 | `1210_1739/scan_box_ahead.npy` | 20.9 s. 덕트 안 박스 약 1.5 m 앞 | `test_observe.py` (GAP 을 켠다) |
 | `1210_1739/scan_corner_stuck.npy` | 28.0 s. 두 번째 코너, 정면 벽 0.13 m. DWA valid=false 로 0 m/s, AEB 아님, 15 초 정지 | `test_manager.py` (갇힘 → 후진) |
 | `1210_1916/corner2_hold.npz` | 54.6~55.1 s `/dwa_state` 의 코스 기억 상태 `t, s, d, psi_deg, k` 와 녹화된 `goal_x, goal_y`. 거리만 코너 2 를 넘고 덜 꺾은 동안 goal 이 왼쪽으로 뒤집혔다 | `test_course.py` (goal 은 오른쪽) |
+| `1216_2307/box_approach.npz` | 20.25~21.10 s 덕트 박스 접근 18장. `ranges` (18, 840), `angles`, 녹화 때의 `speed`(odom), `prev_steer`(rad), `goal_x/y`, `corner`, `mode`. 박스 약 1 m 앞에서 예전 clear 항이 0.6 m/s 로 떨어뜨렸다 | `test_dwa.py` (TestClearCredit, TestDespike) |
 
 </details>
 
