@@ -3,8 +3,7 @@ from ackermann_msgs.msg import AckermannDriveStamped
 import numpy as np
 from rclpy.node import Node
 
-from control.core.lane_ctrl import (LaneCtrlParams, TurnHoldParams, TurnHoldState, pure_pursuit,
-                                    select_path, turn_hold)
+from control.core.lane_ctrl import LaneCtrlParams, pure_pursuit, select_path
 from control.ros_utils import make_drive
 from msgs.msg import LaneState
 from perception.ros_utils import load_params, spin_node
@@ -15,8 +14,6 @@ class LaneFollowNode(Node):
     def __init__(self):
         super().__init__('lane_follow', automatically_declare_parameters_from_overrides=True)
         self.p = load_params(self, LaneCtrlParams)
-        self.hp = load_params(self, TurnHoldParams)
-        self.hold = TurnHoldState()
         self.model = None           # (xs, ys, 받은 시각)
         self.last_steer = 0.0
         self.last_valid_t = -np.inf
@@ -38,9 +35,8 @@ class LaneFollowNode(Node):
         if path is not None:
             xs, ys, source = path
             self.last_valid_t = now_s
-            steer = pure_pursuit(
+            self.last_steer = pure_pursuit(
                 xs, ys, self.p.lookahead_m, self.p.wheelbase, np.radians(self.p.max_steer_deg))
-            self.last_steer, self.hold = turn_hold(steer, now_s, self.hold, self.hp)
             speed = self.p.speed
             self.get_logger().debug(f'경로: {source}')
         elif now_s - self.last_valid_t <= self.p.lost_hold_s:

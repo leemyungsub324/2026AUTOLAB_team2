@@ -96,12 +96,7 @@ def generate_launch_description():
         node('control', 'wall_follow', extra_params=[{'lost_speed': 0.0}],
              remappings=[('/path_wall', '/path_dwa')], condition=IfCondition(use_dwa)),
         node('control', 'gap_follow', remappings=[('/path_gap', '/path_dwa')], condition=IfCondition(use_dwa)),
-        # course:=cw|ccw 면 코스 파일의 lane_follow.turn_side (코너 조향 붙잡기) 도 읽는다. none 이면 safe 의 none (꺼짐)
-        node('control', 'lane_follow',
-             condition=IfCondition(PythonExpression(["'", LaunchConfiguration('course'), "' == 'none'"]))),
-        node('control', 'lane_follow',
-             extra_params=[PathJoinSubstitution([config, ['course_', LaunchConfiguration('course'), '.yaml']])],
-             condition=IfCondition(PythonExpression(["'", LaunchConfiguration('course'), "' != 'none'"]))),
+        node('control', 'lane_follow'),
         node('mode_manager', 'mode_manager',
              extra_params=[{'force_mode': LaunchConfiguration('force_mode')}]),
     ])

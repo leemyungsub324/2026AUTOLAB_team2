@@ -247,17 +247,6 @@ lane_follow:
     use_model: true           # 모델 노드가 없으면 저절로 고전 경로만 쓴다
     model_timeout_s: 0.2
     max_model_dev_m: 0.15     # 모델과 고전 waypoint 가 이보다 벌어지면 고전을 쓴다
-    # 12/17: 코너 조향 붙잡기 (core/lane_ctrl.py turn_hold). 1217_1419·1421 카메라 구간 왼쪽 코너에서 고전 경로 조향이
-    #   +19, −1, +24, −4, +25, 0° 로 한 장씩 번갈아 나와 덜 꺾었고, 0° 경로로 굳어 사람이 세웠다.
-    #   turn_side 는 course_ccw.yaml(left)·course_cw.yaml(right) 이 켠다. 여기 기본은 꺼짐.
-    #   1217 LANE 7랩 리플레이 (60 °/s, 0.3 s): 잘 돈 5랩은 프레임 4 % 만 바뀌고 평균 +0.2°,
-    #   실패 2랩 마지막 1초 조향(서보 지연 근사) +2.3 → +7.9°, +6.7 → +11.5°. 직선에서 왼쪽으로 붙으면 turn_side 를 none 으로.
-    turn_side: none
-    turn_min_deg: 15.0        # 이 이상 꺾는 프레임이 코너 프레임
-    turn_confirm_n: 2         # 코너 프레임이 turn_confirm_s 안에 이만큼이면 붙잡기 시작 (차선 약 25 Hz)
-    turn_confirm_s: 0.15
-    turn_release_dps: 60.0    # 붙잡는 동안 조향이 풀리는 가장 빠른 속도. 25° → 0° 에 0.4 초
-    turn_hold_s: 0.3          # 마지막 코너 프레임 뒤 이만큼만 붙잡는다
 
 mode_manager:
   ros__parameters:
