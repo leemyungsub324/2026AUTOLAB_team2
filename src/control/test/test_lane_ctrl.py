@@ -80,3 +80,84 @@ class TestPurePursuit:
     def test_steering_is_limited(self):
         assert self.steer([0.5, 1.0, 1.5, 2.0], lookahead=0.5) == pytest.approx(MAX_STEER)
         assert self.steer([-0.5, -1.0, -1.5, -2.0], lookahead=0.5) == pytest.approx(-MAX_STEER)
+
+
+# ---- 코너 조향 붙잡기 (turn_hold) ----
+import pathlib  # noqa: E402
+
+from control.core.lane_ctrl import TurnHoldParams, TurnHoldState, turn_hold  # noqa: E402
+
+HOLD = TurnHoldParams(turn_side='left', turn_min_deg=15.0, turn_confirm_n=2, turn_confirm_s=0.15,
+                      turn_release_dps=60.0, turn_hold_s=0.3)
+FLIP = pathlib.Path(__file__).parents[3] / 'data' / 'samples' / '1217_1419' / 'lane_corner_flip.npz'
+
+
+def run_hold(steers_deg, dt=0.04, p=HOLD):
+    state, out = TurnHoldState(), []
+    for i, s in enumerate(steers_deg):
+        steer, state = turn_hold(np.radians(s), i * dt, state, p)
+        out.append(np.degrees(steer))
+    return np.array(out)
+
+
+def replay(prefix, p=HOLD):
+    """샘플 waypoint → fast.yaml 의 pure_pursuit (lookahead 1.0, 축간 0.323, 25°) → turn_hold. (원래, 붙잡은 뒤) deg"""
+    data = np.load(FLIP)
+    state, raw, out = TurnHoldState(), [], []
+    for t, xs, ys in zip(data[f'{prefix}_t'], data[f'{prefix}_xs'], data[f'{prefix}_ys']):
+        steer = pure_pursuit(xs, ys, 1.0, 0.323, np.radians(25.0))
+        held, state = turn_hold(steer, t, state, p)
+        raw.append(np.degrees(steer))
+        out.append(np.degrees(held))
+    return np.array(raw), np.array(out)
+
+
+class TestTurnHold:
+
+    def test_off_passes_everything_through(self):
+        off = TurnHoldParams(**{**HOLD.__dict__, 'turn_side': 'none'})
+        seq = [0.0, 20.0, 0.0, 22.0, -3.0]
+        assert run_hold(seq, p=off) == pytest.approx(seq)
+
+    def test_a_single_corner_frame_is_ignored(self):
+        # 직선에서 한 장짜리 왼쪽 잡음은 붙잡지 않는다
+        assert run_hold([0.0, 20.0, 0.0, 0.0]) == pytest.approx([0.0, 20.0, 0.0, 0.0])
+
+    def test_alternating_frames_keep_turning(self):
+        out = run_hold([19.0, -1.0, 24.0, -4.0, 25.0, 0.0, 0.0, 0.0])
+        assert out[3] > 20.0 and out[5] > 20.0   # 틀린 프레임 대신 직전 조향에서 천천히 푼다
+        assert out[-1] < out[5]                   # 계속 풀린다
+
+    def test_release_is_rate_limited_then_let_go(self):
+        out = run_hold([20.0, 20.0] + [0.0] * 12)  # 마지막 코너 프레임 0.04 s, turn_hold_s 0.3 → 0.34 s(8번)까지 붙잡는다
+        assert np.diff(out[1:9]) == pytest.approx(np.full(7, -60.0 * 0.04))
+        assert out[9:] == pytest.approx(0.0)       # 그 뒤에는 놓는다
+
+    def test_gradual_exit_is_followed(self):
+        seq = [20.0, 20.0, 18.0, 16.0, 14.0, 12.0, 10.0, 8.0, 6.0]   # 프레임당 2° = 50 °/s < 60 °/s
+        assert run_hold(seq) == pytest.approx(seq)
+
+    def test_other_side_is_not_held(self):
+        assert run_hold([-20.0, -20.0, 0.0]) == pytest.approx([-20.0, -20.0, 0.0])
+
+    def test_right_side_mirrors_left(self):
+        right = TurnHoldParams(**{**HOLD.__dict__, 'turn_side': 'right'})
+        assert run_hold([-19.0, 1.0, -24.0, 4.0], p=right) == pytest.approx(-run_hold([19.0, -1.0, 24.0, -4.0]))
+
+    def test_unknown_side_is_an_error(self):
+        bad = TurnHoldParams(**{**HOLD.__dict__, 'turn_side': 'ccw'})
+        with pytest.raises(ValueError):
+            turn_hold(0.0, 0.0, TurnHoldState(), bad)
+
+    def test_bag_corner_flip_keeps_turning_left(self):
+        # 1217_1419 44.2~45.0 s: 경로가 +19/−1/+24/−4/+25/0° 로 번갈아 나오다 0° 로 굳었다 (사람이 정지)
+        raw, out = replay('flip')
+        assert raw.mean() < 5.0                   # 원래는 평균 거의 직진
+        assert out.mean() > 8.0                   # 붙잡으면 왼쪽으로 계속 꺾는다
+        assert np.all(out >= raw - 1e-9)          # 덜 꺾게 바꾸지는 않는다
+
+    def test_bag_smooth_corner_is_almost_unchanged(self):
+        # 같은 bag 30~32 s, 같은 코너를 잘 돈 랩. 붙잡기가 거의 끼어들지 않는다
+        raw, out = replay('smooth')
+        assert np.mean(np.abs(out - raw) > 0.01) < 0.15
+        assert np.max(out - raw) < 6.0

@@ -21,3 +21,8 @@ dwa_planner:
 lane_detector:
   ros__parameters:
     follow_side: left
+
+# 12/17: 카메라 구간 코너가 꺾는 쪽. 맞는 경로와 틀린 경로가 번갈아 나올 때 이쪽을 붙잡는다 (core/lane_ctrl.py turn_hold)
+lane_follow:
+  ros__parameters:
+    turn_side: right
