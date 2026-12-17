@@ -1,7 +1,9 @@
 # 🕹️ 15주차 컨트롤: VESC 속도 PID 하나만
 
+> **종료 (2026-12-17).** 아래는 당시 할 일 그대로다. 속도 PID 는 12/15 에 총괄이 확정했다: Kp 0.0036, Ki 0.004, Kd 0.0001 (`638a67d`). 설정 파일은 `docs/vesc_tool/` 이 아니라 [src/control/vesc/](../../src/control/vesc/) 에 있다. 확정된 값: [final_2026-12-17.md](../final_2026-12-17.md).
+
 > 12/17 시연 전까지 컨트롤 담당에게 부탁하는 일은 **이것 하나**다. 다른 항목은 총괄이 맡는다.
-> 예전 할 일(구동계, R/L/λ 측정, odom, 조향 게인 등)은 [docs/archive/week15_CONTROL_SW_old.md](../docs/archive/week15_CONTROL_SW_old.md) 에 그대로 있다. 읽기만 해도 된다.
+> 예전 할 일(구동계, R/L/λ 측정, odom, 조향 게인 등)은 [docs/archive/week15_CONTROL_SW_old.md](week15_CONTROL_SW_old.md) 에 그대로 있다. 읽기만 해도 된다.
 >
 > - 마감: **12/14 (일)** 까지 결과를 이슈에 한 줄이라도 남긴다. 끝까지 못 해도 "어디까지 했다" 를 남기면 된다.
 > - 담당: VESC Tool 설정 (노트북). 레포 코드는 바꾸지 않는다.
@@ -85,6 +87,6 @@ python3 scripts/speed_report.py bags/pid_before              # 명령 대비 지
 
 - 우리 노드는 30~50 Hz 로 돌고 VESC 안 속도 루프는 훨씬 빠르다. 저속 ERPM 은 센서리스라 흔들려서 ROS 쪽 PID 입력으로도 나쁘다.
 - 레포의 `wall_follow`·`gap_follow` `kp`·`ki`·`kd` 는 **조향** PID 이고 지금 어느 프로필에서도 쓰지 않는다. 바꿔도 주행은 그대로다.
-- VESC Tool 연결·백업·되돌리기 화면 위치는 [docs/archive/week14_CONTROL_old.md](../docs/archive/week14_CONTROL_old.md) 4-2절, PID 설명은 5절.
+- VESC Tool 연결·백업·되돌리기 화면 위치는 [docs/archive/week14_CONTROL_old.md](week14_CONTROL_old.md) 4-2절, PID 설명은 5절.
 
 </details>

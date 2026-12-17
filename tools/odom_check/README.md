@@ -20,6 +20,8 @@ python3 tools/odom_check/report.py stall    bags/stall_before
 
 개발 PC 에서는 `PYTHONNOUSERSITE=1` 을 앞에 붙인다 (numpy 2 충돌).
 
+최종 ERPM 게인은 **4200** 이다 (12/15, 13T 피니언, 줄자 직진 6회). 조향 게인은 −0.934 로 두었다. 아래 12/3 결과는 그 전 게인 기준이다.
+
 <details>
 <summary>2026-12-03 결과 (조향 게인, odom 거리, 스톨)</summary>
 

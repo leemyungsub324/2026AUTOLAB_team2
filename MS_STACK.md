@@ -1,6 +1,9 @@
 이명섭의 실행코드 요약본
 =============
 
+> 12/17 최종 시연(3바퀴 44초, 43초, 전체 1등) 기준 확정본. 결과와 확정된 값: [docs/final_2026-12-17.md](docs/final_2026-12-17.md).
+> `main` 과 `final` 의 주행 코드는 같다. 문서는 `main` 이 최신이다.
+
 ## git 가져오기
 ```bash
 BRANCH=final
@@ -56,7 +59,7 @@ profile:=safe planner:=dwa course:=cw
 | gap만 | `ros2 launch bringup race.launch.py use_camera:=false force_mode:=GAP` |
 | 차선만 (고전 검출) | `ros2 launch bringup race.launch.py camera_serial:=25320907 force_mode:=LANE` |
 | 차선만 (모델 포함) | 위 명령에 `use_model:=true model_dir:=models/unet_v1` |
-| 전체 | `ros2 launch bringup race.launch.py camera_serial:=25320907` (기본 fast + dwa. + `course:=cw`) |
+| 전체 | `ros2 launch bringup race.launch.py camera_serial:=25320907` (기본 fast + dwa. 방향은 `course:=ccw` 또는 `cw`) |
 
 - 어느 구성이든 AEB 는 동작한다.
 - `force_mode` 로 하나만 시험할 때, 다른 제어기가 `process has died` 로 죽는 것은 정상이다. 시험 중인 제어기는 계속 돈다.
@@ -69,9 +72,9 @@ profile:=safe planner:=dwa course:=cw
 
 | 인자 | 값 | 기본값 | 뜻 |
 | --- | --- | --- | --- |
-| `profile` | `fast`, `safe` | `fast` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 |
+| `profile` | `fast`, `safe`, `super_fast` | `fast` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다. `super_fast` 는 시연에 쓰지 않았다 |
 | `planner` | `dwa`, `wall_gap` | `dwa` | LiDAR 계획기. `dwa` 면 wall/gap 대신 `/path_dwa` 를 따른다 |
-| `course` | `none`, `cw`, `ccw` | `none` | 트랙 도는 방향 (DWA 코스 기억). `planner:=dwa` 일 때만 쓴다 |
+| `course` | `none`, `cw`, `ccw` | `none` | 트랙 도는 방향. 차선은 바깥 선을 따르고, `planner:=dwa` 면 코스 기억도 켠다 |
 | `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | `AUTO` | 모드 고정 |
 | `use_model` | `true`, `false` | `false` | waypoint 모델 사용. false 면 고전 검출만으로 달린다 |
 | `model_dir` | 폴더 | `models/current` | `model.onnx`, `meta.json` 위치. 레포 루트 기준 |

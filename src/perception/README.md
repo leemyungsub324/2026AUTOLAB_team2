@@ -4,7 +4,8 @@
 
 - LiDAR: 드라이버의 스캔을 REP-103 좌표로 정리한다 (`scan_filter`).
 - 카메라: 영상을 위에서 내려다본 그림(BEV)으로 펴고, 노란 테이프에서 waypoint 를 뽑는다 (`lane_detector`).
-- 학습 모델: BEV 로 waypoint 를 예측한다 (`lane_model`, 선택).
+- 학습 모델: BEV 로 waypoint 를 예측한다 (`lane_model`, 선택. 최종 버전은 U-Net v1).
+- 노출 제어: 바닥 밝기를 보고 카메라 노출을 천천히 바꾼다 (`exposure_node`, 선택. `exposure.launch.py` 로 따로 띄운다).
 
 ## 폴더 구성
 
@@ -14,12 +15,14 @@ perception/
 │   ├── scan_filter_node.py     노드: /scan → /scan_filtered
 │   ├── lane_detector_node.py   노드: /image_raw → /lane_bev, /lane_state
 │   ├── lane_model_node.py      노드: /lane_bev → /lane_waypoints_model
+│   ├── exposure_node.py        노드: /image_raw → 카메라의 exposure_time 파라미터 (선택)
 │   ├── ros_utils.py            모든 패키지의 노드가 같이 쓰는 보조 함수 (spin_node, load_params, scan_to_numpy)
 │   ├── calib_io.py             파일 읽기 (ost.yaml, meta.json). core 밖에 둔다
 │   └── core/                   알고리즘. 순수 함수, rclpy 없음
 │       ├── scan_utils.py       스캔 정규화, 시야 자르기, 클러스터링, 장애물 찾기
 │       ├── camera.py           지면 ↔ 이미지 ↔ BEV 기하 (구현 완료)
 │       ├── lane.py             BEV → 테이프 마스크 → waypoint
+│       ├── exposure.py         밝기 → 다음 노출 시간
 │       ├── model_io.py         모델 입력·출력 변환 (구현 완료)
 │       ├── scan_stats.py       rosbag 스캔 통계 (scripts/scan_report.py 가 쓴다)
 │       ├── synth.py            테스트용 가짜 스캔 생성기
@@ -32,7 +35,7 @@ perception/
 ## 파이프라인
 
 ```text
-[ydlidar 드라이버] /scan ──→ scan_filter ──→ /scan_filtered ──→ wall_planner, gap_planner (local_planner), mode_manager
+[ydlidar 드라이버] /scan ──→ scan_filter ──→ /scan_filtered ──→ dwa_planner (또는 wall_planner, gap_planner), mode_manager
 
 [카메라 드라이버] /flir_camera/image_raw
         │  (launch 가 /image_raw 로 연결)
@@ -75,6 +78,7 @@ perception/
 1. 처음 영상이 오면 `ost.yaml`(카메라 보정)과 카메라 높이·pitch 로 remap 표를 한 번 만든다. 보정 해상도의 K 를 실제 영상 해상도로 줄인다 (`scale_intrinsics`).
 2. 프레임마다 `cv2.remap` 한 번으로 왜곡 보정과 IPM 을 같이 해서 BEV(380 × 300 px, 1 cm/px)를 만든다.
 3. BEV 에서 HSV 로 노란 테이프 마스크를 만들고 (`lane_mask`), 중심선 위 waypoint 를 구한다 (`lane_waypoints`).
+   `course:=cw|ccw` 면 바깥 선(`follow_side`)을 따르고, 두 선이 서로 맞으면 가운데를 쓴다.
 4. waypoint 를 후륜축 기준 m 단위로 `/lane_state` 에 낸다. 못 찾으면 `valid=false`.
 
 </details>
@@ -118,6 +122,7 @@ ros2 run perception lane_detector_node --ros-args --params-file src/bringup/conf
 | `test_scan_utils.py` | 스캔 정규화, `cluster_scan`, `find_obstacles` (라이다 담당) |
 | `test_lane.py` | `lane_mask`, `lane_waypoints` (카메라 담당) |
 | `test_camera.py`, `test_model_io.py` | BEV 기하, 모델 입출력 |
+| `test_exposure.py` | 노출 계산 |
 | `test_scan_stats.py`, `test_synth.py`, `test_viz.py` | 분석·테스트·화면 보조 함수 |
 
 ```bash

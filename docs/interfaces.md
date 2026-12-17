@@ -40,7 +40,7 @@
 | 토픽 | 타입 | 발행 → 구독 | QoS |
 | --- | --- | --- | --- |
 | `/scan` | sensor_msgs/LaserScan | ydlidar_ros2_driver → scan_filter | best-effort |
-| `/scan_filtered` | sensor_msgs/LaserScan | scan_filter → wall_planner, gap_planner, mode_manager | best-effort |
+| `/scan_filtered` | sensor_msgs/LaserScan | scan_filter → dwa_planner (또는 wall_planner, gap_planner), mode_manager | best-effort |
 | `/path_wall`, `/path_gap` | msgs/LocalPath | wall_planner, gap_planner (local_planner) → wall_follow, gap_follow (control) | 기본 |
 | `/path_dwa` | msgs/LocalPath | dwa_planner (local_planner) → wall_follow, gap_follow. `planner:=dwa` 일 때만. 두 추종 노드가 `/path_wall`, `/path_gap` 대신 이것을 구독한다 (launch remap) | 기본 |
 | `/dwa_state` | std_msgs/String | dwa_planner → 디버깅. 고른 조향, 막히지 않은 길이, 코스 기억 위치(s, d, psi, 다음 꼭짓점 k), goal, 계획 속도 `v_plan`(걸러진 값), `raw`(거르기 전), `by`(정한 항목: curve/tail/stop/clear/corner) | 기본 |
@@ -70,7 +70,7 @@ LiDAR 구간은 계획과 추종을 나눈다. 계획은 "어디로 갈지"(목�
                 └→ gap_planner  ─ /path_gap  ─→ gap_follow  ─→ /drive_gap  ┴→ mode_manager
 ```
 
-`planner:=dwa` (stack/race launch) 일 때는 이렇게 바뀐다. 모드 전환과 AEB 는 그대로다.
+위는 `planner:=wall_gap` 일 때다. `planner:=dwa` (기본, 최종 버전) 일 때는 이렇게 바뀐다. 모드 전환과 AEB 는 그대로다.
 `/path_dwa` 가 valid=false 면 두 추종 모두 선다 (wall_follow 의 `lost_speed` 를 launch 에서 0 으로).
 
 ```text
@@ -96,6 +96,8 @@ LiDAR 구간은 계획과 추종을 나눈다. 계획은 "어디로 갈지"(목�
 - `lane_follow` 는 모델 출력이 신선하고 고전 waypoint 와 `max_model_dev_m` 이내로 맞을 때만 모델을 따른다.
   `lane_model` 이 없거나 죽으면 고전 경로로 달린다. 고전이 차선을 못 찾으면 모델만으로는 달리지 않는다.
 - `/lane_bev` 는 구독자가 있을 때만 발행한다.
+
+노출 제어(`exposure_node`, `exposure.launch.py`)는 따로 띄우는 선택 기능이다. `/image_raw` 를 구독하고 토픽은 내지 않으며, `/flir_camera` 의 `exposure_time` 파라미터를 바꾼다.
 
 `lane_detector` 코드에서는 `/image_raw` 를 구독하고, launch가 `/flir_camera/image_raw` 로 연결한다.
 시뮬레이터나 다른 카메라는 `image_topic:=` 인자로 바꾼다.

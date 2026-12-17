@@ -1,11 +1,13 @@
 # 12/10 총괄 변경 정리 (4c7308d ~ f6ad3a7, main 에 합침)
 
+> 12/10 시점의 기록이다. 아래 값 중 일부는 그 뒤 다시 바뀌었다 (예: ERPM 게인 4431 → 4200). 확정된 값은 [final_2026-12-17.md](final_2026-12-17.md).
+
 12/10 하루 동안 총괄(MS)이 바꾼 것을 담당별로 모았다. **각 담당은 자기 파트를 읽고, 필요 없다고 판단되면 되돌린다.**
 되돌릴 때는 이유(bag 이름과 숫자) 한 줄을 이슈에 남긴다. 총괄 허락은 필요 없다.
 
 - 근거 분석: 1210_1513~1926 bag. 자세한 숫자는 각 커밋 메시지와 [이슈 #10](https://github.com/leemyungsub324/2026AUTOLAB_team2/issues/10).
 - main 은 12/3(4fc24d1) 뒤 처음 갱신이다. 12/7~12/9 의 DWA·코스 기억 작업도 이번에 같이 들어갔다 (f6ad3a7).
-- 앞으로 할 일: 라이다·카메라는 [TODO/week15_PLANNING.md](../TODO/week15_PLANNING.md), 컨트롤은 [TODO/week15_CONTROL.md](../TODO/week15_CONTROL.md).
+- 그 뒤 할 일: 라이다·카메라는 [week15_PLANNING.md](archive/week15_PLANNING.md), 컨트롤은 [week15_CONTROL.md](archive/week15_CONTROL.md).
 
 ## 한눈에
 

@@ -18,7 +18,7 @@
 | `/lane_bev`, `/lane_state`, `/lane_waypoints_model` | 각 토픽이 들어온 뒤 지난 시간 | 해당 노드가 안 돌고 있음. 모델은 `use_model:=true` 로 띄웠는지 확인 |
 | `mode: LANE` | mode_manager 가 고른 모드 | LANE 이 아님. 차선 대신 라이다(WALL/GAP)로 달리는 중 |
 | `classic: OK lines=2` | 고전 검출 결과와 보이는 테이프 수 | 고전 검출이 차선을 못 찾음 |
-| `yellow px: 1543 (min 200)` | HSV 로 잡힌 노란 픽셀 수 | 기준(`min_pixels`)보다 적음. 조명/HSV 범위 문제 |
+| `yellow px: 1543 (min 120)` | HSV 로 잡힌 노란 픽셀 수 | 기준(`min_pixels`)보다 적음. 조명/HSV 범위 문제 |
 | `classic-model dev: 0.08 m (limit 0.15)` | 두 결과의 최대 차이 | 기준보다 벌어져서 모델을 버리고 고전을 씀 |
 | `path used: model` / `classic` | `select_path` 가 실제로 고른 경로 | `NONE` 이면 차선을 잃음 → 마지막 조향으로 천천히 가다 멈춤 |
 | `steer: +12.3 deg (left +)` | `pure_pursuit` 조향각 | |
@@ -39,7 +39,7 @@ python3 tools/lane_viewer/lane_viewer.py    # 확인 화면: http://localhost:80
 
 ```bash
 export ROS_DOMAIN_ID=2
-ros2 launch bringup race.launch.py profile:=safe use_model:=true model_dir:=models/current
+ros2 launch bringup race.launch.py course:=ccw use_model:=true model_dir:=models/unet_v1
 ```
 
 <details>

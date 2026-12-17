@@ -4,17 +4,24 @@
 
 <p align="center"><img src="resources/photos/final_car_front_2026-12-17.jpg" alt="2조 최종 차량" width="480"></p>
 
-폐루프 트랙을 맵 없이 센서에 바로 반응해서 달린다. 카메라 구간은 노란 테이프 차선의 waypoint 를 따라가고(고전 검출 + 학습 모델), LiDAR(덕트) 구간은 wall/gap 또는 DWA 로 계획한다. 모드 전환과 AEB 는 `mode_manager` 한 곳에서 한다. **최종 시연은 12/17** 이다. 전략과 일정은 [미션 계획서](docs/mission_plan.md).
+폐루프 트랙을 맵 없이 센서에 바로 반응해서 달린다. 카메라 구간은 노란 테이프 차선의 waypoint 를 따라가고(고전 검출 + 학습 모델), LiDAR(덕트) 구간은 DWA 로 계획한다 (wall/gap 도 고를 수 있다). 모드 전환과 AEB 는 `mode_manager` 한 곳에서 한다. 전략과 계획은 [미션 계획서](docs/mission_plan.md).
 
-## 지금 상태 (12/3)
+## 최종 결과 (2026-12-17 시연)
 
-| 무엇 | 상태 |
+| 시도 | 3바퀴 기록 |
 | --- | --- |
-| 실차 | 12/1 부터 트랙 주행. 조향 한계 ±25°, RB 한 번에 자율 ON/OFF |
-| 시뮬레이터 | 12/2 `autolab_track` 에서 AUTO 3바퀴 연속 완주 ([SIM_STACK.md](SIM_STACK.md)) |
-| LiDAR 계획 | wall + gap (기본), DWA + 코스 기억 (`planner:=dwa course:=cw`) |
-| 차선 모델 | U-Net v1, ResNet-18 v3 ([결과](training/week13/RESULTS_1201.md)). 실차 검증 중 |
-| 남은 일 | planning 강건화 ([week15_PLANNING.md](TODO/week15_PLANNING.md)), VESC 속도 PID ([week15_CONTROL.md](TODO/week15_CONTROL.md)). 12/10 변경은 [docs/changes_1210.md](docs/changes_1210.md) |
+| 1차 | 44초 |
+| **2차** | **43초** |
+
+**전체 1등.** 발표와 시연이 모두 끝났고, 지금 `main` 이 확정된 최종 버전이다. 확정된 값과 마지막 주 변경은 [docs/final_2026-12-17.md](docs/final_2026-12-17.md).
+
+| 무엇 | 최종 구성 |
+| --- | --- |
+| 프로필 | `fast` (전체 상한 4.0 m/s, 카메라 구간 2.0 m/s) |
+| LiDAR 구간 | DWA (`planner:=dwa`), 트랙 방향 `course:=ccw` 또는 `cw` |
+| 카메라 구간 | 고전 검출 + U-Net v1 ([학습 결과](training/week13/RESULTS_1201.md)) |
+| 구동 | 3300 kV, 피니언 13T, ERPM 게인 4200, 조향 한계 ±25° |
+| 시뮬레이터 | `autolab_track` 에서 AUTO 3바퀴 연속 완주 (12/2, [SIM_STACK.md](SIM_STACK.md)) |
 
 ## 빠르게 시작하기
 
@@ -24,13 +31,14 @@
 | 차 없이 시뮬레이터로 시험 | [SIM_STACK.md](SIM_STACK.md) |
 | 차를 처음 올리기, 보정 | [docs/car_bringup.md](docs/car_bringup.md) |
 | 토픽 이름, 좌표 부호, 메시지 | [docs/interfaces.md](docs/interfaces.md) |
-| 이번 주 할 일 | [TODO/](TODO/) (`week15_*.md`) |
+| 시연 결과, 확정된 값 | [docs/final_2026-12-17.md](docs/final_2026-12-17.md) |
 
 ```bash
 export ROS_DOMAIN_ID=2                     # 2조 도메인. 터미널마다 먼저
 ./scripts/build.sh                         # 빌드 (개발 PC 는 --packages-up-to bringup)
 source install/setup.bash                  # zsh는 setup.zsh
-ros2 launch bringup race.launch.py profile:=fast planner:=dwa camera_serial:=25320907   # 실차 전체 (기본값과 같다)
+# 실차 전체 (최종 구성. 시계 방향이면 course:=cw)
+ros2 launch bringup race.launch.py profile:=fast planner:=dwa course:=ccw camera_serial:=25320907 use_model:=true model_dir:=models/unet_v1
 python3 scripts/live_watch.py              # 다른 터미널: 주행 상태를 0.5초마다
 python3 -m pytest                          # 테스트 (ROS 없이 돈다)
 ```
@@ -68,9 +76,9 @@ ros2 launch bringup race.launch.py --show-args   # race 가 받는 인자 목록
 
 | 인자 | 값 | 뜻 |
 | --- | --- | --- |
-| `profile` | `fast`, `safe`, `sim` | 파라미터 프로필. 기본 `fast`. `safe.yaml` 위에 덮어쓴다 (`sim` 은 `stack` 만) |
+| `profile` | `fast`, `safe`, `super_fast`, `sim` | 파라미터 프로필. 기본 `fast`. `safe.yaml` 위에 덮어쓴다 (`sim` 은 `stack` 만, `super_fast` 는 시연에 쓰지 않음) |
 | `planner` | `dwa`, `wall_gap` | LiDAR 계획기. 기본 `dwa` |
-| `course` | `none`, `cw`, `ccw` | DWA 코스 기억의 트랙 방향. `planner:=dwa` 일 때만 |
+| `course` | `none`, `cw`, `ccw` | 트랙 도는 방향. 차선은 바깥 선을 따르고, `planner:=dwa` 면 코스 기억도 켠다 |
 | `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | 모드 고정. 제어기 하나만 시험할 때 쓴다. AEB는 항상 동작한다 |
 | `use_model` | `true`, `false` | waypoint 모델 사용. 기본 false = 고전 검출만 |
 | `model_dir` | 폴더 | `model.onnx`, `meta.json` 위치. 기본 `models/current` |
@@ -104,8 +112,8 @@ ros2 launch bringup race.launch.py --show-args   # race 가 받는 인자 목록
 | `tools/` | ROS 패키지가 아닌 도구. 아래 표 |
 | [`training`](training/README.md) | waypoint 모델 학습 (ROS 패키지 아님) |
 | [`data/samples`](data/samples/README.md) | 테스트용 스캔·이미지 샘플 |
-| [`docs`](docs/README.md) | 약속(토픽·부호), 하드웨어, 체크리스트, 계획, 설정 안내, 지난 기록(`archive/`). 문서 지도는 docs/README.md |
-| [`TODO`](TODO/) | 이번 주 담당별 할 일 (`week15_*.md`). 지난 것은 `docs/archive/` |
+| [`docs`](docs/README.md) | 약속(토픽·부호), 하드웨어, 체크리스트, 계획, 설정 안내, 시연 결과, 지난 주차 할 일과 기록(`archive/`). 문서 지도는 docs/README.md |
+| [`resources`](resources/README.md) | 발표 자료, 차량 사진, 3D 출력 부품 (STL) |
 | `src/external` | 외부 드라이버. `dependencies.repos` 로 받고 수정하지 않는다 (커밋 안 함) |
 
 <details>
@@ -115,9 +123,10 @@ ros2 launch bringup race.launch.py --show-args   # race 가 받는 인자 목록
 | --- | --- |
 | [`tools/lane_viewer`](tools/lane_viewer/README.md) | 카메라·BEV·waypoint 실시간 확인 화면 (브라우저) |
 | [`tools/bag_viz`](tools/bag_viz/README.md) | bag → 주행 로그 뷰어 파일 |
+| [`tools/cam_sim`](tools/cam_sim/README.md) | 노출·HSV·카메라 각도를 바꿔 보는 시뮬레이터 (브라우저) |
 | [`tools/odom_check`](tools/odom_check/README.md) | odom 거리·회전·스톨 점검 |
 | [`tools/slam_test`](tools/slam_test/README.md) | bag 으로 slam_toolbox 지도·측위 시험 |
-| [`tools/speed_profile`](tools/speed_profile/README.md) | 코스 위치별 속도 상한 설계 (아직 차에 안 들어감) |
+| [`tools/speed_profile`](tools/speed_profile/README.md) | 코스 위치별 속도 상한 설계 (최종 버전에 쓰지 않음) |
 | [`tools/motor_sim`](tools/motor_sim/README.md) | 모터·기어비별 v_max, a_max, 랩타임 비교표 |
 | `tools/sim_check`, `tools/sim_watch` | 시뮬레이터 하네스, 랩·멈춤 판정 (`scripts/sim_watch.py`) |
 
@@ -128,7 +137,7 @@ ros2 launch bringup race.launch.py --show-args   # race 가 받는 인자 목록
 | [`record_bag.sh`](scripts/record_bag.sh) | 프리셋별 rosbag 녹화 |
 | [`live_watch.py`](scripts/live_watch.py) | 주행 상태 터미널 화면 |
 | [`latency_report.py`](scripts/latency_report.py), [`scan_report.py`](scripts/scan_report.py), [`speed_report.py`](scripts/speed_report.py), [`circle_report.py`](scripts/circle_report.py), [`odom_sign_check.py`](scripts/odom_sign_check.py) | bag·실시간 분석 |
-| [`extract_samples.py`](scripts/extract_samples.py) | bag → `data/samples/` |
+| [`extract_samples.py`](scripts/extract_samples.py), [`extract_fsm_trace.py`](scripts/extract_fsm_trace.py) | bag → `data/samples/` |
 | [`sim_watch.py`](scripts/sim_watch.py) | 시뮬레이터 랩 타임·멈춤 감시 |
 
 </details>
@@ -149,7 +158,7 @@ pip install -r requirements-dev.txt                                  # numpy, Op
 python3 -m pytest                                                    # 전체 테스트 실행
 ```
 
-`tools/motor_sim/limits.py` 의 `v_max`, `a_max` 만 아직 stub 이다. 나머지는 모두 구현됐다.
+`tools/motor_sim/limits.py` 의 `v_max`, `a_max` 는 stub 으로 남았다. 나머지는 모두 구현됐다.
 
 | 담당 | 파일 | 함수 | 테스트 |
 | --- | --- | --- | --- |

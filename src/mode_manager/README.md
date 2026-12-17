@@ -20,7 +20,7 @@ mode_manager/
 │       ├── aeb.py             TTC 기반 긴급 제동 (AebLatch), 원호 위 빈 거리
 │       ├── recover.py         AEB 교착에서 짧게 후진 (RECOVER)
 │       ├── joy_toggle.py      조이스틱 버튼 → 수동/자율 상태
-│       └── speed_profile.py   코스 위치별 속도 상한 v(s). 아직 주행에는 안 쓴다 (tools/speed_profile)
+│       └── speed_profile.py   코스 위치별 속도 상한 v(s). 최종 버전 주행에는 안 쓴다 (tools/speed_profile)
 └── test/
     ├── mode_manager_test_params.py   테스트용 ManagerParams
     ├── test_duct_exit.py      덕트 출구 판정(/course_remaining), 출구 blending
@@ -112,6 +112,7 @@ output():
 - **속도 램프** (`speed_lead`): 속도 명령은 실제 속도(odom) + `speed_lead` 를 넘어 앞서가지 않는다. RB 를 누르기 전 차가 서 있는 동안
   명령만 5 m/s 까지 올라가 있다가 누르는 순간 계단으로 들어가던 것(1203_1726)을 막는다.
 - **빈 거리 속도 상한** (`ttc_cap_s`, fast 에서만 켬): 지금 조향으로 갈 길의 빈 거리 ÷ `ttc_cap_s` 를 속도 상한으로 둔다. AEB 전에 미리 줄인다.
+- **LANE 곡률 속도 상한** (`lane_max_lat_accel`, fast 에서만 켬): LANE 에서 조향이 클수록 옆 가속도가 이 값을 넘지 않는 속도로 줄인다. `lane_max_speed` 와 함께 작은 쪽을 쓴다.
 - odom 이 끊기면 제어기의 명령 속도로 TTC 를 계산한다.
 
 </details>
@@ -121,7 +122,8 @@ output():
 
 차가 멈추면 앞이 `aeb_clear_dist` 보다 가까운 채로 남아 AEB 가 영원히 안 풀릴 수 있다 (12/2 시뮬: 앞 0.58 m 에서 정지).
 
-- `recover_enable: true` 일 때만 한다. 실차 후진을 확인하기 전까지 `safe.yaml` 은 `false`, `sim.yaml` 은 `true`.
+- `recover_enable: true` 일 때만 한다. `fast.yaml` 과 `sim.yaml` 은 `true`, `safe.yaml` 은 `false` (12/10 에 VESC 후진 확인).
+- AEB 가 아니어도 제어기가 0 을 내고 앞이 막혀 갇히면 같은 후진을 한다.
 - AEB 가 `recover_after_s` 넘게 안 풀리면 `recover_speed` 로 `recover_dist` 만큼 후진한다. 조향은 앞쪽 좌우 중 빈 쪽의 반대로 최대만큼 꺾는다.
 - 차 뒤 상자 안에 점이 보이면 후진하지 않는다. AEB 한 번에 `recover_max_tries` 번 해도 안 풀리면 STOP 으로 남는다.
 - 자세한 약속은 [docs/interfaces.md](../../docs/interfaces.md).
@@ -156,6 +158,7 @@ python3 -m pytest src/mode_manager     # mode_manager 전체 테스트
 | --- | --- |
 | `test_manager.py`, `test_fsm.py`, `test_observe.py` | 판단 전체, 모드 전환, 스캔 → 판단 재료 |
 | `test_aeb.py`, `test_steer_guard.py` | AEB 작동·해제, 조향 안전 필터 (12/3 실차 스캔) |
+| `test_lane_curve_cap.py` | LANE 곡률 속도 상한 |
 | `test_recover.py` | 후진 (12/2 시뮬 스캔) |
 | `test_joy_toggle.py` | RB 토글, LB 수동, /joy 끊김 |
 | `test_publish_on_command.py` | 명령이 오면 바로 발행하는지, AEB 토픽이 `/scan_filtered` 로 고정됐는지 |

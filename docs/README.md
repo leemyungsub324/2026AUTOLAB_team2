@@ -6,7 +6,7 @@
 
 | 문서 | 언제 보나 |
 | --- | --- |
-| [README.md](../README.md) | 처음. 지금 상태, 구조, 어디를 볼지 |
+| [README.md](../README.md) | 처음. 최종 결과, 구조, 어디를 볼지 |
 | [FULLSTACK.md](../FULLSTACK.md) | 실차를 띄워 달릴 때. 구동, 상태 확인, 녹화, 문제 해결 |
 | [SIM_STACK.md](../SIM_STACK.md) | 차 없이 시뮬레이터로 우리 노드를 시험할 때 |
 | [MS_STACK.md](../MS_STACK.md) | 주행 당일 복사해서 쓰는 명령 모음 (git 받기, 실행, 상태 화면, 녹화, 분석) |
@@ -17,15 +17,16 @@
 | [LICENSE](../LICENSE) | MIT 라이선스, 팀원 4명 |
 | 패키지·도구 README | 그 폴더의 코드를 고칠 때. `src/*/README.md`, `tools/*/README.md`, `training/README.md`, `data/samples/README.md` |
 
-## docs/ (지금 지키는 것)
+## docs/ (결과와 약속)
 
 | 문서 | 내용 |
 | --- | --- |
 | [interfaces.md](interfaces.md) | 토픽 이름, 메시지, 좌표·부호 약속, AEB·RECOVER 약속. **바꾸려면 코드보다 먼저 고친다** |
 | [hardware.md](hardware.md) | 센서 장착 치수의 출처와 파라미터. `mount.yaml` 과 같이 고친다 |
 | [car_bringup.md](car_bringup.md) | 차를 처음 올릴 때의 체크리스트와 측정값 (고정 IP, VESC, LiDAR 방향, 게인) |
-| [mission_plan.md](mission_plan.md) | 최종 미션 전략, 점수, 역할 분배, 일정 (최종 시연 12/17) |
-| [changes_1210.md](changes_1210.md) | 12/10 총괄 변경 정리 (4c7308d ~ f6ad3a7). 담당별로 읽고 필요 없으면 되돌린다 |
+| [final_2026-12-17.md](final_2026-12-17.md) | **최종 시연 결과(44초, 43초, 전체 1등)와 확정된 값**, 12/11~12/17 변경, 남긴 것 |
+| [mission_plan.md](mission_plan.md) | 최종 미션 전략, 점수, 역할 분배, 일정과 목표별 결과 |
+| [changes_1210.md](changes_1210.md) | 12/10 총괄 변경 정리 (4c7308d ~ f6ad3a7). 그 뒤 변경은 final_2026-12-17.md |
 
 ## docs/setup/ (작업 환경 설정)
 
@@ -34,18 +35,9 @@
 | [vscode_ubuntu.md](setup/vscode_ubuntu.md) | Ubuntu 노트북 VS Code 로 젯슨에 접속, 비밀번호 없이 git push |
 | [vscode_wsl.md](setup/vscode_wsl.md) | Windows + WSL 에서 같은 것 |
 
-## TODO/ (이번 주 할 일)
-
-| 문서 | 내용 |
-| --- | --- |
-| [week15_PLANNING.md](../TODO/week15_PLANNING.md) | 라이다·카메라 공동: planning 강건화 (LANE 진동, GAP 감속, v_plan 깜빡임, 코너 2, CCW 덕트 입구) |
-| [week15_CONTROL.md](../TODO/week15_CONTROL.md) | 컨트롤: VESC 속도 PID 하나만 |
-
-주가 끝나면 그 주 문서를 `docs/archive/` 로 옮긴다 (`git mv`). 옮긴 문서를 가리키던 링크도 같이 고친다.
-
 ## docs/archive/ (지난 계획과 기록)
 
-다 끝난 일이라 고치지 않는다. 그때 무엇을 왜 했는지 찾을 때 본다.
+다 끝난 일이라 고치지 않는다. 주차별 할 일(예전 `TODO/`)도 모두 여기 있다. 그때 무엇을 왜 했는지 찾을 때 본다.
 
 | 문서 | 내용 |
 | --- | --- |
@@ -62,3 +54,5 @@
 | [week14_CONTROL_old.md](archive/week14_CONTROL_old.md) | 14주차 컨트롤: 피니언, odom 거리, 원돌이 조향, VESC 저속, 속도 PID 설명(5절), 후진 |
 | [week15_CONTROL_MS_old.md](archive/week15_CONTROL_MS_old.md) | 12/8 odom 거리·원돌이·직진 치우침 결과 (게인 그대로), 1.5 m/s 드드득 분석 |
 | [week15_CONTROL_SW_old.md](archive/week15_CONTROL_SW_old.md) | 컨트롤 증상별 할 일 (구동계 미끄러짐, VESC 저속, PID). 12/10 에 week15_CONTROL(PID 하나)로 줄임 |
+| [week15_PLANNING.md](archive/week15_PLANNING.md) | 15주차 라이다·카메라 공동: planning 강건화 (LANE 진동, GAP 감속, v_plan 깜빡임, 코너 2, CCW 덕트 입구) |
+| [week15_CONTROL.md](archive/week15_CONTROL.md) | 15주차 컨트롤: VESC 속도 PID. 확정값은 final_2026-12-17.md |

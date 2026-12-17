@@ -36,7 +36,7 @@ python3 tools/motor_sim/compare.py           # 비교표 출력
 python3 -m pytest tools/motor_sim            # 테스트
 ```
 
-`limits.py` 의 `v_max`, `a_max` 가 아직 stub 이면 `compare.py` 는 표 대신 "아직 구현되지 않은 함수가 있습니다" 를 출력한다. 구현 방법은 함수의 docstring 에 있다 (ECAD 3주차 식).
+최종 버전에서도 `limits.py` 의 `v_max`, `a_max` 는 stub 이다 (fast 의 한계는 실차 bag 으로 정했다). stub 이면 `compare.py` 는 표 대신 "아직 구현되지 않은 함수가 있습니다" 를 출력한다. 구현 방법은 함수의 docstring 에 있다 (ECAD 3주차 식).
 
 ## 값 바꾸기
 

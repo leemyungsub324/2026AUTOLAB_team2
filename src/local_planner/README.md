@@ -1,7 +1,7 @@
 # local_planner
 
 LiDAR 구간의 **계획**을 맡는다. 스캔을 보고 "어디로 갈지"(목표점)와 "앞이 얼마나 비었는지"(clearance)를 정해 `LocalPath` 로 낸다.
-조향각과 속도는 정하지 않는다. 그건 [control](../control/README.md) 의 `gap_follow`, `wall_follow` 가 한다.
+조향각과 속도는 정하지 않는다 (예외: fast 의 DWA 는 계획 속도를 clearance 로 바꿔 보낸다. [interfaces.md](../../docs/interfaces.md)). 그건 [control](../control/README.md) 의 `gap_follow`, `wall_follow` 가 한다.
 
 | 노드 | 쓰는 구간 | 입력 | 출력 |
 | --- | --- | --- | --- |
@@ -103,7 +103,8 @@ gap 은 가장 깊은 틈을 고를 뿐 그리로 갈 수 있는지는 보지 �
 - 카메라 구간에서 덕트로 들어오는 순간(`/mode` LANE → WALL/GAP) 다시 맞춘다.
 - 위치에서 `look` 앞의 코스 가운데 선 점이 DWA 의 goal 이다.
 - 파이프가 조금 밀려도 좌표가 아니라 순서와 대략 길이만 쓰므로 다시 잴 필요가 없다.
-- `legs` 의 숫자는 12/1 bag 에서 눈으로 딴 추정값이다 (±10~20 %). 줄자로 재서 고친다.
+- `legs` 의 숫자는 주행 bag 의 odom 과 자이로로 쟀다 (cw 12/7, ccw 12/11. 12/15 에 ccw 를 새 ERPM 게인으로 보정).
+- `steer_by_memory: false` (`course_ccw.yaml`, 최종 버전) 면 기억은 출구 거리(`/course_remaining`)만 내고 DWA 의 goal 과 속도에는 쓰지 않는다. 시뮬 박스 2개 30번에서 완주 26 → 29, 11.78 → 11.08 s 였다 (`8df5297`).
 
 </details>
 
@@ -130,7 +131,7 @@ DWA 계열의 실패는 전부 "멈춤"이고 충돌은 0번이었다. 남은 �
 export ROS_DOMAIN_ID=2                                                     # 2조 도메인
 source install/setup.bash                                                  # 빌드한 패키지 불러오기
 ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP           # 시뮬: 전체 스택, gap 명령만 /drive 로
-ros2 launch bringup race.launch.py profile:=safe planner:=dwa course:=cw   # 실차: DWA + 코스 기억 (시계 방향)
+ros2 launch bringup race.launch.py planner:=dwa course:=ccw                # 실차: 최종 구성 (fast, 반시계)
 ros2 topic echo /path_gap                                                  # 다른 터미널: gap_planner 의 목표점
 ros2 topic echo /dwa_state                                                 # 다른 터미널: 고른 조향, 코스 기억 위치
 ```

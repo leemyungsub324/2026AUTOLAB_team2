@@ -2,7 +2,7 @@
 
 한 바퀴 경로로 **코스 위치 s 별 속도 상한 v(s)** 를 만들고, 지금 fast.yaml 방식과 랩타임을 비교한다.
 계산은 `mode_manager/core/speed_profile.py` (순수 함수, 테스트 `test_speed_profile.py`) 에 있고, 이 폴더는 설계용 스크립트다.
-아직 차에는 들어가지 않는다.
+최종 버전(12/17)에도 넣지 않았다. 아래 결과는 12/3 의 설계 기록이다.
 
 ```bash
 cd ~/2026AUTOLAB_team2
@@ -27,7 +27,7 @@ PYTHONNOUSERSITE=1 python3 tools/speed_profile/plan.py ~/2026AUTOLAB_bags/slam/1
 <details>
 <summary>2026-12-03 설계 결과 (1554_lap1 지도, 한 바퀴 26.2 m): 랩타임 비교와 읽는 법</summary>
 
-기준 = 지금 fast.yaml 방식 (조향 10° 미만 2.5 / 10~20° 1.5 / 20° 이상 1.0 m/s, 차선 구간 1.5 m/s) 에
+기준 = 12/3 당시 fast.yaml 방식 (조향 10° 미만 2.5 / 10~20° 1.5 / 20° 이상 1.0 m/s, 차선 구간 1.5 m/s) 에
 같은 가속·감속 한계를 건 값: **13.3 s/바퀴**. 실제 반응형은 코너를 본 뒤에야 줄이므로 이것보다 느리다.
 
 | a_lat (m/s²) | v_max 2.5 | v_max 3.5 | v_max 5.0 |

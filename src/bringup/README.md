@@ -9,7 +9,8 @@ bringup/
 ├── launch/
 │   ├── race.launch.py      실차 전체 = drivers + stack
 │   ├── drivers.launch.py   센서·VESC·조이스틱 드라이버와 static TF
-│   └── stack.launch.py     우리 노드 (perception, control, mode_manager)
+│   ├── stack.launch.py     우리 노드 (perception, local_planner, control, mode_manager)
+│   └── exposure.launch.py  노출 제어 노드 하나 (선택. race 에는 들어 있지 않다)
 ├── config/                 파라미터. 아래 표 참고
 ├── bringup/
 │   ├── domain.py           ROS_DOMAIN_ID = '2'. launch 가 읽는다
@@ -27,7 +28,7 @@ race.launch.py ─┬─ drivers.launch.py ── TEA, 카메라, VESC 3개 노�
 ```
 
 `planner:=dwa` 일 때 wall_follow 는 `lost_speed: 0.0` 으로 덮어쓴다. DWA 가 길이 없다고 하면(valid=false) 직진하지 않고 선다.
-`course:=cw|ccw` 면 dwa_planner 에 `config/course_<방향>.yaml` 을 하나 더 얹는다.
+`course:=cw|ccw` 면 dwa_planner 와 lane_detector 에 `config/course_<방향>.yaml` 을 하나 더 얹는다.
 
 | 언제 | 무엇을 띄우나 |
 | --- | --- |
@@ -38,7 +39,7 @@ race.launch.py ─┬─ drivers.launch.py ── TEA, 카메라, VESC 3개 노�
 ```bash
 export ROS_DOMAIN_ID=2                                                     # 2조 도메인
 source install/setup.bash                                                  # 빌드한 패키지 불러오기
-ros2 launch bringup race.launch.py profile:=safe camera_serial:=25320907   # 실차 전체
+ros2 launch bringup race.launch.py course:=ccw camera_serial:=25320907     # 실차 전체 (기본 fast + dwa)
 ros2 launch bringup drivers.launch.py camera_serial:=25320907              # 드라이버만
 ros2 launch bringup stack.launch.py profile:=sim force_mode:=GAP           # 우리 노드만 (시뮬레이터)
 ```
@@ -51,7 +52,7 @@ launch 인자(`profile`, `planner`, `course`, `force_mode`, `use_model`, `model_
 
 ```text
 config/safe.yaml  (모든 값의 기본)
-   + config/<profile>.yaml  (fast 또는 sim. 바꿀 값만 적혀 있다)
+   + config/<profile>.yaml  (fast 또는 sim. 바꿀 값만 적혀 있다. super_fast 는 fast 위에 한 번 더)
    = 노드 파라미터
 ```
 
@@ -66,12 +67,14 @@ config/safe.yaml  (모든 값의 기본)
 | --- | --- | --- |
 | `safe.yaml` | 우리 노드 전부 | 기본 파라미터. 안전한 속도 |
 | `fast.yaml` | 우리 노드 | 속도형 프로필 (DWA 기준). safe 위에 덮어쓴다 |
-| `sim.yaml` | 우리 노드 | f1sim 용. LiDAR 270°, odom 토픽, RECOVER 켜기 등 |
-| `course_cw.yaml`, `course_ccw.yaml` | dwa_planner (`course:=`) | 코스 기억: 덕트 구간의 [길이, 꺾는 각, 폭] 목록. 12/1 bag 에서 딴 추정값이라 줄자로 재서 고친다 |
+| `super_fast.yaml` | 우리 노드 | 최고 속도 5.0 프로필. fast 위에 덮어쓴다. 시연에 쓰지 않았다 |
+| `sim.yaml` | 우리 노드 | f1sim 용. odom 토픽, RECOVER 켜기 |
+| `course_cw.yaml`, `course_ccw.yaml` | dwa_planner, lane_detector (`course:=`) | 코스 기억: 덕트 구간의 [길이, 꺾는 각, 폭] 목록 (주행 bag 실측. cw 12/7, ccw 12/11). 차선에서 따를 바깥 선 `follow_side` |
 | `mount.yaml` | launch (`mount.py`) | 센서 장착 위치. ROS 파라미터가 아니고 static TF를 만드는 데 쓴다 |
 | `ost.yaml` | lane_detector | 카메라 내부 파라미터 (체커보드 보정 결과) |
 | `tea.yaml` | ydlidar 드라이버 | LiDAR IP, 회전 속도 등 |
 | `camera.yaml` | spinnaker 드라이버 | 노출, 비닝, 프레임레이트 |
+| `exposure.yaml` | exposure_node | 노출 제어 목표 밝기와 범위 (`exposure.launch.py` 로 띄울 때만) |
 | `vesc.yaml` | VESC 노드 3개 | 공통 설정 |
 | `motor_3300.yaml`, `motor_4100.yaml` | VESC 노드 | 모터별 ERPM 게인, 서보 오프셋. `motor:=` 로 고른다 |
 | `mux.yaml` | ackermann_mux | `/drive`(자율)와 `/teleop`(조이스틱)의 우선순위 |

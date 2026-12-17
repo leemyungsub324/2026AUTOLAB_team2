@@ -10,9 +10,9 @@
 | `lane_follow` | 노란 테이프 차선 구간 | `/lane_state`, `/lane_waypoints_model` (perception) | `/drive_lane` |
 
 출력은 모두 `ackermann_msgs/AckermannDriveStamped` 이고, 조향각은 왼쪽 + (rad), 속도는 m/s 다.
-목표점이 어디서 오는지는 [local_planner](../local_planner/README.md) 에 있다.
+LANE 속도는 mode_manager 가 곡률에 맞춰 한 번 더 줄인다 (`lane_max_lat_accel`). 목표점이 어디서 오는지는 [local_planner](../local_planner/README.md) 에 있다.
 
-`planner:=dwa` 면 launch 가 `wall_follow`, `gap_follow` 의 입력을 둘 다 `/path_dwa` 로 바꾼다. 이때 wall_follow 의 `lost_speed` 는 0 이라, DWA 가 길이 없다고 하면 선다.
+`planner:=dwa` (기본, 최종 버전) 면 launch 가 `wall_follow`, `gap_follow` 의 입력을 둘 다 `/path_dwa` 로 바꾼다. 이때 wall_follow 의 `lost_speed` 는 0 이라, DWA 가 길이 없다고 하면 선다.
 
 ## 폴더 구성
 

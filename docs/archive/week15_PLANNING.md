@@ -1,12 +1,24 @@
 # 🧭 15주차 라이다·카메라 공동: planning 을 강건하게 굳히기
 
+> **종료 (2026-12-17).** 아래는 당시 할 일 그대로다 (체크 칸도 고치지 않았다). 항목별로 main 에 들어간 것:
+>
+> | # | 들어간 커밋 |
+> | --- | --- |
+> | 1 LANE 진동 | `a5f92e8` (같은 쪽에 선이 둘일 때 고르는 규칙) |
+> | 2 GAP 감속 | `c0c48c6` (`gap_follow` 를 `wall_follow` 와 같은 속도 규칙으로) |
+> | 3 `v_plan` 깜빡임 | `55563d3` (올릴 때만 천천히, 원인 항목을 `/dwa_state` 에 표시) |
+> | 4 코너 2 과회전 | 이것만을 위한 커밋은 없다 |
+> | 5 CCW 덕트 입구 | 이것만을 위한 커밋은 없다 |
+>
+> 시연 결과와 확정된 값: [final_2026-12-17.md](../final_2026-12-17.md).
+
 > 12/17 시연(3바퀴 × 2회)까지 **새 기능보다 지금 알고리즘을 흔들리지 않게 굳히는 일**을 부탁한다.
 > 라이다·카메라 담당이 같이 본다. 인식(검출)보다 **planning·추종(경로를 어떻게 따라가고 속도를 어떻게 정하나)** 이 이번 주 목표다.
-> 예전 할 일은 [docs/archive/week14_LIDAR_old.md](../docs/archive/week14_LIDAR_old.md), [docs/archive/week14_CAMERA_old.md](../docs/archive/week14_CAMERA_old.md) 에 그대로 있다.
+> 예전 할 일은 [docs/archive/week14_LIDAR_old.md](week14_LIDAR_old.md), [docs/archive/week14_CAMERA_old.md](week14_CAMERA_old.md) 에 그대로 있다.
 
 ## 0. 먼저 (12/12 까지)
 
-1. [docs/changes_1210.md](../docs/changes_1210.md) 를 읽는다. 총괄이 12/10 에 바꾼 것이 담당별로 있다.
+1. [docs/changes_1210.md](../changes_1210.md) 를 읽는다. 총괄이 12/10 에 바꾼 것이 담당별로 있다.
 2. **필요 없다고 판단되는 것은 되돌린다.** 예: 607df14 의 HSV 추가 튜닝(V 30, H 40, min_pixels 120)이 오검출을 내거나 의미가 없으면 433228c 값으로.
    총괄 허락은 필요 없다. 이유(bag 이름과 숫자) 한 줄만 이슈에 남긴다.
 3. main 을 받아 빌드하고 테스트가 통과하는지 본다.

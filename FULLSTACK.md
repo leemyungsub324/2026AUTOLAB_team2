@@ -2,7 +2,7 @@
 
 차량의 Jetson에서 센서 드라이버와 우리 노드를 한 번에 띄워 달리는 방법이다. 명령은 전부 레포 루트에서 실행한다.
 
-> 12/1 부터 실차로 돌리고 있다. 처음 하는 사람은 [1. 최신 코드 받아 빌드하기](#1-최신-코드-받아-빌드하기) → [2. 달리기](#2-달리기) 순서로 본다. 막히면 [문제 해결](#문제-해결).
+> 12/17 최종 시연을 이 절차로 마쳤다 (3바퀴 44초, 43초, 전체 1등. [결과와 확정된 값](docs/final_2026-12-17.md)). 처음 하는 사람은 [1. 최신 코드 받아 빌드하기](#1-최신-코드-받아-빌드하기) → [2. 달리기](#2-달리기) 순서로 본다. 막히면 [문제 해결](#문제-해결).
 
 ## 한눈에 보기
 
@@ -19,12 +19,12 @@ ros2 launch bringup race.launch.py profile:=fast planner:=dwa camera_serial:=253
 
 ```bash
 export ROS_DOMAIN_ID=2
-# DWA 계획기 + 코스 기억(시계 방향) + 차선 모델
-ros2 launch bringup race.launch.py profile:=fast planner:=dwa course:=cw \
+# 최종 구성: DWA 계획기 + 트랙 방향(반시계) + 차선 모델. 시계 방향이면 course:=cw
+ros2 launch bringup race.launch.py profile:=fast planner:=dwa course:=ccw \
   use_model:=true model_dir:=models/unet_v1 camera_serial:=25320907
 ```
 
-- `planner:=dwa` 는 wall/gap 계획 대신 DWA 하나로 덕트 구간을 계획한다. `course:=cw|ccw` 는 트랙 도는 방향의 코스 기억을 켠다 (`planner:=dwa` 일 때만).
+- `planner:=dwa` 는 wall/gap 계획 대신 DWA 하나로 덕트 구간을 계획한다. `course:=cw|ccw` 는 트랙 도는 방향을 알려 준다. 차선은 바깥 선을 따르고, `planner:=dwa` 면 코스 기억을 켠다 (`ccw` 는 덕트 출구 판정에만 쓴다).
 - 모델은 `models/unet_v1`, `models/resnet18_v3` 가 있다 ([training/week13/RESULTS_1201.md](training/week13/RESULTS_1201.md)).
 
 | [`race.launch.py`](src/bringup/launch/race.launch.py) 가 띄우는 것 | 노드 |
@@ -284,9 +284,9 @@ ros2 topic echo /rosout | grep -A2 mode_manager             # STOP·RECOVER 이�
 
 | 인자 | 값 | 기본값 | 뜻 |
 | --- | --- | --- | --- |
-| `profile` | `fast`, `safe` | `fast` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다 |
+| `profile` | `fast`, `safe`, `super_fast` | `fast` | 파라미터 프로필. `safe.yaml` 위에 덮어쓴다. `super_fast` 는 시연에 쓰지 않았다 |
 | `planner` | `dwa`, `wall_gap` | `dwa` | LiDAR 계획기. `dwa` 면 wall/gap 계획 대신 `dwa_planner` 하나가 `/path_dwa` 를 낸다 |
-| `course` | `none`, `cw`, `ccw` | `none` | 트랙 도는 방향의 코스 기억 (`config/course_cw.yaml`, `course_ccw.yaml`). `planner:=dwa` 일 때만 쓴다 |
+| `course` | `none`, `cw`, `ccw` | `none` | 트랙 도는 방향 (`config/course_cw.yaml`, `course_ccw.yaml`). 차선의 바깥 선 선택에 쓰고, 코스 기억은 `planner:=dwa` 일 때만 쓴다 |
 | `force_mode` | `AUTO`, `WALL`, `GAP`, `LANE` | `AUTO` | 모드 고정 |
 | `use_model` | `true`, `false` | `false` | waypoint 모델 사용. false 면 고전 검출만으로 달린다 |
 | `model_dir` | 폴더 | `models/current` | `model.onnx`, `meta.json` 위치. 레포 루트 기준 |
@@ -295,7 +295,7 @@ ros2 topic echo /rosout | grep -A2 mode_manager             # STOP·RECOVER 이�
 | `camera_serial` | 숫자 | `25320907` | 이 차의 카메라. 다른 카메라면 드라이버 오류 메시지에 실제 시리얼이 나온다 |
 | `rb_toggle` | `true`, `false` | `true` | true: RB 한 번에 자율 ON/OFF. false: RB 누르는 동안만 자율 |
 
-`course_*.yaml` 의 구간 길이는 12/1 bag 에서 눈으로 딴 추정값이다 (파일 주석). 줄자로 재기 전에는 ±10~20 % 틀릴 수 있다.
+`course_*.yaml` 의 구간 길이는 시연 트랙의 주행 bag 에서 odom 과 자이로로 쟀다 (cw 12/7, ccw 12/11 에 재고 12/15 게인으로 보정. 파일 주석). 트랙이 다르면 다시 잰다.
 
 </details>
 

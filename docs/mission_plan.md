@@ -3,6 +3,17 @@
 > 작성 2026-11-15 · 근거: 「Proposal 및 최종 시연 안내(세부)」, 분반 교안 IRCV·ECAD·AILAB 1–3주차
 > 차량: Jetson Orin Nano Super / Ubuntu 22.04 / ROS 2 Humble · YDLIDAR TEA · FLIR Blackfly S BFS-23S3 · **3300 kV 모터**
 
+> **결과 (2026-12-17): 3바퀴 1차 44초, 2차 43초, 전체 1등.** 아래는 11/15 에 세운 계획이고, 실제 결과는 바로 아래 표와 [final_2026-12-17.md](final_2026-12-17.md) 에 있다.
+
+| 계획 | 실제 |
+| --- | --- |
+| 3바퀴를 5분 안에, 두 번 다 완주 | 두 번 다 완주 (44초, 43초) |
+| 랩타임 상위권 | 전체 1등 |
+| 1차 안전형(safe), 2차 속도형(fast) | 커밋 기록으로는 두 번 다 `fast` 를 준비했다. 2차용은 박스 옆 감속과 AEB 폭을 더 완화했다 |
+| LiDAR 구간은 wall/gap follow | DWA 로 바꿨다 (wall/gap 은 `planner:=wall_gap` 으로 남아 있다) |
+| 카메라 구간은 waypoint 모델 + 고전 백업 | U-Net v1 + 고전 검출. 고전이 심판 역할을 한다 |
+| 모터 상수로 속도·가속 한계 계산 | 계산 함수(`tools/motor_sim`)는 완성하지 않았고, 실차 bag 과 VESC 실측으로 정했다 |
+
 ---
 
 ## 0. 한 줄 전략
@@ -77,7 +88,8 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 
 ## 4. 파트별 구체 목적 · 최종 목표 · TODO
 
-> 이번 주 담당별 실행 절차(명령어 포함)는 [TODO/](../TODO/) 의 `week12_CAMERA.md`, `week12_LIDAR.md`, `week12_MOTOR_CONTROL.md` 에 있다.
+> 담당별 실행 절차(명령어 포함)는 [archive/](archive/) 의 `week12_*.md` ~ `week15_*.md` 에 있다.
+> 체크 표시는 12/17 기준이다. 레포에서 확인되는 것만 표시했고, 빈 칸은 하지 않았거나 레포에 기록이 없는 것이다.
 
 ### 4.1 총괄 (이명섭) — 통합·일정·발표
 
@@ -90,12 +102,12 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 
 **TODO**
 - [x] 레포 `~/2026AUTOLAB_team2` 뼈대: `CLAUDE.md`, `docs/interfaces.md`, `dependencies.repos`, `scripts/build.sh`
-- [ ] Orin에 f1tenth_system, ydlidar 드라이버, spinnaker_camera_driver를 한 워크스페이스로 정리
+- [x] Orin에 f1tenth_system, ydlidar 드라이버, spinnaker_camera_driver를 한 워크스페이스로 정리
 - [ ] 팀원 노트북 환경(Ubuntu 22.04 + Humble + f1tenth_gym_ros) 통일, git 최소 규칙 교육
 - [x] `scan_filter`: TEA 장착 방향 보정 → REP-103 좌표 (x 전방, 각도 0 = 정면, 반시계 +)
 - [x] 트랙 수동 주행 rosbag 수집 스크립트 (`/scan`, `/flir_camera/image_raw`, `/flir_camera/camera_info`, `/odom`, `/drive`) → `scripts/record_bag.sh`
 - [x] `mode_manager` + TTC AEB, `ackermann_mux` 우선순위 설정
-- [ ] Proposal·최종 발표 자료 총괄, 주 1회 통합 점검
+- [x] Proposal·최종 발표 자료 총괄, 주 1회 통합 점검
 
 ### 4.2 하드웨어 · 컨트롤 — 미들섀시·모터 (ECAD 응용)
 
@@ -131,12 +143,12 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 
 **TODO**
 - [ ] 트랙 실측: 파이프 높이, 통로 폭, 장애물 박스 크기, 차선 폭(테이프 중심 간격)
-- [ ] 미들섀시 AutoCAD 도면 (TEA + 카메라 마운트) → 3D 프린트 → 조립
+- [x] 미들섀시 도면 (TEA + 카메라 마운트) → 3D 프린트 → 조립 ([resources/cad/](../resources/cad/README.md). AutoCAD 대신 CATIA)
 - [ ] 12 V 전원 분배(TEA), 이더넷, Orin 전원 안정성 확인
-- [ ] 3300 kV 모터 장착, VESC Tool에서 모터 디텍션·전류 제한 설정
-- [ ] ERPM gain·steering offset 캘리브레이션 (AILAB 3주차 절차) → `motor_3300.yaml` 반영 ([archive/week12_MOTOR_CONTROL.md](archive/week12_MOTOR_CONTROL.md))
+- [x] 3300 kV 모터 장착, VESC Tool에서 모터 디텍션·전류 제한 설정
+- [x] ERPM gain·steering offset 캘리브레이션 (AILAB 3주차 절차) → `motor_3300.yaml` 반영 ([archive/week12_MOTOR_CONTROL.md](archive/week12_MOTOR_CONTROL.md))
 - [ ] `dynamic_models.py`에 3300/4100 kV 파라미터 적용, 시뮬레이션 비교표 작성
-- [ ] 카메라 높이·pitch 실측값을 카메라 담당에게 전달
+- [x] 카메라 높이·pitch 실측값을 카메라 담당에게 전달
 - [ ] 후반: 실차 테스트 운영(배터리, 데드맨, 주행 기록표), 속도 프로파일 튜닝
 
 ### 4.3 라이다 주행 — 파이프 구간·장애물 회피 (AILAB 응용)
@@ -155,11 +167,11 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 - 실차 rosbag에서 코너를 장애물로 오인하지 않음
 
 **TODO**
-- [ ] 수업 레포(`2026_lecture_ailab_wall_gap_follow`)를 팀 레포 `control` 패키지로 이식
-- [ ] gap follow 먼저 (완주 백업) → 양쪽 벽 wall follow → 클러스터링 판정
-- [ ] 시뮬레이터에 파이프 트랙·박스 장애물과 비슷한 맵 만들기 (배치를 바꿔 여러 시나리오)
-- [ ] TEA 특성 확인: 0값/inf 처리, 스캔 주파수 10/20/30 Hz 선택, 반사 노이즈
-- [ ] core 함수 pytest (실차 스캔 샘플 `data/samples/` 사용)
+- [x] 수업 레포(`2026_lecture_ailab_wall_gap_follow`)를 팀 레포 `control` 패키지로 이식
+- [x] gap follow 먼저 (완주 백업) → 양쪽 벽 wall follow → 클러스터링 판정
+- [x] 시뮬레이터에 파이프 트랙·박스 장애물과 비슷한 맵 만들기 (배치를 바꿔 여러 시나리오)
+- [x] TEA 특성 확인: 0값/inf 처리, 스캔 주파수 10/20/30 Hz 선택, 반사 노이즈
+- [x] core 함수 pytest (실차 스캔 샘플 `data/samples/` 사용)
 
 ### 4.4 카메라 주행 — 차선 구간 (IRCV 응용)
 
@@ -184,11 +196,11 @@ FLIR BFS ─/flir_camera/image_raw─► waypoint_node(모델) ─/waypoints─�
 
 **TODO**
 - [ ] 우리 카메라의 ost.yaml(내부 파라미터) 확인 또는 재캘리브레이션 — 수업 기준 HFOV 약 85°
-- [ ] 노출·게인 수동 고정 (IRCV 1주차: 포화 없이 충분한 광량)
-- [ ] 새 마운트의 카메라 높이·pitch 실측값을 받아 IPM 검증 (지면 격자 투영)
-- [ ] 트랙 rosbag 수집 → 자동 라벨링 → 학습 → 검증 셋 평가
+- [x] 노출·게인 수동 고정 (IRCV 1주차: 포화 없이 충분한 광량)
+- [x] 새 마운트의 카메라 높이·pitch 실측값을 받아 IPM 검증 (지면 격자 투영)
+- [x] 트랙 rosbag 수집 → 자동 라벨링 → 학습 → 검증 셋 평가
 - [ ] TensorRT 엔진 변환, `waypoint_node` 지연 측정
-- [ ] 고전 백업 경로와 valid 판정 구현, 한쪽 차선만 보일 때는 차선 폭/2 오프셋 처리
+- [x] 고전 백업 경로와 valid 판정 구현, 한쪽 차선만 보일 때는 차선 폭/2 오프셋 처리
 
 ---
 

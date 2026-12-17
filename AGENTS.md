@@ -9,8 +9,9 @@ Claude Code 는 CLAUDE.md 가 이 파일을 불러오고, Codex 는 이 파일�
 - 레포 루트 = colcon 워크스페이스 루트. 패키지는 src/ 아래.
 - ROS 도메인: ROS_DOMAIN_ID=2 (2조). launch 와 scripts/record_bag.sh 는 직접 지정한다. 값은 src/bringup/bringup/domain.py.
 - 문서 지도: docs/README.md. 실차 절차: FULLSTACK.md. 시뮬레이터: SIM_STACK.md. 주행 당일 명령 모음: MS_STACK.md.
-- 전략·일정: docs/mission_plan.md (최종 시연 12/17). 치수와 장착: docs/hardware.md. 토픽·부호 약속: docs/interfaces.md.
-- 이번 주 할 일: TODO/week15_*.md (PLANNING = 라이다·카메라, CONTROL = VESC PID). 12/10 변경 정리: docs/changes_1210.md. 지난 계획·기록·주차 TODO: docs/archive/ (참고용, 고치지 않는다).
+- **프로젝트 종료, 확정 버전 (2026-12-17)**: 시연 3바퀴 1차 44초, 2차 43초로 전체 1등. 지금 main 이 최종본이다. 요청 없이 파라미터나 알고리즘을 바꾸지 않는다. 결과와 확정된 값: docs/final_2026-12-17.md.
+- 전략·계획: docs/mission_plan.md. 치수와 장착: docs/hardware.md. 토픽·부호 약속: docs/interfaces.md.
+- 12/10 변경 정리: docs/changes_1210.md. 지난 계획·기록·주차 TODO: docs/archive/ (참고용, 고치지 않는다). TODO/ 폴더는 없앴다. 발표 자료·사진·STL: resources/.
 
 ## 빌드·실행
 - 터미널마다 먼저: export ROS_DOMAIN_ID=2  (ros2 topic, ros2 run, rviz, 시뮬레이터에 필요)
@@ -20,8 +21,8 @@ Claude Code 는 CLAUDE.md 가 이 파일을 불러오고, Codex 는 이 파일�
 - 환경: source install/setup.bash  (zsh 는 install/setup.zsh. zsh 에서 setup.bash 를 source 하면 msgs 를 못 찾는다)
 - 실차: ros2 launch bringup race.launch.py profile:=fast planner:=dwa camera_serial:=25320907
   - 기본값이 profile:=fast planner:=dwa 다 (12/8). safe 는 검증된 대비용이고, 튜닝과 시험은 fast.yaml 기준으로 한다.
-  - 지금 쓰는 조합: course:=cw use_model:=true model_dir:=models/unet_v1
-  - 인자: profile fast|safe|super_fast (super_fast 는 fast 위에 덮어쓰는 최고속 4.0, 모터 튜닝 뒤에만), planner dwa|wall_gap, course none|cw|ccw, force_mode AUTO|WALL|GAP|LANE, rb_toggle
+  - 최종 조합: course:=ccw (시계 방향이면 cw) use_model:=true model_dir:=models/unet_v1
+  - 인자: profile fast|safe|super_fast (super_fast 는 fast 위에 덮어쓰는 최고속 5.0, 시연에 쓰지 않음), planner dwa|wall_gap, course none|cw|ccw, force_mode AUTO|WALL|GAP|LANE, rb_toggle
 - 시뮬레이터: ros2 launch bringup stack.launch.py profile:=sim force_mode:=AUTO
 - 주행 상태 화면: python3 scripts/live_watch.py. 남은 노드 끄기: ./scripts/stop_stack.sh
 - 녹화: ./scripts/record_bag.sh noimage <이름>  (프리셋 camera|lidar|motor|all|noimage)
@@ -31,14 +32,14 @@ Claude Code 는 CLAUDE.md 가 이 파일을 불러오고, Codex 는 이 파일�
 ## 구조
 - bringup: launch(race = drivers + stack), config/safe.yaml(바탕) + fast.yaml(기본 프로필)|sim.yaml(덮어쓰기), super_fast.yaml(fast 위에 한 번 더), course_cw|ccw.yaml(코스 기억), mount.yaml(센서 위치) → static TF
 - msgs: LaneState.msg (waypoint 배열), LocalPath.msg (LiDAR 목표점 + clearance)
-- perception: scan_filter, lane_detector(영상 → BEV → 고전 waypoint), lane_model(BEV → 모델 waypoint)
+- perception: scan_filter, lane_detector(영상 → BEV → 고전 waypoint), lane_model(BEV → 모델 waypoint), exposure_node(노출 제어. exposure.launch.py 로 따로 띄울 때만)
 - local_planner: 계획만 하고 조향·속도는 정하지 않는다
   - planner:=dwa (기본): dwa_planner(core/dwa.py) + 코스 기억(core/course.py) → /path_dwa, /dwa_state. 두 추종 노드가 /path_dwa 를 따른다
   - planner:=wall_gap: wall_planner, gap_planner → /path_wall, /path_gap
 - control: wall_follow, gap_follow (목표점 → pure pursuit/PID + 속도, core/tracking.py), lane_follow (경로 선택 + pure pursuit)
 - mode_manager: LANE/WALL/GAP/STOP/RECOVER 선택, AEB, 조향 안전 필터, 속도 램프, /drive 발행. joy_toggle: RB 한 번에 자율 ON/OFF (/teleop, /autonomy)
 - scripts/: 빌드·설치·점검·녹화·노드 끄기(.sh), 상태 화면(live_watch.py), bag 분석(*_report.py), 샘플 추출
-- tools/ (ROS 패키지 아님): lane_viewer(차선 확인 화면), bag_viz(bag → 뷰어 파일), odom_check, slam_test, speed_profile(아직 차에 안 들어감), sim_check·sim_watch(시뮬 하네스), motor_sim
+- tools/ (ROS 패키지 아님): lane_viewer(차선 확인 화면), bag_viz(bag → 뷰어 파일), odom_check, slam_test, cam_sim(카메라 파라미터 시뮬레이터), speed_profile(최종 버전에 쓰지 않음), sim_check·sim_watch(시뮬 하네스), motor_sim
 - training/: waypoint 모델 학습. training/week13/ 은 카메라 담당의 실험 기록이다
 - data/samples/: pytest 가 쓰는 실차·시뮬 스캔과 주행 기록 (커밋한다)
 - models/: 학습한 모델. 커밋하지 않는다
@@ -66,12 +67,12 @@ Claude Code 는 CLAUDE.md 가 이 파일을 불러오고, Codex 는 이 파일�
   `<summary>` 줄 다음과 `</details>` 앞에 빈 줄을 둔다. 없으면 안의 코드 블록과 표가 깨진다.
 - 스크립트나 alias 로 줄인 명령은 그 아래 토글에 "대신 하는 원래 명령"을 적고 파일에 링크를 건다 (FULLSTACK.md 참고).
 - 새 문서를 만들면 docs/README.md 지도에 한 줄 추가한다.
-- 주가 끝나면 그 주 TODO 를 docs/archive/ 로 git mv 하고, 그 파일을 가리키던 상대 링크를 같이 고친다.
+- 끝난 문서는 docs/archive/ 로 git mv 하고, 그 파일을 가리키던 상대 링크를 같이 고친다.
 - 문서를 옮기거나 제목을 바꾸면 상대 링크와 `#제목` 앵커가 끊기지 않았는지 확인한다.
 
 ## 테스트 읽는 법
 - xfailed = 아직 구현 안 함. xpassed = 구현했고 통과. failed = 구현했는데 틀림. failed 를 0으로 만드는 것이 목표다.
-- 팀원 몫 core 함수는 대부분 구현됐다. 아직 stub(NotImplementedError)은 tools/motor_sim/limits.py 의 v_max, a_max 뿐이다. 요청 없이 구현하지 않는다. docstring이 구현 방법이다.
+- 팀원 몫 core 함수는 대부분 구현됐다. stub(NotImplementedError)은 tools/motor_sim/limits.py 의 v_max, a_max 뿐이다. 요청 없이 구현하지 않는다. docstring이 구현 방법이다.
 - 테스트의 기대값을 바꾸고 싶으면 부호와 약속(docs/interfaces.md)부터 확인한다.
 
 ## 팀원 도움 원칙

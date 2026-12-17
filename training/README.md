@@ -2,20 +2,20 @@
 
 차선 구간에서 BEV 한 장을 받아 waypoint 7점을 내는 모델을 만드는 절차다. ROS 패키지가 아니고, 학습은 GPU 가 있는 PC 나 Colab 에서 한다. IRCV 3주차 실습(`HYU_AEL_3week`)을 우리 트랙과 우리 인터페이스에 맞춘 것이다.
 
-## 지금 모델 (12/3)
+## 최종 모델
 
 | 모델 | 폴더 | 근거 |
 | --- | --- | --- |
-| U-Net v1 | `models/unet_v1` | 12/1 녹화 5개, 검수 승인 307장 ([RESULTS_1201.md](week13/RESULTS_1201.md)) |
+| **U-Net v1** (최종 실행 명령에서 쓰는 모델) | `models/unet_v1` | 12/1 녹화 5개, 검수 승인 307장 ([RESULTS_1201.md](week13/RESULTS_1201.md)) |
 | ResNet-18 v3 | `models/resnet18_v3` | 같은 데이터 |
 
 ```bash
 export ROS_DOMAIN_ID=2
-ros2 launch bringup race.launch.py profile:=safe use_model:=true model_dir:=models/unet_v1 camera_serial:=25320907
+ros2 launch bringup race.launch.py course:=ccw use_model:=true model_dir:=models/unet_v1 camera_serial:=25320907
 ```
 
 - 학습·평가 코드와 재현 명령은 [week13/README.md](week13/README.md), 결과는 [RESULTS.md](week13/RESULTS.md)(11/24), [RESULTS_1201.md](week13/RESULTS_1201.md)(12/1).
-- 이번 주 할 일은 [TODO/week15_PLANNING.md](../TODO/week15_PLANNING.md) (지난 카메라 할 일: [docs/archive/week14_CAMERA_old.md](../docs/archive/week14_CAMERA_old.md)). 처음 하는 사람의 단계별 안내는 [docs/archive/week12_CAMERA.md](../docs/archive/week12_CAMERA.md).
+- 지난 카메라 할 일: [week14_CAMERA_old.md](../docs/archive/week14_CAMERA_old.md), [week15_PLANNING.md](../docs/archive/week15_PLANNING.md). 처음 하는 사람의 단계별 안내는 [docs/archive/week12_CAMERA.md](../docs/archive/week12_CAMERA.md).
 - 데이터·가중치·ONNX 는 커밋하지 않고 공유 드라이브로 주고받는다.
 
 

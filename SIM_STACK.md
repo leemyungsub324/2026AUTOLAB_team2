@@ -6,6 +6,8 @@
 > **12/2 기준: AUTO 로 3바퀴 연속 완주한다** (랩 40~42 s, 멈춤 0회, 시연 트랙을 복원한 `autolab_track`).
 > 그때까지 고친 것과 이유는 `git log` 의 "시뮬 1~5단계" 커밋과 [docs/archive/week14_LIDAR_old.md](docs/archive/week14_LIDAR_old.md) 1절에 있다.
 
+> 12/17 최종 시연 결과와 확정된 값은 [docs/final_2026-12-17.md](docs/final_2026-12-17.md).
+
 ## 한눈에 보기
 
 터미널 두 개를 연다.
@@ -164,7 +166,7 @@ python3 scripts/sim_watch.py --laps 3            # 차를 시작 자세에 놓�
 </details>
 
 멈춤 줄의 `직전 WALL  STOP: aeb` 는 "WALL 로 달리다 AEB 로 섰다"는 뜻이다. 이유는 [문제 해결](#문제-해결) 표에서 찾는다.
-`RECOVER` 비율이 크면 AEB 로 섰다가 후진으로 빠져나오는 곳이 있다는 뜻이다. 실차에서는 후진이 꺼져 있으므로 그대로 선다. 0에 가깝게 만든다.
+`RECOVER` 비율이 크면 AEB 로 섰다가 후진으로 빠져나오는 곳이 있다는 뜻이다. 실차는 `fast` 에서만 후진하고 `safe` 는 그대로 선다. 0에 가까울수록 좋다.
 
 ### 3-1. ROS 없이 더 빠르게: `tools/sim_check`
 

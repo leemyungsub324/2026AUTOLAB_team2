@@ -1,5 +1,7 @@
 # 차량 구동 체크리스트
 
+> 최종 시연(12/17)까지 끝난 차의 값을 채웠다. 빈칸(____)과 빈 체크는 레포에 기록이 없는 항목이고, 차를 새로 올릴 때 다시 확인한다. 확정된 값 모음: [final_2026-12-17.md](final_2026-12-17.md).
+
 차가 있어야 확인할 수 있는 항목이다. 끝낸 항목은 체크하고 측정값을 적는다.
 아래의 "확인됨"은 드라이버 소스를 읽어 확인했다는 뜻이고, 실제 하드웨어로 돌려 본 것은 아니다.
 보정이 끝난 뒤의 구동 절차는 [FULLSTACK.md](../FULLSTACK.md)에 있다.
@@ -37,14 +39,14 @@ ros2 topic hz /scan
 ```
 
 - [ ] **장착 방향**: TEA 윗면 화살표(0°, 케이블 쪽)가 **차 뒤**를 향한다. 사각 60°가 뒤로 가고 전방 ±150°가 보인다.
-- [ ] `/scan` 약 30 Hz (12/8 까지는 20 Hz). angle_min ____ angle_max ____ angle_increment ____ 빔 개수 ____ (예상: −150°, +150°, 30 Hz 면 약 0.36°, 300° 안 약 834개)
+- [ ] `/scan` 실제 약 20 Hz (`tea.yaml` 은 30 으로 두었지만 bag 에서는 20 Hz 다). angle_min ____ angle_max ____ angle_increment ____ 빔 개수 ____ (예상: −150°, +150°, 30 Hz 면 약 0.36°, 300° 안 약 834개)
 - [ ] **스캔이 잘리지 않는가**: 드라이버 로그에 `Real points ... > fixed points ...` 경고가 없고, 5절에서 bag 을 뜬 뒤 `python3 scripts/scan_report.py bags/lap1` 의 유효 각도 범위가 −150° ~ +150° 근처다. 한쪽이 90° 근처에서 끊기면 `tea.yaml` 의 `sample_rate` 를 25로 바꾼다.
 - [ ] 방향 맞추기: 5절의 터미널 2 명령으로 `scan_filter` 를 띄우고 `/scan_filtered` 를 rviz에서 본다. (fixed frame `laser`)
       차 **정면**의 물체가 x + 에, 차 **왼쪽**의 물체가 y + 에 나오도록 `safe.yaml` 의 `yaw_offset_deg`, `flip` 을 정한다.
       케이블이 차 뒤를 향하면 예상값은 `yaw_offset_deg: 0`, `flip: false` 다. 예상일 뿐이니 물체를 놓고 확인한다.
 - [ ] 후방 빔이 차체에 맞으면 `fov_deg` 를 줄이거나 `range_min` 을 올린다.
-- [ ] **스캔 높이**: 레이저 평면은 지면에서 `판 아랫면 높이 + 0.0596 m` 다 (도면 + 데이터시트). 파이프와 박스가 이보다 높은가? 파이프 높이 ____ m, 박스 높이 ____ m, 판 아랫면 높이 ____ m → `mount.yaml` 의 `plate.z`
-- [ ] 후륜축에서 판의 도면 원점(TEA 좌석 중심에서 70 mm 뒤)까지 ____ m → `mount.yaml` 의 `plate.x`
+- [ ] **스캔 높이**: 레이저 평면은 지면에서 `판 아랫면 높이 + 0.0596 m` 다 (도면 + 데이터시트). 파이프와 박스가 이보다 높은가? 파이프 높이 ____ m, 박스 높이 ____ m, 판 아랫면 높이 **0.094** m → `mount.yaml` 의 `plate.z`
+- [x] 후륜축에서 판의 도면 원점(TEA 좌석 중심에서 70 mm 뒤)까지 **0.195** m → `mount.yaml` 의 `plate.x`
 - [ ] 전원: TEA 는 9~28 V 를 받는다. 급가속 때도 표시등이 초록으로 유지되는가?
 
 ## 3. 카메라 (BFS-U3-23S3C-C, 컬러 USB3)
@@ -65,8 +67,8 @@ ros2 topic hz /flir_camera/image_raw
 - [ ] 해상도가 640×400 인가? 컬러 모델이 비닝을 거부하면 `camera.yaml` 에서 `binning_x/y` 를 지운다 (1920×1200 으로 동작).
       **rosbag 을 뜨기 전에 해상도를 정한다.** 나중에 바꾸면 라벨과 모델을 다시 만들어야 한다.
 - [ ] 양쪽 테이프가 한 화면에 들어오는가? `camera.yaml` 의 `exposure_time` 을 현장 조명에 맞춘다.
-- [ ] 차선 폭(테이프 중심 간격) ____ m → `safe.yaml` 의 `lane_width_m`
-- [ ] 체커보드로 내부 파라미터를 다시 구해 `bringup/config/ost.yaml` 을 바꾼다. 지금은 수업 예제 값이다.
+- [x] 차선 폭(테이프 중심 간격) **1.17** m (12/1 bag BEV 중앙값) → `safe.yaml` 의 `lane_width_m`
+- [ ] 체커보드로 내부 파라미터를 다시 구해 `bringup/config/ost.yaml` 을 바꾼다. 최종 버전도 수업 예제 값이다.
 - [ ] BEV 확인: 곧은 차선 위에 차를 세우고 rviz 로 `/lane_bev` 를 본다. 두 테이프가 평행하고 간격이 실측 폭과 같은가?
       아니면 `safe.yaml` 의 `cam_pitch_deg`(평행), `cam_height_m`(간격)을 고친다. 시작값은 도면에서 왔다 ([hardware.md](hardware.md)).
 
@@ -90,12 +92,12 @@ ros2 launch bringup drivers.launch.py use_camera:=false
 
 - [ ] 조이스틱 버튼 번호가 표와 맞는가? (F710 X 모드 기준. D 모드면 조향 축이 2. 다른 패드는 `joy_teleop.yaml` 수정)
 - [ ] 조향 부호: 왼쪽 명령에 바퀴가 왼쪽으로 꺾인다. 반대면 `steering_angle_to_servo_gain` 의 부호를 바꾼다.
-- [ ] 직진 시 서보 오프셋 `steering_angle_to_servo_offset`: ____  (방법: [archive/week12_MOTOR_CONTROL.md](archive/week12_MOTOR_CONTROL.md) 3절)
-- [ ] 3300 kV 모터 ERPM 게인 ____ → `motor_3300.yaml`. 지금 값은 f1tenth 기본값이다. 목표: 1 m/s 명령에 실제 속도 오차 10% 이내
-- [ ] 모터가 고르게 도는 가장 느린 속도 ____ m/s → `safe.yaml` 의 `min_speed`
+- [x] 직진 시 서보 오프셋 `steering_angle_to_servo_offset`: **0.5695**  (방법: [archive/week12_MOTOR_CONTROL.md](archive/week12_MOTOR_CONTROL.md) 3절)
+- [x] 3300 kV 모터 ERPM 게인 **4200** (13T, 12/15 줄자 직진 6회) → `motor_3300.yaml`. 목표: 1 m/s 명령에 실제 속도 오차 10% 이내
+- [x] 모터가 고르게 도는 가장 느린 속도 **0.45** m/s → `safe.yaml` 의 `min_speed`
 - [ ] `/odom` 의 속도가 실제 속도와 맞는다. AEB가 이 값을 쓴다.
-- [ ] 축간 거리 ____ m → `vesc.yaml` 의 `wheelbase` 와 `safe.yaml` 의 `lane_follow.wheelbase` (두 값이 같아야 한다)
-- [ ] 최대 조향각: 서보 끝까지 돌렸을 때의 각도 ____ ° → `safe.yaml` 의 `max_steer_deg`
+- [x] 축간 거리 **0.323** m → `vesc.yaml` 의 `wheelbase` 와 `safe.yaml` 의 `lane_follow.wheelbase` (두 값이 같아야 한다)
+- [x] 최대 조향각: 서보 끝까지 돌렸을 때의 각도 **왼쪽 24.7** ° (오른쪽 끝은 재지 않았다. 설정은 양쪽 25) → `safe.yaml` 의 `max_steer_deg`
 
 **알아 둘 위험**: RB 토글은 손을 떼도 멈추지 않는다. `/joy` 가 끊기면 joy_toggle 이 정지를 내지만,
 F710 패드만 꺼지고 수신기가 마지막 값을 계속 내면 알아채지 못한다. 그때는 launch 터미널에서 `Ctrl-C` 한다.
@@ -133,7 +135,7 @@ python3 scripts/scan_report.py bags/lap1          # LiDAR 점검표 (2절)
 
 - [ ] 파이프 구간 폭 ____ m → `half_width`, `max_wall_dist`, `wall_max_dist`, `alongside_half_width`
 - [ ] 차폭 ____ m → `corridor_width`, gap의 `half_width`, `aeb_clear_half_width`
-- [ ] LiDAR에서 차 앞끝까지 ____ m → `ttc_margin` (도면상 판 앞끝까지만 0.03 m)
+- [x] LiDAR에서 차 앞끝까지 **0.16** m → `ttc_margin`
 - [ ] 최소 회전 반경 ____ m → `corner_front_dist` (트랙 폭 + 회전 반경 + 여유)
 - [ ] 박스 크기 ____ m → `max_obstacle_len`
 - [ ] 테이프 끝과 파이프 시작 사이 거리 ____ m → `lost_hold_s` (거리 / `lost_speed` 보다 크게)
