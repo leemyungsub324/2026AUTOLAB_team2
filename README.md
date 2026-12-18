@@ -2,11 +2,32 @@
 
 [![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/leemyungsub324/2026autolab_team2?utm_source=readme&utm_medium=badge)
 
-한양대학교 미래자동차공학과 2026 자동차공학실험 2조. RoboRacer 자율주행.
+한양대학교 미래자동차공학과 2026 자동차공학실험 2조 **데굴데굴** 팀. RoboRacer 자율주행.
 
-<p align="center"><img src="resources/photos/final_car_front_2026-12-17.jpg" alt="2조 최종 차량" width="480"></p>
+<p align="center"><img src="resources/photos/final_car_front_2026-12-17.jpg" alt="데굴데굴 팀 최종 차량" width="480"></p>
 
 폐루프 트랙을 맵 없이 센서에 바로 반응해서 달린다. 카메라 구간은 노란 테이프 차선의 waypoint 를 따라가고(고전 검출 + 학습 모델), LiDAR(덕트) 구간은 DWA 로 계획한다 (wall/gap 도 고를 수 있다). 모드 전환과 AEB 는 `mode_manager` 한 곳에서 한다. 전략과 계획은 [미션 계획서](docs/mission_plan.md).
+
+## 팀
+
+**팀 이름: 데굴데굴** (2조)
+
+| 이름 | 담당 | 이메일 |
+| --- | --- | --- |
+| 이명섭 (팀장) | 아키텍처, 통합, HW 설계, mode_manager | leemyungsub@hanyang.ac.kr |
+| 문승현 | 카메라, 차선 인지 | ae2024008622@hanyang.ac.kr |
+| 안동현 | LiDAR, DWA 경로 계획 | andh0620@hanyang.ac.kr |
+| 임상원 | 구동계, VESC, PID | kuk0513@hanyang.ac.kr |
+
+최종 발표자료: [PPTX](resources/presentation/2026_자동차공학실험-데굴데굴.pptx), [PDF](resources/presentation/2026_자동차공학실험-데굴데굴.pdf)
+
+## 구현 알고리즘
+
+| 구간·기능 | 알고리즘 | 코드 |
+| --- | --- | --- |
+| 카메라 구간 (차선) | 카메라 영상 → BEV 변환 → HSV 노란 차선 검출 → waypoint, U-Net 모델 waypoint 와 함께 써서 Pure Pursuit 로 추종 | `src/perception`, `src/control` |
+| LiDAR 구간 (덕트) | DWA(Dynamic Window Approach)의 Ackermann 판: 차가 실제로 그릴 수 있는 원호를 2단으로 펼쳐 차체가 지나갈 길의 여유 거리·진행 거리로 점수를 매겨 목표점을 고른다. 코스 기억(`course:=cw/ccw`)으로 방향을 보조. 대안으로 Wall Following(PID), Follow the Gap | `src/local_planner`, `src/control` |
+| 모드 전환·안전 | 센서 상태로 LANE/WALL/GAP/STOP/RECOVER 선택, AEB(자동 긴급 제동), 조향 안전 필터, 속도 램프 | `src/mode_manager` |
 
 ## 최종 결과 (2026-12-17 시연)
 
@@ -44,6 +65,10 @@ ros2 launch bringup race.launch.py profile:=fast planner:=dwa course:=ccw camera
 python3 scripts/live_watch.py              # 다른 터미널: 주행 상태를 0.5초마다
 python3 -m pytest                          # 테스트 (ROS 없이 돈다)
 ```
+
+- 처음 받은 PC 에서는 빌드 전에 `./scripts/setup.sh` 를 한 번 실행한다 (외부 드라이버·의존성 설치).
+- 학습한 차선 모델(`models/unet_v1`)은 용량 때문에 레포에 넣지 않고 팀 공유 드라이브로 주고받는다 ([training/README.md](training/README.md)). 모델 없이 돌리려면 위 launch 명령에서 `use_model:=true model_dir:=models/unet_v1` 을 빼면 된다 (기본값 `use_model:=false` = 고전 차선 검출만).
+- 차 없이 확인하려면 `python3 -m pytest` (Python 만 있으면 된다) 또는 [SIM_STACK.md](SIM_STACK.md) 의 시뮬레이터를 쓴다.
 
 차의 Jetson 에서는 단축 명령 `race` 를 쓴다. 기존 `f110`(f1tenth 기본 스택)과는 **동시에 켜지 않는다** ([FULLSTACK.md](FULLSTACK.md#한눈에-보기)).
 
@@ -193,17 +218,10 @@ rosbag 원본은 커밋하지 않는다. 녹화는 `./scripts/record_bag.sh <cam
 
 ## 자료
 
-발표 자료, 차량 사진, 3D 모델 같은 코드 밖의 결과물은 [resources/](resources/README.md) 에 있다. 3D 출력 부품과 조립 방법은 [resources/cad/](resources/cad/README.md). 최종 발표: [team2_final_presentation_2026-12-17.pdf](resources/presentation/team2_final_presentation_2026-12-17.pdf).
+발표 자료, 차량 사진, 3D 모델 같은 코드 밖의 결과물은 [resources/](resources/README.md) 에 있다. 3D 출력 부품과 조립 방법은 [resources/cad/](resources/cad/README.md). 최종 발표: [2026_자동차공학실험-데굴데굴.pptx](resources/presentation/2026_자동차공학실험-데굴데굴.pptx), [2026_자동차공학실험-데굴데굴.pdf](resources/presentation/2026_자동차공학실험-데굴데굴.pdf).
 
 ## 라이선스
 
-[MIT License](LICENSE). Copyright (c) 2026 2026AUTOLAB Team 2.
-
-| 이름 | 담당 | 이메일 |
-| --- | --- | --- |
-| 이명섭 | 아키텍처, 통합, HW 설계, mode_manager | leemyungsub@hanyang.ac.kr |
-| 문승현 | 카메라, 차선 인지 | ae2024008622@hanyang.ac.kr |
-| 안동현 | LiDAR, DWA 경로 계획 | andh0620@hanyang.ac.kr |
-| 임상원 | 구동계, VESC, PID | kuk0513@hanyang.ac.kr |
+[MIT License](LICENSE). Copyright (c) 2026 2026AUTOLAB Team 2 (데굴데굴). 팀원은 위 [팀](#팀) 표.
 
 `src/external` 의 외부 드라이버와 `training/week13/label_geometry/` 는 각자의 원래 라이선스를 따른다.
